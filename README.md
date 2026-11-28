@@ -1,43 +1,50 @@
 # SUPERSONIC Técnico
 
-PWA de campo para os técnicos da SUPERSONIC: busca de dados de cliente,
-atualização de endereço/localização, dados de conexão (usuário/senha,
-IP/MAC, sessão online), status óptico da ONU e fechamento de OS/chamados
-de suporte.
+PWA de campo para os técnicos da SUPERSONIC, em `tecnico.provedorsupersonic.com.br`. O app fala com
+um backend próprio, que fala com o Controllr usando a sessão do técnico; o
+navegador nunca acessa o Controllr direto.
 
-Irmão do portal do cliente, mas com um backend próprio em vez de falar
-direto com o Controllr.
+## Funções
+
+- **Início:** OS do dia (abertas, atrasadas e concluídas), próxima OS, busca única (cliente, CPF/CNPJ, contrato, PPPoE, serial da ONU ou leitor de código) e "Continuar atendimento".
+- **Barra do atendimento:** liga Cliente, Conexão, ONU, OS e Financeiro do mesmo cliente, sem empilhar telas.
+- **Cliente:** contratos, contato (ligar e WhatsApp) e endereço com CEP e localização pelo GPS.
+- **Conexão:** diagnóstico "Por que está sem internet?", PPPoE, sessão online, Wi-Fi, acesso ao roteador, CTO e porta, histórico e quedas.
+- **ONU:** sinal da ONU e da OLT, credenciais com QR Code do Wi-Fi, renomear, reiniciar, remover e vincular a um cliente.
+- **Registro de ONU nova** nas OLTs ZTE, com o template de WAN escolhido pelo técnico (as VSOL registram sozinhas).
+- **OS:** etapas (responder, iniciar e finalizar), "Antes de finalizar", mensagens prontas para o cliente e anexos com fila sem internet. Fotos obrigatórias por tarefa, com carimbo de OS, data e GPS.
+- **Mapa de CTOs:** CTOs mais próximas, portas livres, rota e cadastro ou edição de CTO pelo GPS.
+- **Outras telas:** Clientes offline, Financeiro (conforme a permissão no Controllr), chamados de suporte, Ferramentas (Meu IP e potência óptica) e Auditoria.
+- **Avisos de OS nova** no celular (Web Push).
 
 ## Estrutura
 
-- `backend/` — API em FastAPI, usa o pacote `brbyteapi` (vendorizado em
-  `backend/app/brbyteapi/`) para falar com o Controllr/BRbyte em nome do
-  técnico logado (cookie de sessão do Controllr, ver `backend/app/sessions.py`).
-- `frontend/` — PWA em Vite + React + TypeScript, mesma stack e padrões
-  de engenharia do app cliente (sessão, toasts, tema, instalação PWA).
+- `backend/`: API em FastAPI. Usa o pacote `brbyteapi` (vendorizado em `backend/app/brbyteapi/`) com o cookie de sessão do Controllr de cada técnico. As sessões ficam gravadas e cifradas (`backend/app/sessions.py`), então atualizar o app não desconecta ninguém.
+- `frontend/`: PWA em Vite, React e TypeScript.
+- `deploy/`: instalador (`install.sh`), exemplos de vhost para Nginx e Apache e o passo a passo manual ([`deploy/DEPLOY.md`](deploy/DEPLOY.md)).
+- `tools/notas_release.py`: monta as notas das releases a partir do CHANGELOG.
+- [`CONTROLLR_API_NOTES.md`](CONTROLLR_API_NOTES.md): comportamento da API do Controllr levantado ao vivo (campos e filtros sem documentação oficial).
 
-## Deploy em produção
+## Instalação e atualização
 
-Pensado para rodar em paralelo com o portal do cliente
-(`cliente.provedorsupersonic.com.br`), sem mexer no site/vhost dele: outro diretório,
-outro domínio (`tecnico.provedorsupersonic.com.br`), outro serviço systemd para o
-backend. Ver [`deploy/DEPLOY.md`](deploy/DEPLOY.md) para o passo a passo
-manual e o checklist de validação, ou rode direto:
+Primeira instalação:
 
 ```bash
 git clone https://github.com/jmanoelslva/APP_PWA_TECNICO_SUPERSONIC.git
 sudo bash APP_PWA_TECNICO_SUPERSONIC/deploy/install.sh
 ```
 
-`deploy/install.sh` detecta sozinho se Apache ou Nginx já está rodando
-no servidor e usa o mesmo, cria um usuário de sistema dedicado e um
-serviço systemd para o backend (nunca root, nunca exposto direto à
-internet), builda o frontend e configura o reverse proxy — sem tocar em
-nada que já esteja instalado.
+Atualização:
 
-## Rodando localmente
+```bash
+sudo bash /opt/supersonic-tecnico/deploy/install.sh
+```
 
-### Backend
+O instalador usa o Apache ou o Nginx que já estiver no servidor, cria um usuário de sistema e um serviço systemd para o backend (sem root e sem exposição direta), gera o build do frontend e configura o proxy, sem mexer nos outros sites. Quando a própria versão muda o `install.sh`, rode o comando duas vezes: a primeira execução ainda é o script antigo.
+
+## Desenvolvimento
+
+Backend:
 
 ```bash
 cd backend
@@ -45,44 +52,28 @@ python -m venv .venv
 ./.venv/Scripts/activate   # Windows
 pip install -r requirements.txt
 uvicorn app.main:app --reload --port 8000
+python -m pytest -q
 ```
 
-Variáveis de ambiente (opcional, ver `.env.example`): `CONTROLLR_URL`
-(padrão `https://controllr.provedorsupersonic.com.br:8443` — painel administrativo/
-ACL de staff, porta própria e diferente da usada pelo app cliente),
-`SESSION_COOKIE_MAX_AGE_SECONDS`, `CONTROLLR_LIVENESS_CHECK_SECONDS`,
-`CORS_ALLOW_ORIGINS`.
+As variáveis de ambiente estão em [`backend/.env.example`](backend/.env.example) (Controllr, sessão, anexos, auditoria, avisos de OS e chave do ipify).
 
-### Frontend
+Frontend:
 
 ```bash
 cd frontend
 npm install
-npm run dev
+npm run dev     # http://localhost:5173, com /api/* repassado ao backend na porta 8000
+npm test
+npm run build
 ```
 
-Abre em `http://localhost:5173`; o Vite repassa `/api/*` para o backend em
-`http://localhost:8000` (ver `vite.config.ts`).
-
-## Limitações conhecidas (v1)
-
-- Sessão do técnico fica em memória no processo do backend — reiniciar o
-  backend derruba todos os técnicos logados (aceitável para uso interno
-  com poucos técnicos simultâneos; documentado no plano).
-- O campo de login em `web_auth/acl_user` não é documentado pelo pacote
-  `brbyteapi` — a resolução do `user_pk` do técnico (usado para filtrar
-  "minhas OS") é feita por busca em memória nos resultados, não por um
-  filtro `where` direto (ver `backend/app/routers/auth.py::_find_user_pk`).
-  Validar contra a doc oficial (apidoc.brbyte.com) e ajustar se preciso.
-- `controllrctl/addresses/*` não expõe um `address_list` puro por
-  `client_pk` — o backend usa `address_list_combo` com esse filtro; a
-  confirmar contra a API real.
+O GitHub Actions (`.github/workflows/ci.yml`) roda build, testes e auditoria de dependências a cada push.
 
 ## Versões
 
-Histórico em [CHANGELOG.md](CHANGELOG.md). A nota de cada release do GitHub é montada a partir dele:
+Versionamento semântico, com o histórico em [CHANGELOG.md](CHANGELOG.md). As releases do GitHub juntam as versões de uma mesma rodada de trabalho (`GRUPOS` em `tools/notas_release.py`); as tags de todas as versões continuam no repositório.
 
 ```bash
-python tools/notas_release.py 1.6.1            # mostra a nota
-python tools/notas_release.py 1.6.1 --aplicar  # grava título e nota na release (gh)
+python tools/notas_release.py 1.34.0            # mostra a nota
+python tools/notas_release.py 1.34.0 --aplicar  # grava título e nota na release (gh)
 ```
