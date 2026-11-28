@@ -1,25 +1,13 @@
-/**
- * Fotos da OS conforme a Tarefa, dispensas com motivo e as linhas que entram
- * prontas na descrição da finalização (dá para editar). Tudo fica salvo no
- * aparelho por OS, para não perder ao sair e voltar.
- */
+/** Fotos da OS por Tarefa, dispensas e linhas da descrição, salvas no aparelho por OS. */
 
 /** Leitura do sinal da ONU para a descrição; vazio sem leitura. */
 export function textoSinal(rx?: number | null): string {
   return rx != null ? `Sinal da ONU: ${rx.toLocaleString('pt-BR')} dBm.` : ''
 }
 
-/**
- * Fotos da OS, conforme a Tarefa (task_pk do Controllr): instalação de
- * fibra e mudança de endereço exigem as 7 da fibra; desinstalação, os
- * equipamentos recolhidos; as demais tarefas mostram as da fibra como
- * opcionais. Cada foto sobe para o chamado com o nome da etapa (ex.:
- * "cto-aberta-123.jpg"). Sem uma foto obrigatória, a OS só finaliza se ela
- * for dispensada com motivo.
- */
+/** Fotos por Tarefa (task_pk): fibra e mudança exigem as 7; desinstalação, os equipamentos; demais, opcionais. Sem obrigatória, só com dispensa e motivo. */
 export interface FotoObrigatoria {
-  // Vai no nome do arquivo no chamado; não muda junto com o rótulo, para
-  // não perder as fotos já marcadas de uma OS em andamento.
+  // Nome do arquivo no chamado; fixo para não perder fotos já marcadas.
   chave: string
   rotulo: string
   // O que precisa aparecer na foto.
@@ -69,9 +57,7 @@ export const FOTOS_DESINSTALACAO: FotoObrigatoria[] = [
   },
 ]
 
-// Tarefas do Controllr SUPERSONIC (task_pk): 2.2 Instalação Fibra,
-// 3.1 Mudança de Endereço e Mudança de Endereço; 5.1 Desinstalação Antena
-// e 5.2 Desinstalação Equipamento. 2.1 Instalação Rádio fica sem exigência.
+// task_pk: 2.2 Instalação Fibra, 3.1 e Mudança de Endereço; 5.1 e 5.2 Desinstalação. 2.1 Rádio sem exigência.
 const TAREFAS_FIBRA = [22, 31, 54]
 const TAREFAS_DESINSTALACAO = [51, 52]
 
@@ -139,11 +125,7 @@ export function salvarFotos(osPk: number, fotos: FotosAnexadas): void {
   }
 }
 
-/**
- * Miniatura de cada foto tirada (data URL pequena), por OS, para conferir
- * sem baixar do chamado. Some ao finalizar; as de OS paradas há mais de
- * MINIATURA_VALIDADE_MS são apagadas na próxima gravação.
- */
+/** Miniaturas por OS (data URL); somem ao finalizar ou após MINIATURA_VALIDADE_MS. */
 export type Miniaturas = Record<string, string>
 
 const PREFIXO_MINIATURAS = 'supersonic-tecnico-fotos-mini-'

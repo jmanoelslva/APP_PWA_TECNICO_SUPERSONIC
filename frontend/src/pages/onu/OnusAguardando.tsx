@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState, type CSSProperties } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { LuCable, LuPlus, LuRefreshCw } from 'react-icons/lu'
 import {
   ApiError,
@@ -10,7 +10,6 @@ import {
 } from '../../api/client'
 import { useToast } from '../../components/Toast/useToast'
 import { useFecharComVoltar } from '../../hooks/useFecharComVoltar'
-import { CORES } from '../../utils/cores'
 import SeletorTemplate, { useTemplatesWan } from './SeletorTemplate'
 
 // A OLT leva cerca de 1 minuto para a ONU registrada aparecer na lista.
@@ -19,13 +18,7 @@ const MAX_CONFERENCIAS = 18
 
 const posicao = (onu: OnuNaoRegistradaDto) => `${onu.slot_id}/${onu.port_id}`
 
-/**
- * ONUs ligadas na fibra e ainda não registradas (só OLTs ZTE; as VSOL
- * registram sozinhas). Tocar numa abre o registro com o nome sugerido
- * ONU_<serial>, editável, e o template de WAN (padrão da OLT). Quando a
- * OLT confirma o registro, aplica o template na ONU e abre ela já no
- * "Registrar cliente".
- */
+/** ONUs não registradas (só ZTE). Abre o registro com nome ONU_<serial> e template; registrada, abre o Registrar cliente. */
 export default function OnusAguardando({ onRegistrada }: { onRegistrada: (serial: string) => void }) {
   const [lista, setLista] = useState<OnuNaoRegistradaDto[]>([])
   const [carregando, setCarregando] = useState(true)
@@ -55,7 +48,6 @@ export default function OnusAguardando({ onRegistrada }: { onRegistrada: (serial
         <button
           type="button"
           className="botao botao-secundario botao-quadrado"
-          style={{ '--botao-cor': CORES.onu } as CSSProperties}
           onClick={carregar}
           disabled={carregando}
           aria-label="Procurar ONUs novas de novo"
@@ -126,8 +118,7 @@ function ModalProvisionar({
     },
     [],
   )
-  // Registrando não fecha: a resposta ainda não veio. Aguardando pode
-  // fechar — a ONU já foi registrada, só não apareceu na lista ainda.
+  // Registrando não fecha; aguardando pode fechar.
   useFecharComVoltar(true, () => {
     if (etapa !== 'registrando') onFechar()
   })

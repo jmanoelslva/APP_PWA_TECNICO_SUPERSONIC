@@ -1,9 +1,4 @@
-/**
- * Carimbo nas fotos da OS: data e hora, número da OS e posição do GPS
- * gravados no canto da imagem, para reclamação e auditoria. A foto também
- * sai reduzida (mesmo lado máximo de utils/imagem.ts). Qualquer falha
- * devolve o arquivo original — carimbar nunca impede o envio.
- */
+/** Carimbo nas fotos da OS (data/hora, OS, GPS), com a foto reduzida. Falha devolve o original. */
 import { LADO_MAXIMO, dimensoesReduzidas } from './imagem'
 
 const TIPOS = ['image/jpeg', 'image/png', 'image/webp']
@@ -13,10 +8,7 @@ export interface Posicao {
   lng: number
 }
 
-/**
- * Linhas do carimbo: OS e data/hora; depois a posição, quando houver.
- * `numeroOs` é o número que a tela mostra (op_number), não o id interno.
- */
+/** Linhas do carimbo; numeroOs é o op_number. */
 export function linhasCarimbo(numeroOs: string | number, quando: Date, posicao?: Posicao | null): string[] {
   const data = quando.toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' })
   const linhas = [`OS ${numeroOs} · ${data}`]

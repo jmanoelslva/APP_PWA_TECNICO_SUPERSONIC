@@ -11,15 +11,7 @@ interface Props {
 
 type Lado = 'environment' | 'user'
 
-/**
- * Câmera em tela cheia dentro do app, no jeito do WhatsApp: botão de tirar
- * a foto, galeria no canto (abre o seletor do telefone) e virar a câmera.
- * Depois da foto, "Usar" ou "Tirar outra". Sem câmera (permissão negada ou
- * aparelho sem suporte), oferece a câmera do próprio telefone e a galeria.
- *
- * O navegador não dá acesso livre à galeria: as miniaturas das últimas
- * fotos (como no WhatsApp) só existem em app nativo.
- */
+/** Câmera em tela cheia: tirar, galeria, virar; depois Usar ou Tirar outra. Sem câmera, usa a do telefone e a galeria. */
 export default function CameraFoto({ titulo, onFoto, onFechar }: Props) {
   // "Voltar" do celular fecha a janela.
   useFecharComVoltar(true, onFechar)

@@ -1,9 +1,6 @@
 import { linkWhatsapp, separarTelefones } from './formatacao'
 
-/**
- * Mensagens prontas para o técnico avisar o cliente pelo WhatsApp (tela da
- * OS). Os textos ficam só aqui, para mudar sem mexer na tela.
- */
+/** Mensagens prontas de WhatsApp para o cliente. */
 export interface MensagemCliente {
   chave: string
   rotulo: string
@@ -18,8 +15,6 @@ function saudacao(nome: string): string {
 function apresentacao(tecnico: string): string {
   return tecnico ? `Sou ${tecnico}, técnico da SUPERSONIC,` : 'Sou o técnico da SUPERSONIC'
 }
-
-
 
 export const MENSAGENS_CLIENTE: MensagemCliente[] = [
   {

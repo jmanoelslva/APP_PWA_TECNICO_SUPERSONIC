@@ -15,29 +15,16 @@ from ..where import corpo, where_eq
 router = APIRouter(prefix="/onu", tags=["onu"])
 logger = logging.getLogger(__name__)
 
-# Fabricantes de OLT em que a ONU nova precisa ser registrada pelo técnico
-# (/fiber_ctl/onu/add) e recebe o template de WAN da OLT. ZTE = 4. As VSOL
-# (6) registram a ONU sozinhas e não usam template (wan_tpl_pk 0 em todas).
+# OLTs em que o técnico registra a ONU e aplica template: ZTE (4). VSOL (6) registra sozinha, sem template.
 FABRICANTES_PROVISIONAMENTO = {4}
 
-# A OLT precisa desse intervalo para recarregar antes que reler a ONU
-# traga dado novo — reler imediatamente após o reconnect devolveria o
-# valor antigo. Ajustar `deploy/nginx.conf.example`/
-# `apache-vhost.conf.example` (proxy_read_timeout/ProxyTimeout) se esses
-# valores mudarem, senão o reverse proxy corta a requisição antes do
-# backend responder.
+# Espera para a OLT recarregar. Mudou? Ajuste o timeout do proxy em deploy/*.conf.example.
 ESPERA_APOS_RECONECTAR_OLT_S = 15
 ESPERA_APOS_ATUALIZAR_ONU_S = 30
 
 
 def _corpo_busca_wizard(search_term: str, search_value: str, sort: str) -> str:
-    """
-    Formato "wizard" de busca (search_term/search_value), mais confiável
-    que filtrar /fiber_ctl/onu/list por "cpe_pk" no "where": esse campo é
-    ambíguo (o endpoint também traz client_pk/contract_number via join) e
-    o Controllr ignora o filtro quebrado, devolvendo a ONU de qualquer
-    cliente em vez de vazio ou erro.
-    """
+    """Busca "wizard": filtrar onu/list por cpe_pk é ignorado e traz ONU de outro cliente."""
     campos = {
         "olt_pk": 0,
         "dp_pk": -1,
@@ -60,10 +47,7 @@ def _corpo_busca_wizard(search_term: str, search_value: str, sort: str) -> str:
 
 
 def pppoe_igual(onu: Any, username: str) -> bool:
-    """A busca do Controllr por PPPoE é por trecho: "silva@x" também
-    traz "mariasilva@x" (visto ao vivo em 06/11, ONU de outro cliente
-    no "Pronto para fechar"). Só vale o PPPoE exato, sem diferenciar
-    maiúsculas — da ONU ou, na falta dele, da conexão ligada a ela."""
+    """Busca por PPPoE é por trecho: só vale o PPPoE exato (da ONU ou da conexão)."""
     alvo = username.strip().lower()
     for campo in ("wancfg_pppoe_username", "cpe_username"):
         valor = getattr(onu, campo, None)
@@ -88,10 +72,7 @@ async def buscar_onu(
     elif username:
         corpo_requisicao = _corpo_busca_wizard("onu_wancfg_pppoe_username", username.strip(), sort="onu_pk")
     else:
-        # "cpe_pk" puro é ambíguo aqui (ver docstring acima) — opção de
-        # baixo nível; "username" é o filtro preferido para achar a ONU de
-        # um cliente específico. O filtro abaixo garante não devolver a
-        # ONU de outro cpe_pk mesmo que o "where" seja ignorado.
+        # cpe_pk no where é ignorado: o filtro abaixo garante a ONU certa.
         campo, valor = ("olt_pk", olt_pk) if not cpe_pk else ("cpe_pk", cpe_pk)
         corpo_requisicao = corpo(where_eq(campo, valor), limit=20)
 
@@ -120,9 +101,7 @@ def _primeiro(linha: dict[str, Any], *chaves: str) -> Any:
 
 
 def onu_nao_registrada(linha: dict[str, Any], olt: dict[str, Any]) -> dict[str, Any] | None:
-    """Linha de /fiber_ctl/onu/list_unreg no formato da tela. Os nomes dos
-    campos seguem os de /fiber_ctl/onu/add e de /fiber_ctl/onu/list, com
-    alternativas: até 23/11 nenhuma ONU estava pendente para conferir ao vivo."""
+    """Linha de onu/list_unreg no formato da tela; campos com alternativas (sem ONU pendente para conferir ao vivo)."""
     serial = _primeiro(linha, "onu_serial", "serial", "onu_sn", "sn")
     slot = _primeiro(linha, "slot_id", "onu_slot_id", "slot")
     porta = _primeiro(linha, "port_id", "onu_port_id", "pon_id", "port")
@@ -145,9 +124,7 @@ def onu_nao_registrada(linha: dict[str, Any], olt: dict[str, Any]) -> dict[str, 
 
 
 def template_wan_padrao(olt: dict[str, Any], templates: list[dict[str, Any]]) -> int | None:
-    """Template de WAN que a ONU nova recebe: o do mesmo fabricante da OLT,
-    ativo e de WAN (tpl_type 0). Com mais de um (ZTE-C610-01 e ZTE-C610-02),
-    o que tem o nome da OLT sem o prefixo "OLT_". Sem um claro, nenhum."""
+    """Template padrão da ONU nova: WAN ativo do fabricante da OLT; com vários, o que tem o nome da OLT sem "OLT_"."""
     if olt.get("olt_vendor") not in FABRICANTES_PROVISIONAMENTO:
         return None
     candidatos = [
@@ -182,8 +159,7 @@ async def _nao_registradas_da_olt(ctx: AuthContext, olt: dict[str, Any]) -> list
 
 @router.get("/nao-registradas")
 async def listar_nao_registradas(ctx: AuthContext = Depends(get_auth_context)) -> dict[str, Any]:
-    """ONUs ligadas na fibra e ainda não registradas, nas OLTs em que o
-    registro é feito pelo técnico (FABRICANTES_PROVISIONAMENTO)."""
+    """ONUs não registradas nas OLTs de FABRICANTES_PROVISIONAMENTO."""
     olts = [o for o in await _olts(ctx) if o.get("olt_vendor") in FABRICANTES_PROVISIONAMENTO]
     listas = await asyncio.gather(*(_nao_registradas_da_olt(ctx, olt) for olt in olts))
     return {"success": True, "results": [onu for lista in listas for onu in lista],
@@ -202,9 +178,7 @@ class ProvisionarPayload(BaseModel):
 async def provisionar_onu(
     payload: ProvisionarPayload, request: Request, ctx: AuthContext = Depends(get_auth_context)
 ) -> dict[str, Any]:
-    # Confere no Controllr que a ONU ainda está aguardando registro naquela
-    # OLT/PON (a tela pode estar velha, ou outro técnico já registrou), e
-    # usa o modelo informado pela própria OLT, não o que veio da tela.
+    # Reconfere em list_unreg e usa o modelo informado pela OLT.
     olt = next((o for o in await _olts(ctx) if o.get("olt_pk") == payload.olt_pk), None)
     if olt is None or olt.get("olt_vendor") not in FABRICANTES_PROVISIONAMENTO:
         raise HTTPException(status_code=400, detail="Esta OLT registra as ONUs sozinha.")
@@ -230,8 +204,7 @@ async def provisionar_onu(
     }))
     if not resposta.success:
         raise HTTPException(status_code=400, detail=detalhe_erro("Não foi possível registrar a ONU.", resposta))
-    # Ainda não tem onu_pk nem número na PON: a OLT atribui ao registrar
-    # (aparece em /fiber_ctl/onu/list em cerca de 1 minuto).
+    # onu_pk e número na PON vêm da OLT (aparece em onu/list em ~1 min).
     registrar_auditoria(request, ctx.session, "onu.provisionar", {
         "olt_pk": payload.olt_pk, "olt_nome": olt.get("olt_name"), "porta": payload.port_id,
         "slot": payload.slot_id, "serial": serial, "onu_name": nome, "modelo": pendente["modelo"] or None,
@@ -240,9 +213,7 @@ async def provisionar_onu(
 
 
 def templates_wan_da_olt(olt: dict[str, Any], templates: list[dict[str, Any]]) -> list[dict[str, Any]]:
-    """Templates de WAN que o técnico pode escolher para a ONU desta OLT: os
-    ativos do mesmo fabricante. Um template novo criado no Controllr (ex.:
-    perfil de cliente específico) aparece aqui sem mudar o app."""
+    """Templates de WAN ativos do fabricante da OLT (os novos do Controllr aparecem sozinhos)."""
     if olt.get("olt_vendor") not in FABRICANTES_PROVISIONAMENTO:
         return []
     return [
@@ -283,11 +254,7 @@ async def atualizar_info_onu(
     frame_id: int = Query(default=1),
     ctx: AuthContext = Depends(get_auth_context),
 ) -> dict[str, Any]:
-    # Reconecta a OLT antes de atualizar: força o sistema a reler a OLT
-    # (não derruba as ONUs conectadas) e garante que a atualização abaixo
-    # traga o dado mais recente, não um valor em cache. Fluxo: reconectar
-    # → aguardar a OLT recarregar → atualizar a ONU → aguardar refletir →
-    # devolver os dados novos para o chamador reler.
+    # Reconecta a OLT (não derruba ONUs), espera, atualiza a ONU e espera refletir.
     await ctx.controllr.call_api_post("/fiber_ctl/olt/reconnect", urlencode({"olt_pk": olt_pk}))
     await asyncio.sleep(ESPERA_APOS_RECONECTAR_OLT_S)
 
@@ -306,17 +273,13 @@ async def atualizar_info_onu(
 
 def _alvo_onu(onu_pk: int, olt_pk: int, porta: int, onu_id: int, olt_nome: str | None,
               onu_serial: str | None, **extra: Any) -> dict[str, Any]:
-    """O que vai para a auditoria: além dos pks do Controllr, o que a pessoa
-    reconhece na tela — nome da OLT, PON e número da ONU nela, serial (o nome
-    e o serial vêm da tela, como estavam no momento da ação)."""
+    """Alvo da auditoria com o que o técnico reconhece (OLT, PON, número, serial)."""
     alvo = {"onu_pk": onu_pk, "olt_pk": olt_pk, "olt_nome": olt_nome, "porta": porta, "onu_id": onu_id,
             "serial": onu_serial, **extra}
     return {k: v for k, v in alvo.items() if v not in (None, "")}
 
 
-# Endpoints não documentados na doc oficial. Corpo dos dois:
-# olt_pk/frame_id/slot_id/port_id/onu_id — mesmos identificadores OSPO já
-# usados por onu_update_info acima, sem o serial.
+# Sem doc. Corpo: olt_pk/frame_id/slot_id/port_id/onu_id.
 @router.post("/{onu_pk}/reiniciar")
 async def reiniciar_onu(
     onu_pk: int,
@@ -380,9 +343,7 @@ async def renomear_onu(
     nome_anterior: str | None = Query(default=None, max_length=64),
     ctx: AuthContext = Depends(get_auth_context),
 ) -> dict[str, Any]:
-    # Mesmos identificadores OSPO dos dois endpoints acima + "onu_name"
-    # (rótulo do campo no painel é "Descrição", mas o form submete
-    # "onu_name" — não é o mesmo campo de "onu_desc" do modelo).
+    # Mesmos identificadores + onu_name ("Descrição" no painel).
     resposta = await ctx.controllr.call_api_post(
         "/fiber_ctl/onu/apply_rename",
         urlencode({"olt_pk": olt_pk, "frame_id": frame_id, "slot_id": slot_id, "port_id": port_id, "onu_id": onu_id, "onu_name": onu_name}),
@@ -412,9 +373,7 @@ class ContextoAuditoriaAssociacao(BaseModel):
 
 class AssociarClientePayload(BaseModel):
     client_pk: int
-    # O cliente pode ter mais de uma conexão (CPE) cadastrada — o técnico
-    # escolhe explicitamente qual usuário PPPoE vincular a esta ONU, em
-    # vez de presumir a primeira automaticamente.
+    # Conexão escolhida pelo técnico.
     cpe_pk: int
     olt_pk: int
     slot_id: int
@@ -422,11 +381,7 @@ class AssociarClientePayload(BaseModel):
     onu_id: int
     onu_serial: str
     frame_id: int = 1
-    # Config de WAN da própria ONU (Vlan, Cos, Template etc.) — o técnico
-    # não edita nada disso aqui, só reenvia o que a tela já tinha carregado
-    # (ver OnuDto em api/client.ts). /fiber_ctl/onu/apply_wan exige o
-    # registro completo (mesmo padrão de phone/update); sem isso, salvar
-    # zeraria a config de rede da própria ONU.
+    # WAN da ONU reenviada como veio: apply_wan exige o registro completo.
     wancfg_conntype: int | None = None
     wan_tpl_pk: int | None = None
     wancfg_vlanid: int | None = None
@@ -446,25 +401,15 @@ class AssociarClientePayload(BaseModel):
 async def _aplicar_wan(
     ctx: AuthContext, payload: AssociarClientePayload, erro: str
 ) -> tuple[Any, dict[str, Any], list[dict[str, Any]]]:
-    """apply_wan com o registro completo: cliente/PPPoE da CPE conferida e
-    o template de WAN da OLT. Devolve (resposta, cpe, templates da OLT)."""
-    # Reproduz a tela "Informações" da ONU do painel (sem documentação
-    # oficial): busca as CPEs do cliente via /aaa_ctl/cpe/list_combo e usa
-    # usuário/senha PPPoE da CPE escolhida — não existe cadastro de PPPoE
-    # "solto", é sempre o acesso que já existe no cadastro do cliente.
-    # Confere a linha devolvida: o Controllr ignora filtro que não entende e
-    # devolve qualquer CPE — pegar a primeira às cegas gravaria na ONU o
-    # usuário/senha PPPoE de outra conexão, até de outro cliente.
+    """apply_wan com o registro completo (CPE conferida e template). Devolve (resposta, cpe, templates)."""
+    # Usa usuário/senha da CPE escolhida, conferindo o cpe_pk da linha devolvida.
     cpes_resp = await ctx.controllr.cpe_list_combo(corpo(where_eq("aaa_cpe.cpe_pk", payload.cpe_pk), limit=20))
     cpes = cpes_resp.results if cpes_resp.success else []
     cpe = next((c for c in cpes if _mesmo_pk(c.get("cpe_pk"), payload.cpe_pk)), None)
     if cpe is None or not _mesmo_pk(cpe.get("client_pk"), payload.client_pk):
         raise HTTPException(status_code=404, detail="Conexão (CPE) não encontrada para este cliente.")
 
-    # OLT ZTE: o template de WAN é o da ONU (trocado na aba Equipamento);
-    # só vale um ativo do fabricante da OLT. ONU sem template continua sem
-    # (pedido do usuário em 23/11). Com template, PPPoE (conntype 1) e
-    # gemport 1, como as demais ONUs dessas OLTs. Nas VSOL nada muda.
+    # ZTE: template da ONU, só um ativo do fabricante; sem template continua sem. PPPoE conntype 1, gemport 1. VSOL não muda.
     templates, _ = await _templates_da_olt(ctx, payload.olt_pk)
     if templates:
         if payload.wan_tpl_pk and payload.wan_tpl_pk not in {t["pk"] for t in templates}:
@@ -514,8 +459,6 @@ async def associar_cliente_onu(
     onu_pk: int, payload: AssociarClientePayload, request: Request, ctx: AuthContext = Depends(get_auth_context)
 ) -> dict[str, Any]:
     resposta, cpe, templates = await _aplicar_wan(ctx, payload, "Não foi possível associar a ONU a este cliente.")
-    # Cliente e PPPoE novos vêm da conexão já conferida (Controllr), o
-    # anterior e o nome da OLT vêm da tela.
     antes = payload.auditoria or ContextoAuditoriaAssociacao()
     registrar_auditoria(request, ctx.session, "onu.associar_cliente",
                         _alvo_onu(onu_pk, payload.olt_pk, payload.port_id, payload.onu_id, antes.olt_nome,
@@ -534,8 +477,7 @@ class TemplatePayload(BaseModel):
     template_anterior: str | None = Field(default=None, max_length=128)
 
 
-# Campos da config de WAN que apply_wan recebe com o mesmo nome do
-# /fiber_ctl/onu/list (registro completo, ver CONTROLLR_API_NOTES 5.1).
+# Campos de WAN que apply_wan recebe com o nome de onu/list (CONTROLLR_API_NOTES 5.1).
 _CAMPOS_WAN = (
     "onu_wancfg_conntype", "onu_wancfg_vlanid", "onu_wancfg_user_vlanid", "onu_wancfg_cos", "onu_wancfg_tcont",
     "onu_wancfg_gemport", "onu_wancfg_svlan", "onu_wancfg_stpid", "onu_wancfg_scos", "onu_wancfg_pon_profile",
@@ -544,10 +486,7 @@ _CAMPOS_WAN = (
 
 
 def campos_troca_template(onu: dict[str, Any], wan_tpl_pk: int) -> dict[str, Any]:
-    """apply_wan com o registro atual da ONU (cliente e PPPoE, se houver) e
-    só o template trocado. O template são parâmetros da ONU: vai também sem
-    cliente/PPPoE. Com template, PPPoE (conntype 1) e gemport 1, como as
-    demais ONUs das OLTs ZTE."""
+    """apply_wan com o registro atual da ONU, trocando só o template (vale sem cliente). PPPoE conntype 1, gemport 1."""
     campos: dict[str, Any] = {
         chave: onu.get(chave) for chave in ("olt_pk", "frame_id", "slot_id", "port_id", "onu_id", "onu_serial")
     }
@@ -571,8 +510,7 @@ async def alterar_template_onu(
         raise HTTPException(status_code=400, detail="Esta OLT não usa template de WAN.")
     if payload.wan_tpl_pk not in {t["pk"] for t in templates}:
         raise HTTPException(status_code=400, detail="Template de WAN não disponível para esta OLT.")
-    # Relê a ONU no Controllr pelo serial: o registro enviado ao apply_wan
-    # é o dela, não o que a tela tinha (que pode estar velho ou incompleto).
+    # Relê a ONU pelo serial: o registro enviado é o do Controllr, não o da tela.
     serial = payload.onu_serial.strip().upper()
     lida = await ctx.controllr.onu_list(_corpo_busca_wizard("onu_serial", serial, sort="onu_ponid"))
     onu = next((o for o in (lida.results if lida.success else [])

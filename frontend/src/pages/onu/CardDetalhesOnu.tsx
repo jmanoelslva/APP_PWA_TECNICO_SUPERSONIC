@@ -19,8 +19,7 @@ export default function CardDetalhesOnu({
   ocupado: boolean
   onRegistrarCliente: () => void
   onRenomear: () => void
-  // Nome do template de WAN da ONU; null = sem template. undefined = a OLT
-  // não usa template (VSOL): a linha não aparece.
+  // null = sem template; undefined = OLT sem template (VSOL), sem a linha.
   templateNome?: string | null
   onAlterarTemplate: () => void
 }) {
