@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useRegisterSW } from 'virtual:pwa-register/react'
 import { useOnline } from '../hooks/useOnline'
+import { INTERVALO_VERIFICACAO_MS } from '../utils/atualizacaoApp'
 import { EVENTO_FILA, EVENTO_FILA_MUDOU, contarFila } from '../utils/filaAnexos'
 import './StatusBanners.css'
 
@@ -34,11 +35,14 @@ export default function StatusBanners() {
   } = useRegisterSW({
     onRegisteredSW(_url, registration) {
       if (!registration) return
-      // Força checar o sw.js (o navegador só checa a cada ~24 h).
+      // Força checar o sw.js (o navegador só checa a cada ~24 h): ao abrir, ao voltar e de tempos em tempos na tela.
       registration.update()
       document.addEventListener('visibilitychange', () => {
         if (document.visibilityState === 'visible') registration.update()
       })
+      setInterval(() => {
+        if (document.visibilityState === 'visible' && navigator.onLine) registration.update()
+      }, INTERVALO_VERIFICACAO_MS)
     },
   })
 

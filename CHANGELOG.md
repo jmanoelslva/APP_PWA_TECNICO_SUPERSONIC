@@ -17,6 +17,7 @@ e este projeto adere ao [Versionamento Semântico](https://semver.org/lang/pt-BR
 
 - **Cadastro do cliente:** contratos desativados, as conexões ligadas a eles e as conexões desabilitadas não aparecem mais (cancelados e bloqueados continuam).
 - **Puxar para atualizar:** não dispara mais ao arrastar ou pinçar um mapa.
+- **Atualização do app:** versão nova que chega até 15 s depois de abrir ou voltar ao app recarrega na hora (sem campo em uso); com o app na tela, procura versão nova a cada 5 minutos. Não é mais preciso sair e entrar para pegar a versão nova.
 
 ### Removido
 
