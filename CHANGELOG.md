@@ -7,6 +7,8 @@ e este projeto adere ao [Versionamento Semântico](https://semver.org/lang/pt-BR
 
 ## [Não lançado]
 
+## [1.35.0] - 2026-11-29
+
 ### Adicionado
 
 - **Clientes offline no mapa:** aba Mapa na tela Clientes offline, com os mesmos filtros da lista. Cliente com coordenada (endereço ou GPS do equipamento) em bolinha vermelha, ligado por tracejado à CTO; CTO na cor da fibra com a contagem de offline. Tocar abre a CTO (Rota, Ver portas e os offline dela) ou o cliente (Rota e Conexão). Clientes sem localização são contados abaixo do mapa.

@@ -74,6 +74,6 @@ O GitHub Actions (`.github/workflows/ci.yml`) roda build, testes e auditoria de 
 Versionamento semântico, com o histórico em [CHANGELOG.md](CHANGELOG.md). As releases do GitHub juntam as versões de uma mesma rodada de trabalho (`GRUPOS` em `tools/notas_release.py`); as tags de todas as versões continuam no repositório.
 
 ```bash
-python tools/notas_release.py 1.34.0            # mostra a nota
-python tools/notas_release.py 1.34.0 --aplicar  # grava título e nota na release (gh)
+python tools/notas_release.py 1.35.0            # mostra a nota
+python tools/notas_release.py 1.35.0 --aplicar  # grava título e nota na release (gh)
 ```
