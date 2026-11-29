@@ -381,7 +381,7 @@ def test_login_cookie_seguro_e_sem_lista_de_usuarios(monkeypatch):
 
     monkeypatch.setattr(auth.ControllrLogin, "login", falso_login)
     r = TestClient(app).post("/auth/login", json={"username": "joao", "password": "x"})
-    assert r.json() == {"success": True, "message": None, "tecnico": {"username": "joao", "nome": None}}
+    assert r.json() == {"success": True, "message": None, "tecnico": {"username": "joao", "nome": None, "coletor_olt": False}}
     cookie = r.headers["set-cookie"].lower()
     assert "secure" in cookie and "httponly" in cookie
 
@@ -458,3 +458,23 @@ def test_busca_por_cliente_ou_chamado(pasta):
     assert [e["acao"] for e in audit.consultar(busca="maria")[0]] == ["os.iniciar"]
     assert [e["acao"] for e in audit.consultar(busca="#123")[0]] == ["os.iniciar"]
     assert [e["acao"] for e in audit.consultar(busca="JOAO@")[0]] == ["onu.reiniciar"]
+
+
+@pytest.mark.parametrize("lista, usuario, esperado", [
+    (set(), "chefe", False), ({"chefe"}, "Chefe", True), ({"chefe"}, "joao", False), ({"*"}, "joao", True),
+])
+def test_me_informa_acesso_ao_coletor(monkeypatch, lista, usuario, esperado):
+    from app.deps import get_auth_context
+    from app.main import app
+    from app.routers import auth
+
+    async def sem_nome(_sessao):
+        return None
+
+    monkeypatch.setattr(auth, "COLETOR_USUARIOS", lista)
+    monkeypatch.setattr(auth, "resolver_nome", sem_nome)
+    app.dependency_overrides[get_auth_context] = lambda: SimpleNamespace(session=sessao(usuario))
+    try:
+        assert TestClient(app).get("/auth/me").json()["coletor_olt"] is esperado
+    finally:
+        app.dependency_overrides.clear()

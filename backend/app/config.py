@@ -28,6 +28,10 @@ AUDITORIA_RETENCAO_MESES = int(os.environ.get("AUDITORIA_RETENCAO_MESES", "12"))
 AUDITORIA_USUARIOS = {
     u.strip().lower() for u in os.environ.get("AUDITORIA_USUARIOS", "").split(",") if u.strip()
 }
+# Quem abre o Coletor de OLTs em /olt/ (vírgulas). "*"/"todos" = qualquer técnico; vazio = ninguém.
+COLETOR_USUARIOS = {
+    u.strip().lower() for u in os.environ.get("COLETOR_USUARIOS", "").split(",") if u.strip()
+}
 
 # Chave Fernet das sessões gravadas (gerada pelo install.sh); vazia = só memória.
 SESSOES_CHAVE = os.environ.get("SESSOES_CHAVE", "")

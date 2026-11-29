@@ -126,6 +126,8 @@ export interface TecnicoDto {
   username: string
   /** Nome no Controllr (ex.: "Pedro Carlos"); null sem permissão para ler. */
   nome?: string | null
+  /** Acesso ao Coletor de OLTs (COLETOR_USUARIOS no servidor). */
+  coletor_olt?: boolean
 }
 
 export interface LoginResponse {

@@ -329,6 +329,10 @@ if ! grep -q "^AUDITORIA_USUARIOS=" "$ENV_FILE"; then
   [[ "$AUDITORIA_USUARIOS" =~ ^[A-Za-z0-9._@,*-]*$ ]] || err "Usuários inválidos: '$AUDITORIA_USUARIOS'."
   echo "AUDITORIA_USUARIOS=$AUDITORIA_USUARIOS" >> "$ENV_FILE"
 fi
+# Coletor de OLTs (/olt/): ninguém até editar COLETOR_USUARIOS (vírgulas; * = todos).
+if ! grep -q "^COLETOR_USUARIOS=" "$ENV_FILE"; then
+  echo "COLETOR_USUARIOS=" >> "$ENV_FILE"
+fi
 # Avisos de OS nova no celular (backend/app/vigia_os.py). Chaves do Web Push:
 # geradas uma vez só — trocar depois desliga os avisos de todos os celulares.
 if ! grep -q "^VAPID_PRIVATE_KEY=" "$ENV_FILE"; then

@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
+import { buscarTecnicoAtual } from '../api/client'
 
-/** Coletor de OLTs opcional em /olt/: confere o JSON de /olt/api/saude antes de mostrar o menu. */
+/** Coletor de OLTs opcional em /olt/: menu só com o coletor no ar e o técnico liberado (COLETOR_USUARIOS). */
 export function useColetorOlt(): boolean {
   const [disponivel, setDisponivel] = useState(false)
 
@@ -11,7 +12,9 @@ export function useColetorOlt(): boolean {
       .then(async (resposta) => {
         if (!resposta.ok || !resposta.headers.get('content-type')?.includes('application/json')) return
         const corpo = (await resposta.json()) as { app?: string }
-        setDisponivel(corpo.app === 'coletor-olt')
+        if (corpo.app !== 'coletor-olt') return
+        const tecnico = await buscarTecnicoAtual()
+        if (!controle.signal.aborted) setDisponivel(tecnico.coletor_olt === true)
       })
       .catch(() => setDisponivel(false))
       .finally(() => clearTimeout(limite))
