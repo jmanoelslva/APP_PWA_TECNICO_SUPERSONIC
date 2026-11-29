@@ -46,7 +46,7 @@
     # "dentro do app técnico", ele grava aqui o trecho que publica /olt/ (com
     # o login do técnico). IncludeOptional ignora se não existir — sem o
     # coletor o app segue igual.
-    IncludeOptional /etc/coletor-olt/web/apache-*.conf
+    IncludeOptional /opt/coletor-olt/config/web/apache-*.conf
 
     # OBRIGATÓRIO: o pacote apache2 do Debian já vem com um
     # "Alias /icons/ ..." global (mods-enabled/alias.conf, usado para os

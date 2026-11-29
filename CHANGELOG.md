@@ -7,6 +7,12 @@ e este projeto adere ao [Versionamento Semântico](https://semver.org/lang/pt-BR
 
 ## [Não lançado]
 
+### Alterado
+
+- **Configuração em /opt:** `backend.env`, `install.conf` e `projeto.kmz` passam de `/etc/supersonic-tecnico` para
+  `/opt/supersonic-tecnico/config/` (fora do git). O instalador move os arquivos e apaga a pasta antiga.
+  O vhost inclui o Coletor de OLTs de `/opt/coletor-olt/config/web/`.
+
 ### Segurança
 
 - **Coletor de OLTs só para liberados:** o atalho e o acesso a /olt/ valem só para os usuários em

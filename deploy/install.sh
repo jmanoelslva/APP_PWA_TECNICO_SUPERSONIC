@@ -22,7 +22,7 @@
 # dependências Python/Node, rebuilda o frontend, reinicia o serviço do
 # backend e republica o build — sem reemitir certificado nem reconfigurar
 # o que já está pronto. Domínio e porta escolhidos na primeira vez ficam
-# salvos em /etc/supersonic-tecnico/install.conf — só aparecem como sugestão
+# salvos em /opt/supersonic-tecnico/config/install.conf — só aparecem como sugestão
 # (Enter aceita), não precisa redigitar toda vez.
 
 set -euo pipefail
@@ -48,12 +48,21 @@ INSTALL_DIR="/opt/supersonic-tecnico"
 ACME_WEBROOT="/var/www/certbot-acme"
 SERVICE_USER="supersonic-tecnico"
 SERVICE_NAME="supersonic-tecnico-api"
-ENV_FILE="/etc/supersonic-tecnico/backend.env"
+CONFIG_DIR="$INSTALL_DIR/config"
+ENV_FILE="$CONFIG_DIR/backend.env"
 # Guarda o domínio/porta escolhidos na primeira instalação, para rodar de
 # novo (atualização) não pedir de novo nem arriscar "esquecer" e voltar
 # para o padrão — sem isso, quem escolheu uma porta não-padrão (ex: 8517)
 # teria que digitá-la de cabeça em toda atualização futura.
-STATE_FILE="/etc/supersonic-tecnico/install.conf"
+STATE_FILE="$CONFIG_DIR/install.conf"
+# Até a 1.35 a configuração ficava em /etc/supersonic-tecnico: move para $CONFIG_DIR.
+CONF_ANTIGA="/etc/supersonic-tecnico"
+if [ -d "$CONF_ANTIGA" ]; then
+  mkdir -p "$CONFIG_DIR"
+  cp -an "$CONF_ANTIGA/." "$CONFIG_DIR/"
+  [ -f "$CONFIG_DIR/backend.env" ] && sed -i "s#$CONF_ANTIGA/#$CONFIG_DIR/#g" "$CONFIG_DIR/backend.env"
+  rm -rf "$CONF_ANTIGA"
+fi
 DEFAULT_DOMAIN="tecnico.provedorsupersonic.com.br"
 DEFAULT_PORT="8000"
 if [ -f "$STATE_FILE" ]; then
@@ -236,7 +245,11 @@ if [ -d "$INSTALL_DIR/.git" ]; then
   git -C "$INSTALL_DIR" pull --ff-only
 else
   info "Clonando $REPO_URL em $INSTALL_DIR..."
-  git clone "$REPO_URL" "$INSTALL_DIR"
+  # $INSTALL_DIR já pode existir só com config/.
+  git clone "$REPO_URL" "$INSTALL_DIR.clone"
+  mkdir -p "$INSTALL_DIR"
+  cp -a "$INSTALL_DIR.clone/." "$INSTALL_DIR/"
+  rm -rf "$INSTALL_DIR.clone"
 fi
 
 # --------------------------------------------------------------------------
@@ -302,10 +315,8 @@ sudo -H -u "$SERVICE_USER" "$INSTALL_DIR/backend/.venv/bin/pip" install --quiet 
 ok "Dependências Python instaladas."
 
 # --------------------------------------------------------------------------
-# 9. Arquivo de ambiente do backend — mantido em /etc (não dentro do
-#    diretório de deploy, que é sobrescrito a cada "git pull"), para uma
-#    reinstalação não apagar CORS_ALLOW_ORIGINS/CONTROLLR_URL já ajustados
-#    manualmente por alguém depois.
+# 9. Arquivo de ambiente do backend — em $CONFIG_DIR (fora do git, no
+#    .gitignore), para o "git pull" não apagar ajustes manuais.
 # --------------------------------------------------------------------------
 mkdir -p "$(dirname "$ENV_FILE")"
 if [ ! -f "$ENV_FILE" ]; then
@@ -377,6 +388,8 @@ if ! grep -q "^CONTROLLR_CONSULTA_USUARIO=" "$ENV_FILE"; then
 fi
 chmod 600 "$ENV_FILE"
 chown "$SERVICE_USER:$SERVICE_USER" "$ENV_FILE"
+chown root:root "$CONFIG_DIR"
+chmod 755 "$CONFIG_DIR"
 
 # --------------------------------------------------------------------------
 # 10. Serviço systemd do backend

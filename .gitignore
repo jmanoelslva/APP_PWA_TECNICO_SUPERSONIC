@@ -22,3 +22,6 @@ frontend/.vite/
 .vscode/
 *.log
 Thumbs.db
+
+# Configuração do servidor (deploy/install.sh): backend.env, install.conf, projeto.kmz.
+/config/

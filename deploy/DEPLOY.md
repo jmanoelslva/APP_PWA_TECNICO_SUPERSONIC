@@ -34,7 +34,7 @@ dependências Python (`pip install -r requirements.txt`) e Node (`npm
 ci`), reconstrói o frontend, reinicia o serviço do backend e republica o
 `dist/` — sem reemitir certificado nem reconfigurar o que já está pronto.
 Domínio e porta escolhidos na primeira instalação ficam salvos em
-`/etc/supersonic-tecnico/install.conf` e voltam como sugestão (Enter aceita)
+`/opt/supersonic-tecnico/config/install.conf` e voltam como sugestão (Enter aceita)
 — se você definiu uma porta diferente da 8000 (ex: 8517), não precisa
 redigitar; o script já para o serviço antigo sozinho antes de checar se
 a porta está livre, senão a checagem sempre acusaria "em uso" contra o
@@ -61,7 +61,7 @@ python3 -m venv .venv
 ./.venv/bin/pip install -r requirements.txt
 ```
 
-Crie `/etc/supersonic-tecnico/backend.env` (fora do diretório de deploy, para
+Crie `/opt/supersonic-tecnico/config/backend.env` (fora do git, no `.gitignore`, para
 sobreviver a um `git pull`):
 
 ```env
@@ -136,8 +136,8 @@ Ajuste nos dois exemplos: os caminhos do certificado TLS, o `root`/
 backend se não for a 8000.
 
 Os dois exemplos também têm uma linha de include **opcional** para o
-Coletor de OLTs (projeto COLETA-OLT): `include /etc/coletor-olt/web/nginx-*.conf;`
-no Nginx e `IncludeOptional /etc/coletor-olt/web/apache-*.conf` no Apache.
+Coletor de OLTs (projeto COLETA-OLT): `include /opt/coletor-olt/config/web/nginx-*.conf;`
+no Nginx e `IncludeOptional /opt/coletor-olt/config/web/apache-*.conf` no Apache.
 Sem o coletor instalado ela não inclui nada e o app funciona igual. Com o
 coletor instalado no modo "dentro do app técnico", ele fica em
 `https://tecnico.provedorsupersonic.com.br/olt/`, usa o login do técnico e aparece o
@@ -195,7 +195,7 @@ não seriam nem enviados pelo navegador.
 O Controllr não avisa quando chega OS nova (sem webhook), então o backend
 (`app/vigia_os.py`) pergunta de tempos em tempos quais OS estão em aberto
 e manda um aviso (Web Push) ao técnico responsável (`staff_username`) de
-cada OS nova. Precisa, no `/etc/supersonic-tecnico/backend.env`:
+cada OS nova. Precisa, no `/opt/supersonic-tecnico/config/backend.env`:
 
 - `CONTROLLR_CONSULTA_USUARIO` / `CONTROLLR_CONSULTA_SENHA` — usuário do
   Controllr que **veja as OS de todos os técnicos**. O `install.sh`
@@ -220,8 +220,8 @@ cabos e caixas do projeto, coloque o KMZ (ou KML) exportado do Google
 Earth no servidor:
 
 ```bash
-sudo cp projeto.kmz /etc/supersonic-tecnico/projeto.kmz
-sudo chown supersonic-tecnico:supersonic-tecnico /etc/supersonic-tecnico/projeto.kmz
+sudo cp projeto.kmz /opt/supersonic-tecnico/config/projeto.kmz
+sudo chown supersonic-tecnico:supersonic-tecnico /opt/supersonic-tecnico/config/projeto.kmz
 ```
 
 Outro caminho? `MAPA_PROJETO_PATH=/caminho/projeto.kmz` no `backend.env` e
