@@ -1,0 +1,36 @@
+/* Mapa dos clientes offline. */
+/* Mesma altura do Mapa de CTOs. Duas classes: o Conexao.css (200px) chega depois, com o chunk do mapa. */
+.mapa-cto-mapa.mapa-offline-mapa {
+  height: 50vh;
+}
+
+.mapa-cto-tela-cheia .mapa-cto-mapa.mapa-offline-mapa {
+  height: 100%;
+}
+
+.mapa-offline-bolha span {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  border-radius: 999px;
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 800;
+  /* Anel escuro por fora: fibra branca ou amarela também aparece no satélite. */
+  box-shadow: 0 0 0 2px #ffffff, 0 0 0 3px rgba(0, 0, 0, 0.6), 0 2px 6px rgba(0, 0, 0, 0.35);
+  cursor: pointer;
+}
+
+.mapa-offline-legenda-cto {
+  width: 14px !important;
+  height: 14px !important;
+  background: conic-gradient(#00ff00 0 25%, #ffff00 0 50%, #0000ff 0 75%, #ff8000 0);
+  box-shadow: 0 0 0 2px #ffffff, 0 0 0 3px rgba(0, 0, 0, 0.6);
+}
+
+.mapa-offline-fora {
+  margin: 8px 2px 0;
+  font-size: 13px;
+  color: var(--cor-texto-secundario);
+}

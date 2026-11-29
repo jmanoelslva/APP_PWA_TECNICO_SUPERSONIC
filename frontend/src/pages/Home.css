@@ -409,8 +409,3 @@
   color: var(--cor-erro);
   font-weight: 700;
 }
-
-.home-continuar {
-  margin-bottom: 20px;
-  box-shadow: 0 0 0 2px var(--cor-primaria);
-}

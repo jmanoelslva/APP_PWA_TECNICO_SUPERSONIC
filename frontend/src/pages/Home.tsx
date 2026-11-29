@@ -39,7 +39,6 @@ import {
 import { dataParaFormatoServidor, detectarTipoBusca, formatarDocumento, iniciais } from '../utils/formatacao'
 import { ctosComVariosOffline } from '../utils/offline'
 import './Home.css'
-import ContinuarAtendimento from '../components/ContinuarAtendimento'
 
 function saudacaoPorHorario(nome: string): string {
   const hora = new Date().getHours()
@@ -348,7 +347,6 @@ export default function Home() {
             )}
           </form>
 
-          <ContinuarAtendimento />
           <MinhasOsHoje key={recarga} onResumo={setResumoDia} />
 
           <nav className="home-atalhos" aria-label="Atalhos">

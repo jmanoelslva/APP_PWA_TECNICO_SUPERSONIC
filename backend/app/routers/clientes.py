@@ -171,7 +171,16 @@ async def detalhe_cliente(client_pk: int, ctx: AuthContext = Depends(get_auth_co
         ctx.controllr.call_api_post(
             "/controllrctl/addresses/list", corpo(where_eq("addresses.client_pk", client_pk), action="list", start=0)
         ),
-        ctx.controllr.cpe_list_combo(corpo(where_eq("aaa_cpe.client_pk", client_pk), limit=20)),
+        # Só conexões habilitadas (cpe_status 1): desabilitada não aparece no cadastro.
+        ctx.controllr.cpe_list_combo(
+            corpo(
+                where_and(
+                    {"field": "aaa_cpe.client_pk", "oper": OPER_EQ, "value": client_pk},
+                    {"field": "cpe_status", "oper": OPER_EQ, "value": 1},
+                ),
+                limit=20,
+            )
+        ),
         ctx.controllr.phone_list(corpo(where_eq("client_phone.client_pk", client_pk), sort="phone_pk", dir="ASC")),
     )
     cpes = cpes_resp.results if cpes_resp.success else []

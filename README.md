@@ -6,15 +6,15 @@ navegador nunca acessa o Controllr direto.
 
 ## Funções
 
-- **Início:** OS do dia (abertas, atrasadas e concluídas), próxima OS, busca única (cliente, CPF/CNPJ, contrato, PPPoE, serial da ONU ou leitor de código) e "Continuar atendimento".
+- **Início:** OS do dia (abertas, atrasadas e concluídas), próxima OS, busca única (cliente, CPF/CNPJ, contrato, PPPoE, serial da ONU ou leitor de código).
 - **Barra do atendimento:** liga Cliente, Conexão, ONU, OS e Financeiro do mesmo cliente, sem empilhar telas.
-- **Cliente:** contratos, contato (ligar e WhatsApp) e endereço com CEP e localização pelo GPS.
+- **Cliente:** contratos e conexões habilitados (sem desativados), contato (ligar e WhatsApp) e endereço com CEP e localização pelo GPS.
 - **Conexão:** diagnóstico "Por que está sem internet?", PPPoE, sessão online, Wi-Fi, acesso ao roteador, CTO e porta, histórico e quedas.
 - **ONU:** sinal da ONU e da OLT, credenciais com QR Code do Wi-Fi, renomear, reiniciar, remover e vincular a um cliente.
 - **Registro de ONU nova** nas OLTs ZTE, com o template de WAN escolhido pelo técnico (as VSOL registram sozinhas).
 - **OS:** etapas (responder, iniciar e finalizar), "Antes de finalizar", mensagens prontas para o cliente e anexos com fila sem internet. Fotos obrigatórias por tarefa, com carimbo de OS, data e GPS.
 - **Mapa de CTOs:** CTOs mais próximas, portas livres, rota e cadastro ou edição de CTO pelo GPS.
-- **Outras telas:** Clientes offline, Financeiro (conforme a permissão no Controllr), chamados de suporte, Ferramentas (Meu IP e potência óptica) e Auditoria.
+- **Outras telas:** Clientes offline (lista e mapa), Financeiro (conforme a permissão no Controllr), chamados de suporte, Ferramentas (Meu IP e potência óptica) e Auditoria.
 - **Avisos de OS nova** no celular (Web Push).
 
 ## Estrutura

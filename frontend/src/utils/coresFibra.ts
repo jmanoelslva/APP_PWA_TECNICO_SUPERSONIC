@@ -28,6 +28,17 @@ function rgb(hex: string): [number, number, number] | null {
   return [(n >> 16) & 255, (n >> 8) & 255, n & 255]
 }
 
+/** Texto legível sobre a cor: preto em cor clara, branco em cor escura. */
+export function textoSobre(hex: string): '#000000' | '#ffffff' {
+  const c = rgb(hex)
+  if (!c) return '#ffffff'
+  const [r, g, b] = c.map((v) => {
+    const s = v / 255
+    return s <= 0.03928 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4
+  })
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b > 0.179 ? '#000000' : '#ffffff'
+}
+
 /** Cor ABNT mais próxima pelo matiz; cinza pelo brilho; laranja e marrom pelo brilho. */
 export function corMaisProxima(hex: string | null | undefined): CorFibra | null {
   const alvo = hex ? rgb(hex) : null

@@ -1,0 +1,129 @@
+/* Janela da CTO ou do cliente tocado no mapa de offline. */
+.folha-offline-fundo {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  background: rgba(0, 0, 0, 0.5);
+}
+
+.folha-offline {
+  width: 100%;
+  max-width: 420px;
+  max-height: 80dvh;
+  overflow-y: auto;
+  box-sizing: border-box;
+  padding: 12px 20px 28px;
+  border-radius: 20px 20px 0 0;
+  background: var(--cor-superficie);
+}
+
+.folha-offline::before {
+  content: '';
+  display: block;
+  width: 40px;
+  height: 4px;
+  margin: 0 auto 12px;
+  border-radius: 2px;
+  background: var(--cor-borda);
+}
+
+.folha-offline-topo {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.folha-offline-topo i {
+  flex-shrink: 0;
+  width: 14px;
+  height: 14px;
+  border-radius: 999px;
+  box-shadow: 0 0 0 2px var(--cor-superficie), 0 0 0 3px var(--cor-borda);
+}
+
+.folha-offline-topo h2 {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  font-size: 18px;
+  font-weight: 800;
+  overflow-wrap: anywhere;
+}
+
+.folha-offline-resumo {
+  margin: 6px 0 0;
+  font-size: 14px;
+  color: var(--cor-texto-secundario);
+}
+
+.folha-offline-resumo b {
+  color: var(--cor-erro);
+}
+
+.folha-offline-mono {
+  font-family: var(--fonte-mono);
+}
+
+.folha-offline-hoje {
+  color: var(--cor-erro);
+  font-weight: 700;
+  font-style: normal;
+}
+
+.folha-offline em {
+  font-style: normal;
+}
+
+.folha-offline-acoes {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  margin: 14px 0;
+}
+
+.folha-offline-subtitulo {
+  margin: 16px 0 4px;
+  font-size: 13px;
+  font-weight: 800;
+  color: var(--cor-texto-secundario);
+}
+
+.folha-offline-lista {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.folha-offline-lista li {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 0;
+  border-top: 1px solid var(--cor-borda-clara);
+}
+
+.folha-offline-lista li > div {
+  flex: 1;
+  min-width: 0;
+}
+
+.folha-offline-lista strong {
+  display: block;
+  font-size: 15px;
+  overflow-wrap: anywhere;
+}
+
+.folha-offline-lista span {
+  display: block;
+  margin-top: 2px;
+  font-size: 13px;
+  color: var(--cor-texto-secundario);
+}
+
+.folha-offline-lista .botao {
+  flex-shrink: 0;
+  padding: 0 14px;
+}

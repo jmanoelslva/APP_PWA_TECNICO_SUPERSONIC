@@ -40,8 +40,16 @@ export default function PullToRefresh({ aoAtualizar, children }: Props) {
       return false
     }
 
+    // Gesto próprio (mapa, deslizar para confirmar) não dispara.
+    const comGestoProprio = (alvo: EventTarget | null) => alvo instanceof Element && !!alvo.closest('[data-sem-arrastar]')
+
     function aoComecar(e: TouchEvent) {
-      const podeComecar = window.scrollY <= 0 && !atualizandoRef.current && !dentroDeRolagemPropria(e.target)
+      const podeComecar =
+        window.scrollY <= 0 &&
+        !atualizandoRef.current &&
+        e.touches.length === 1 &&
+        !comGestoProprio(e.target) &&
+        !dentroDeRolagemPropria(e.target)
       inicioYRef.current = podeComecar ? e.touches[0].clientY : null
       if (podeComecar) setArrastando(true)
     }
@@ -49,7 +57,8 @@ export default function PullToRefresh({ aoAtualizar, children }: Props) {
     function aoMover(e: TouchEvent) {
       if (inicioYRef.current == null) return
       const delta = e.touches[0].clientY - inicioYRef.current
-      if (delta <= 0 || window.scrollY > 0) {
+      // Pinça (segundo dedo) cancela.
+      if (e.touches.length > 1 || delta <= 0 || window.scrollY > 0) {
         inicioYRef.current = null
         setArrastando(false)
         setDistancia(0)

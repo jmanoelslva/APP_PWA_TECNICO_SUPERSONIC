@@ -1,6 +1,22 @@
 import { describe, expect, it } from 'vitest'
-import { statusDoCliente, tempoDesde } from './statusCliente'
+import { semDesativados, statusDoCliente, tempoDesde } from './statusCliente'
 import { lerRecentes, registrarRecente } from './buscaUnica'
+
+describe('semDesativados', () => {
+  it('tira o contrato desativado e as conexões dele; cancelado e bloqueado ficam', () => {
+    const r = semDesativados(
+      [
+        { contract_pk: 1, contract_status: 1 },
+        { contract_pk: 2, contract_status: 0 },
+        { contract_pk: 3, contract_status: '5' },
+        { contract_pk: 4, contract_status: 4 },
+      ],
+      [{ contract_pk: 1 }, { contract_pk: 2 }, { contract_pk: 3 }, { contract_pk: null }],
+    )
+    expect(r.contratos.map((c) => c.contract_pk)).toEqual([1, 3, 4])
+    expect(r.cpes.map((c) => c.contract_pk)).toEqual([1, 3, null])
+  })
+})
 
 describe('statusDoCliente', () => {
   it('bloqueado vence online', () => {

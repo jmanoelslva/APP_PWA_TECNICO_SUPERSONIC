@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest'
-import { corMaisProxima } from './coresFibra'
+import { corMaisProxima, textoSobre } from './coresFibra'
+
+describe('textoSobre', () => {
+  it('preto nas fibras claras, branco nas escuras', () => {
+    expect(['#FFFF00', '#FFFFFF', '#00FF00', '#00FFFF'].map(textoSobre)).toEqual(Array(4).fill('#000000'))
+    expect(['#0000FF', '#000000', '#AA5500', '#AA00FF'].map(textoSobre)).toEqual(Array(4).fill('#ffffff'))
+  })
+})
 
 describe('corMaisProxima', () => {
   // Tons escolhidos à mão no painel (tons reais do painel).

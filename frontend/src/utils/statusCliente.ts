@@ -2,8 +2,23 @@
 
 export type StatusCliente = 'verificando' | 'online' | 'offline' | 'bloqueado' | 'sem-cpe'
 
-// contract_status 4 = Bloqueado (ver ROTULOS_STATUS_CONTRATO em formatacao.ts).
+// contract_status 0 = Desativado, 4 = Bloqueado (ver ROTULOS_STATUS_CONTRATO em formatacao.ts).
+const CONTRATO_DESATIVADO = 0
 const CONTRATO_BLOQUEADO = 4
+
+/** Cadastro do cliente sem contratos desativados nem as conexões ligadas a eles. */
+export function semDesativados<
+  C extends { contract_pk?: number | null; contract_status?: number | string | null },
+  P extends { contract_pk?: number | null },
+>(contratos: C[], cpes: P[]): { contratos: C[]; cpes: P[] } {
+  const desativados = new Set(
+    contratos.filter((c) => Number(c.contract_status) === CONTRATO_DESATIVADO).map((c) => c.contract_pk),
+  )
+  return {
+    contratos: contratos.filter((c) => !desativados.has(c.contract_pk)),
+    cpes: cpes.filter((cpe) => cpe.contract_pk == null || !desativados.has(cpe.contract_pk)),
+  }
+}
 
 /** Bloqueado primeiro; online se alguma conexão tem sessão. null = consultando ou falhou. */
 export function statusDoCliente(entrada: {

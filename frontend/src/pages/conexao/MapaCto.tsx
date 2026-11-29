@@ -347,7 +347,7 @@ export default function MapaCto({
   return (
     <div className="mapa-cto">
       <div className={`mapa-cto-moldura${telaCheia && ampliado ? ' mapa-cto-tela-cheia' : ''}`}>
-        <div ref={divRef} className={`mapa-cto-mapa${ampliado ? ' mapa-cto-mapa-ampliado' : ''}`} />
+        <div ref={divRef} className={`mapa-cto-mapa${ampliado ? ' mapa-cto-mapa-ampliado' : ''}`} data-sem-arrastar />
         <button
           type="button"
           className="mapa-cto-localizar"

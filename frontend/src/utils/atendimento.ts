@@ -14,14 +14,6 @@ export interface Atendimento {
 
 export type TelaAtendimento = 'cliente' | 'conexao' | 'onu' | 'os' | 'financeiro'
 
-export const NOME_TELA: Record<TelaAtendimento, string> = {
-  cliente: 'Cliente',
-  conexao: 'Conexão',
-  onu: 'ONU',
-  os: 'OS',
-  financeiro: 'Financeiro',
-}
-
 const CHAVE = 'supersonic-tecnico-atendimento'
 export const EVENTO_ATENDIMENTO = 'supersonic-atendimento-mudou'
 const VALIDADE_MS = 12 * 60 * 60 * 1000

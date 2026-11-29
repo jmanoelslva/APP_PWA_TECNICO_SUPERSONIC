@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { LuCable, LuMap, LuPhone, LuSearch, LuSearchX, LuTriangleAlert, LuUser, LuWifi, LuWifiOff, LuX } from 'react-icons/lu'
 import { ApiError, listarCpeOffline, listarDps, type CpeDto, type DpDto } from '../api/client'
+import Abas, { useAbaLembrada, type Aba } from '../components/Abas'
 import CabecalhoTela from '../components/CabecalhoTela'
 import LidoHa from '../components/LidoHa'
 import FiltroSegmentado, { type OpcaoSegmentada } from '../components/FiltroSegmentado'
@@ -22,12 +23,19 @@ import {
   tempoOffline,
   type GrupoOffline,
 } from '../utils/offline'
+import AbaMapaOffline from './offline/AbaMapaOffline'
 import './ClientesOffline.css'
 
 // Páginas grandes: a tela agrupa a lista inteira.
 const TAMANHO_PAGINA = 200
 
 type Periodo = 'todos' | GrupoOffline
+
+type Exibicao = 'lista' | 'mapa'
+const ABAS_EXIBICAO: Aba<Exibicao>[] = [
+  { chave: 'lista', rotulo: 'Lista' },
+  { chave: 'mapa', rotulo: 'Mapa' },
+]
 
 interface ItemOffline {
   cpe: CpeDto
@@ -63,6 +71,7 @@ export default function ClientesOffline() {
   // Cor de cada CTO; se falhar, cor padrão.
   const [dpsPorPk, setDpsPorPk] = useState<Map<number, DpDto>>(new Map())
   const [ligandoPk, setLigandoPk] = useState<number | null>(null)
+  const [exibicao, setExibicao] = useAbaLembrada('supersonic-tecnico-aba-offline', ABAS_EXIBICAO)
 
   useEffect(() => {
     carregar()
@@ -159,6 +168,10 @@ export default function ClientesOffline() {
   ]
   const gruposVisiveis = periodo === 'todos' ? ORDEM_GRUPOS : [periodo]
   const visiveis = gruposVisiveis.reduce((soma, g) => soma + porGrupo.get(g)!.length, 0)
+  const cpesVisiveis = useMemo(
+    () => (periodo === 'todos' ? ORDEM_GRUPOS : [periodo]).flatMap((g) => porGrupo.get(g)!.map((item) => item.cpe)),
+    [porGrupo, periodo],
+  )
   const aindaCarregandoLista = cpes.length < total
   const filtroAtivo = Boolean(termoBusca || ctoFiltro || periodo !== 'todos')
 
@@ -252,6 +265,7 @@ export default function ClientesOffline() {
           cor={CORES.offline}
           titulo="Clientes offline"
         />
+        {cpes.length > 0 && <Abas abas={ABAS_EXIBICAO} ativa={exibicao} onEscolher={setExibicao} rotulo="Exibição" />}
 
         {!carregando && (cpes.length > 0 || erro == null) && (
           <div className="clientes-offline-busca">
@@ -302,7 +316,7 @@ export default function ClientesOffline() {
 
             {/* Vários offline na mesma CTO: provável problema coletivo
                 (fibra, CTO, splitter), não da casa do cliente. */}
-            {ctosVarios.length > 0 && !ctoFiltro && (
+            {exibicao === 'lista' && ctosVarios.length > 0 && !ctoFiltro && (
               <section className="clientes-offline-alerta">
                 <h2>
                   <LuTriangleAlert size={16} aria-hidden="true" /> CTOs com mais de um offline
@@ -340,7 +354,9 @@ export default function ClientesOffline() {
               />
             )}
 
-            {gruposVisiveis.map((grupo) => {
+            {exibicao === 'mapa' && visiveis > 0 && <AbaMapaOffline cpes={cpesVisiveis} dpsPorPk={dpsPorPk} />}
+
+            {exibicao === 'lista' && gruposVisiveis.map((grupo) => {
               const lista = porGrupo.get(grupo)!
               if (lista.length === 0) return null
               return (

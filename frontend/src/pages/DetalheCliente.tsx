@@ -20,7 +20,7 @@ import AcoesContato from '../components/AcoesContato'
 import LidoHa from '../components/LidoHa'
 import SeloQuedas from '../components/SeloQuedas'
 import SeloStatusCliente from '../components/SeloStatusCliente'
-import { statusDoCliente } from '../utils/statusCliente'
+import { semDesativados, statusDoCliente } from '../utils/statusCliente'
 import { registrarRecente } from '../utils/buscaUnica'
 import ModalEditarEndereco, { type AbaEndereco } from '../components/ModalEditarEndereco'
 import Skeleton from '../components/Skeleton'
@@ -127,10 +127,11 @@ function DetalheClienteConteudo() {
       registrarRecente({ pk, nome: nomeCliente ?? `Cliente #${pk}` })
       setDoc(resposta.cliente.client_doc1 ?? null)
       setTelefones(resposta.telefones ?? [])
-      setContratos(resposta.contratos)
+      const ativos = semDesativados(resposta.contratos, resposta.cpes)
+      setContratos(ativos.contratos)
       setEnderecos(resposta.enderecos)
-      setCpes(resposta.cpes)
-      carregarResumosConexao(resposta.cpes)
+      setCpes(ativos.cpes)
+      carregarResumosConexao(ativos.cpes)
     } catch (excecao) {
       setErro(excecao instanceof ApiError ? excecao.message : 'Não foi possível carregar os dados do cliente.')
     } finally {
