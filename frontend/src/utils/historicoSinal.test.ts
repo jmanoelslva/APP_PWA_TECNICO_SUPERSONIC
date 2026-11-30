@@ -84,3 +84,10 @@ describe('motivoQueda OMCC', () => {
     expect(motivoQueda([], 'OMCC problem').titulo).toBe('Falha de gerência (OMCC)')
   })
 })
+
+describe('traduzirCausa', () => {
+  it('Unknown vira Desconhecido', () => {
+    expect(motivoQueda([], 'Unknown').titulo).toBe('Desconhecido')
+    expect(motivoQueda([], 'ONU caiu: unknown').titulo).toBe('Desconhecido')
+  })
+})

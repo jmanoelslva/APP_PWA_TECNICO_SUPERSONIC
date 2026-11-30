@@ -95,6 +95,11 @@ export interface MotivoQueda {
   detalhe: string
 }
 
+/** Causa genérica da OLT em português ("Unknown" → "Desconhecido"). */
+export function traduzirCausa(causa: string): string {
+  return /^unknown$/i.test(causa.trim()) ? 'Desconhecido' : causa
+}
+
 /** Motivo pelos códigos do Coletor (o texto dele repete "ONU caiu:"). */
 export function motivoQueda(codigos: string[] | undefined, texto: string | null | undefined): MotivoQueda {
   const c = new Set(codigos ?? [])
@@ -111,7 +116,7 @@ export function motivoQueda(codigos: string[] | undefined, texto: string | null 
   if (c.has('losi') || c.has('lofi') || /\bLOS\b/.test(texto ?? '')) {
     return { tipo: 'sinal', titulo: 'Sem sinal óptico (LOS)', detalhe: 'Causa: fibra. Verificar conectores e drop.' }
   }
-  const limpo = (texto ?? '').replace(/^ONU caiu:\s*/i, '').trim()
+  const limpo = traduzirCausa((texto ?? '').replace(/^ONU caiu:\s*/i, '').trim())
   return {
     tipo: 'outro',
     titulo: limpo ? limpo.charAt(0).toUpperCase() + limpo.slice(1) : 'Queda',

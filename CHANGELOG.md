@@ -7,6 +7,8 @@ e este projeto adere ao [Versionamento Semântico](https://semver.org/lang/pt-BR
 
 ## [Não lançado]
 
+## [1.37.0] - 2026-11-30
+
 ### Adicionado
 
 - **Histórico do sinal (Coletor de OLTs):** botão "Ler agora pelo Coletor", que lê só esta ONU na OLT e atualiza
@@ -15,6 +17,7 @@ e este projeto adere ao [Versionamento Semântico](https://semver.org/lang/pt-BR
 
 ### Corrigido
 
+- **Causa da queda:** "Unknown" informado pela OLT aparece como "Desconhecido".
 - **Ler agora pelo Coletor:** a falha mostra o motivo informado pelo Coletor (ex.: ONU trocada ou removida da
   OLT, erro da OLT) em vez de "Sem resposta da OLT".
 - **Diagnóstico da conexão:** ONU offline mostra a causa da última queda lida pelo Coletor de OLTs quando o

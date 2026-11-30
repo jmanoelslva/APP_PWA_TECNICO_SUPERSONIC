@@ -1,6 +1,7 @@
 // "Por que está sem internet?": veredito e próximo passo (regra pura).
 
 import { nivelSinalOnu } from './formatacao'
+import { traduzirCausa } from './historicoSinal'
 import type { ResumoQuedas } from './quedas'
 
 export type GravidadeDiagnostico = 'ok' | 'atencao' | 'problema' | 'verificando'
@@ -155,7 +156,7 @@ export function diagnosticar(e: EntradaDiagnostico): Diagnostico {
           'Causa: ONU travada ou com firmware/perfil incompatível. Verificar: tirar a ONU da tomada por 30 s; se continuar, trocar a ONU.',
       }
     }
-    const motivo = e.onu.ultimaQuedaMotivo ? ` (última queda: ${e.onu.ultimaQuedaMotivo})` : ''
+    const motivo = e.onu.ultimaQuedaMotivo ? ` (última queda: ${traduzirCausa(e.onu.ultimaQuedaMotivo).toLowerCase()})` : ''
     return {
       gravidade: 'problema',
       titulo: `ONU sem link${motivo}`,
