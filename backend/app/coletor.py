@@ -51,6 +51,22 @@ _ERROS_LEITURA = {
 }
 
 
+async def _detalhe(resposta: aiohttp.ClientResponse) -> str:
+    try:
+        detalhe = (await resposta.json()).get("detail")
+    except (aiohttp.ClientError, ValueError, AttributeError):
+        return ""
+    return detalhe.strip() if isinstance(detalhe, str) else ""
+
+
+def mensagem_leitura(status: int, detalhe: str) -> str:
+    """Texto do coletor quando explica a falha (ONU trocada, erro da OLT); senão a mensagem fixa."""
+    if detalhe and (status == 502 or "não existe mais" in detalhe):
+        texto = detalhe[0].upper() + detalhe[1:]
+        return texto if texto.endswith(".") else texto + "."
+    return _ERROS_LEITURA.get(status, "O Coletor de OLTs recusou a leitura.")
+
+
 async def ler_agora(sn: str, horas: int) -> dict[str, Any]:
     """"Ler agora" do coletor: lê só esta ONU na OLT (espera até 90 s) e devolve a resposta crua."""
     if not configurado():
@@ -64,7 +80,7 @@ async def ler_agora(sn: str, horas: int) -> dict[str, Any]:
                 headers={"X-Servico-Token": COLETOR_SERVICO_TOKEN},
             ) as resposta:
                 if resposta.status != 200:
-                    raise ErroLeitura(resposta.status, _ERROS_LEITURA.get(resposta.status, "O Coletor de OLTs recusou a leitura."))
+                    raise ErroLeitura(resposta.status, mensagem_leitura(resposta.status, await _detalhe(resposta)))
                 return await resposta.json()
     except (aiohttp.ClientError, TimeoutError, ValueError):
         raise ErroLeitura(504, _ERROS_LEITURA[504]) from None

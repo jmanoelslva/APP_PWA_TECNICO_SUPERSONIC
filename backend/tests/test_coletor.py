@@ -118,3 +118,11 @@ def test_me_informa_acesso_ao_coletor(monkeypatch, lista, usuario, esperado):
         assert TestClient(app).get("/auth/me").json()["coletor_olt"] is esperado
     finally:
         app.dependency_overrides.clear()
+
+
+def test_mensagem_da_leitura_usa_o_texto_do_coletor_quando_explica():
+    ausente = "a ONU 13/70 não existe mais na OLT (trocada ou removida); a lista da PON se atualiza na próxima coleta"
+    assert coletor.mensagem_leitura(404, ausente).startswith("A ONU 13/70 não existe mais")
+    assert coletor.mensagem_leitura(404, "nenhuma OLT coletada tem a ONU X") == "O Coletor de OLTs não conhece esta ONU."
+    assert coletor.mensagem_leitura(502, "a OLT respondeu erro: x") == "A OLT respondeu erro: x."
+    assert coletor.mensagem_leitura(502, "") == "Sem resposta da OLT. Tente de novo."

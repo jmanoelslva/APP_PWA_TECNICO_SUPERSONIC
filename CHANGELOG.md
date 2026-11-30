@@ -15,6 +15,8 @@ e este projeto adere ao [Versionamento Semântico](https://semver.org/lang/pt-BR
 
 ### Corrigido
 
+- **Ler agora pelo Coletor:** a falha mostra o motivo informado pelo Coletor (ex.: ONU trocada ou removida da
+  OLT, erro da OLT) em vez de "Sem resposta da OLT".
 - **Diagnóstico da conexão:** ONU offline mostra a causa da última queda lida pelo Coletor de OLTs quando o
   Controllr não a traz; "OMCC problem" vira "ONU com falha de gerência (OMCC)", com o passo de reiniciar ou trocar a ONU.
 
