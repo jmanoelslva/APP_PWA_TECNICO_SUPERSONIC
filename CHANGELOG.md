@@ -7,6 +7,8 @@ e este projeto adere ao [Versionamento Semântico](https://semver.org/lang/pt-BR
 
 ## [Não lançado]
 
+## [1.36.0] - 2026-11-30
+
 ### Adicionado
 
 - **Permissões:** tela em Ferramentas, só para admin (`ADMIN_USUARIOS` no servidor, com todos os acessos).

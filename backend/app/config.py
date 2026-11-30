@@ -1,7 +1,7 @@
 import os
 
 # Igual a "version" em frontend/package.json (SemVer, ver CHANGELOG.md).
-APP_VERSION = "1.35.0"
+APP_VERSION = "1.36.0"
 
 # Porta administrativa do Controllr (8443), usada por todas as chamadas do técnico.
 CONTROLLR_URL = os.environ.get("CONTROLLR_URL", "https://controllr.provedorsupersonic.com.br:8443")

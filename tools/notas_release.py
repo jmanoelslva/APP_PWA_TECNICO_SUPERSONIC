@@ -26,6 +26,7 @@ ATUALIZAR = "sudo bash /opt/supersonic-tecnico/deploy/install.sh"
 
 # Versões cujo commit da tag não resume a versão.
 TITULOS = {
+    "1.36.0": "Permissões por perfil, OS atrasada com o tempo de atraso e interface padronizada",
     "1.35.0": "Clientes offline no mapa e cadastro do cliente sem desativados",
     "1.34.0": "Login novo, barra do atendimento, diagnóstico, cadastro de CTO e código revisado",
     "1.31.0": "Clientes Offline como diagnóstico, endereço com mapa e portas da CTO",
