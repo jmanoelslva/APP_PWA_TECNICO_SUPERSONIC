@@ -23,8 +23,8 @@ export function ModalConfirmarAcao({
     if (!executando) onCancelar()
   })
   return (
-    <div className="onu-modal-fundo" onClick={() => !executando && onCancelar()}>
-      <div className="onu-modal" onClick={(e) => e.stopPropagation()}>
+    <div className="onu-modal-fundo folha-fundo" onClick={() => !executando && onCancelar()}>
+      <div className="onu-modal folha" onClick={(e) => e.stopPropagation()}>
         <h2>{acao === 'reiniciar' ? 'Reiniciar esta ONU?' : 'Remover esta ONU?'}</h2>
         <p className="onu-modal-texto">
           {acao === 'reiniciar'
@@ -70,8 +70,8 @@ export function ModalRenomear({
   })
   const [novoNome, setNovoNome] = useState(nomeAtual)
   return (
-    <div className="onu-modal-fundo" onClick={() => !salvando && onCancelar()}>
-      <div className="onu-modal" onClick={(e) => e.stopPropagation()}>
+    <div className="onu-modal-fundo folha-fundo" onClick={() => !salvando && onCancelar()}>
+      <div className="onu-modal folha" onClick={(e) => e.stopPropagation()}>
         <h2>Renomear ONU</h2>
         <input
           type="text"

@@ -169,7 +169,7 @@
   border-radius: 999px;
   background: var(--cor-conexao);
   color: #ffffff;
-  font-size: 11px;
+  font-size: 12px;
   font-style: normal;
   font-weight: 700;
   vertical-align: middle;
@@ -210,7 +210,7 @@
 
 .mapa-ctos-distancia small {
   font-family: var(--fonte-corpo, inherit);
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 500;
   color: var(--cor-texto-terciario);
 }

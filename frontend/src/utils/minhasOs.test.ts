@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { OrdemServicoDto } from '../api/client'
-import { agruparPorDia, horarioOs, linkRota, osAtrasada, osDoDia, primeiroTelefone, quandoOs } from './minhasOs'
+import { agruparPorDia, horarioOs, linkRota, osAtrasada, osDoDia, primeiroTelefone, quandoOs, tempoAtraso } from './minhasOs'
 
 const AGORA = new Date(2026, 9, 5, 9, 30) // 05/10/2026 09:30, hora local
 
@@ -120,5 +120,16 @@ describe('agruparPorDia', () => {
     )
     expect(grupos.map((g) => g.rotulo)).toEqual(['Ontem', 'Hoje', 'Sem data agendada'])
     expect(grupos[1].ordens.map((o) => o.op_pk)).toEqual([4, 1])
+  })
+})
+
+describe('tempoAtraso', () => {
+  const agora = new Date(2026, 10, 29, 10, 5)
+  it('minutos, horas, ontem e data', () => {
+    expect(tempoAtraso('2026-11-29 09:40', agora)).toBe('há 25 min')
+    expect(tempoAtraso('2026-11-29 10:05', agora)).toBe('há 1 min')
+    expect(tempoAtraso('2026-11-29 08:00:00', agora)).toBe('há 2 h')
+    expect(tempoAtraso('2026-11-28 23:30', agora)).toBe('desde ontem')
+    expect(tempoAtraso('2026-11-27 14:00', agora)).toBe('desde 27/11')
   })
 })

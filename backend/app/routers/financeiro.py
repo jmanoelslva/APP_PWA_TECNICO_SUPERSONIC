@@ -8,6 +8,7 @@ from pydantic import BaseModel
 from .. import contexto_auditoria as contexto
 from ..audit import registrar_auditoria
 from ..deps import AuthContext, get_auth_context
+from .permissoes import exigir
 from ..http_errors import detalhe_erro
 from ..where import OPER_EQ, OPER_IS, corpo as montar_corpo, where_and
 
@@ -19,7 +20,7 @@ async def listar_faturas(
     client_pk: int = Query(...),
     start: int = Query(default=0, ge=0),
     limit: int = Query(default=30, ge=1, le=100),
-    ctx: AuthContext = Depends(get_auth_context),
+    ctx: AuthContext = Depends(exigir("fin_ver")),
 ) -> dict[str, Any]:
     where = where_and(
         {"field": "client.client_pk", "oper": OPER_EQ, "value": client_pk},
@@ -47,7 +48,7 @@ class ObservacaoPayload(BaseModel):
 
 @router.post("/observacoes")
 async def criar_observacao(
-    payload: ObservacaoPayload, request: Request, ctx: AuthContext = Depends(get_auth_context)
+    payload: ObservacaoPayload, request: Request, ctx: AuthContext = Depends(exigir("fin_liberar"))
 ) -> dict[str, Any]:
     if payload.obs_release_date:
         campos_liberacao: dict[str, Any] = {"obs_release_type": 0, "obs_date_end": payload.obs_release_date}

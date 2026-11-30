@@ -542,8 +542,8 @@ function ModalEditarTelefone({
   }
 
   return (
-    <div className="detalhe-cliente-modal-fundo" onClick={onFechar}>
-      <div className="detalhe-cliente-modal" onClick={(e) => e.stopPropagation()}>
+    <div className="detalhe-cliente-modal-fundo folha-fundo" onClick={onFechar}>
+      <div className="detalhe-cliente-modal folha" onClick={(e) => e.stopPropagation()}>
         <h2>Editar telefone{telefone.phone_identification ? ` — ${telefone.phone_identification}` : ''}</h2>
 
         <label>Número</label>
@@ -597,8 +597,8 @@ function ModalAdicionarTelefone({
   }
 
   return (
-    <div className="detalhe-cliente-modal-fundo" onClick={onFechar}>
-      <div className="detalhe-cliente-modal" onClick={(e) => e.stopPropagation()}>
+    <div className="detalhe-cliente-modal-fundo folha-fundo" onClick={onFechar}>
+      <div className="detalhe-cliente-modal folha" onClick={(e) => e.stopPropagation()}>
         <h2>Adicionar telefone</h2>
 
         <label>Identificação</label>

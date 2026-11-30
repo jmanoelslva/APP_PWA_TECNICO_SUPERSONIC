@@ -8,7 +8,8 @@ from pydantic import BaseModel
 from .. import limite_login
 from ..audit import obter_ip_origem, registrar_auditoria
 from ..brbyteapi.controllr.login import ControllrLogin
-from ..config import COLETOR_USUARIOS, CONTROLLR_URL, LOGIN_BLOQUEIO_MINUTOS, COOKIE_SEGURO, SESSION_COOKIE_MAX_AGE_SECONDS, SESSION_COOKIE_NAME
+from .. import permissoes
+from ..config import CONTROLLR_URL, LOGIN_BLOQUEIO_MINUTOS, COOKIE_SEGURO, SESSION_COOKIE_MAX_AGE_SECONDS, SESSION_COOKIE_NAME
 from ..brbyteapi.controllr.controllr import AsyncControllr
 from ..deps import AuthContext, encerrar_sessao_controllr, get_auth_context
 from ..sessions import TechnicianSession, create_session, definir_nome, delete_session, get_session
@@ -29,6 +30,10 @@ class TecnicoDto(BaseModel):
     nome: str | None = None
     # Acesso ao Coletor de OLTs (/olt/), conferido pelo próprio coletor.
     coletor_olt: bool = False
+    # Abre a tela Permissões (ADMIN_USUARIOS).
+    admin: bool = False
+    # Ações liberadas para este técnico (app/permissoes.py ACOES).
+    permissoes: dict[str, bool] = {}
 
 
 class LoginResponse(BaseModel):
@@ -121,5 +126,8 @@ async def logout(
 @router.get("/me", response_model=TecnicoDto)
 async def me(ctx: AuthContext = Depends(get_auth_context)) -> TecnicoDto:
     usuario = ctx.session.username
-    coletor = bool(COLETOR_USUARIOS & {"*", "todos"}) or usuario.strip().lower() in COLETOR_USUARIOS
-    return TecnicoDto(username=usuario, nome=await resolver_nome(ctx.session), coletor_olt=coletor)
+    nome = await resolver_nome(ctx.session)
+    permissoes.visto(usuario, nome)
+    acoes = permissoes.efetivas(usuario)
+    return TecnicoDto(username=usuario, nome=nome, coletor_olt=acoes["coletor"],
+                      admin=permissoes.eh_admin(usuario), permissoes=acoes)

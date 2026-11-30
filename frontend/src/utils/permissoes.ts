@@ -1,0 +1,79 @@
+import type { EstadoPermissoes, PerfilPermissao, TecnicoPermissao } from '../api/client'
+
+/** Mesmas chaves de backend/app/permissoes.py ACOES. */
+export type AcaoPermissao =
+  | 'coletor'
+  | 'auditoria'
+  | 'onu_remover'
+  | 'onu_associar'
+  | 'onu_reiniciar'
+  | 'cto_cadastrar'
+  | 'cto_editar'
+  | 'fin_ver'
+  | 'fin_liberar'
+  | 'os_desfazer'
+  | 'tela_offline'
+  | 'tela_mapa'
+
+export const NOME_ACAO: Record<AcaoPermissao, string> = {
+  coletor: 'Coletor de OLTs',
+  auditoria: 'Auditoria',
+  onu_remover: 'Remover ONU',
+  onu_associar: 'Associar ONU a cliente',
+  onu_reiniciar: 'Reiniciar e renomear ONU',
+  cto_cadastrar: 'Cadastrar CTO',
+  cto_editar: 'Editar CTO',
+  fin_ver: 'Ver Financeiro',
+  fin_liberar: 'Liberação de confiança',
+  os_desfazer: 'Desfazer etapa da OS',
+  tela_offline: 'Clientes offline',
+  tela_mapa: 'Mapa de CTOs',
+}
+
+export const DESCRICAO_ACAO: Partial<Record<AcaoPermissao, string>> = {
+  coletor: 'Atalho e acesso a /olt/',
+  auditoria: 'Quem fez o quê no app',
+  onu_remover: 'Tira a ONU da OLT; o cliente fica sem internet',
+  onu_associar: 'Vincular a ONU a um contrato',
+  cto_editar: 'Posição, cor e capacidade',
+  fin_ver: 'Faturas do cliente',
+  fin_liberar: 'Libera a internet de cliente em atraso',
+  os_desfazer: 'Resposta, início ou finalização',
+}
+
+/** Ações agrupadas na ordem que o servidor manda. */
+export function agruparAcoes(estado: EstadoPermissoes): { grupo: string; acoes: AcaoPermissao[] }[] {
+  const grupos: { grupo: string; acoes: AcaoPermissao[] }[] = []
+  for (const a of estado.acoes) {
+    const ultimo = grupos[grupos.length - 1]
+    if (ultimo?.grupo === a.grupo) ultimo.acoes.push(a.chave)
+    else grupos.push({ grupo: a.grupo, acoes: [a.chave] })
+  }
+  return grupos
+}
+
+export function liberadas(perfil: PerfilPermissao): number {
+  return Object.values(perfil.acoes).filter(Boolean).length
+}
+
+/** Busca por nome/usuário e filtro por perfil ("todos" = sem filtro). */
+export function filtrarTecnicos(estado: EstadoPermissoes, busca: string, perfil: string): TecnicoPermissao[] {
+  const q = busca.trim().toLowerCase()
+  return estado.usuarios.filter((t) => {
+    if (q && !t.usuario.includes(q) && !(t.nome ?? '').toLowerCase().includes(q)) return false
+    return perfil === 'todos' || t.perfil === perfil
+  })
+}
+
+/** "2026-11-29 17:42:00" → { dia: "Hoje" | "Ontem" | "27/11", hora: "17:42" }. */
+export function quandoCurto(quando: string, hoje: Date = new Date()): { dia: string; hora: string } {
+  const [data = '', hora = ''] = quando.split(' ')
+  const [ano, mes, dia] = data.split('-').map(Number)
+  const alvo = new Date(ano, mes - 1, dia)
+  const zero = new Date(hoje.getFullYear(), hoje.getMonth(), hoje.getDate())
+  const dias = Math.round((zero.getTime() - alvo.getTime()) / 86_400_000)
+  const rotulo = dias === 0 ? 'Hoje' : dias === 1 ? 'Ontem' : `${String(dia).padStart(2, '0')}/${String(mes).padStart(2, '0')}`
+  return { dia: rotulo, hora: hora.slice(0, 5) }
+}
+
+export const USUARIO_VALIDO = /^[a-z0-9._@-]{2,64}$/

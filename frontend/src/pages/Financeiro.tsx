@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
-import { LuFilePlus, LuReceipt, LuWallet } from 'react-icons/lu'
+import { LuFilePlus, LuLock, LuReceipt, LuWallet } from 'react-icons/lu'
+import { usePermissao } from '../auth/usePermissao'
 import { ApiError, criarObservacaoFatura, listarFaturas, type FaturaDto } from '../api/client'
 import CabecalhoTela from '../components/CabecalhoTela'
 import EstadoVazio from '../components/EstadoVazio'
@@ -30,6 +31,7 @@ const ROTULO_STATUS: Record<StatusFatura, string> = {
 }
 
 export default function Financeiro() {
+  const { pode, bloquear } = usePermissao()
   const [params] = useSearchParams()
   const clientPk = Number(params.get('client_pk'))
   const contractPk = params.get('contract_pk') ? Number(params.get('contract_pk')) : null
@@ -137,9 +139,11 @@ export default function Financeiro() {
                       <button
                         type="button"
                         className="fatura-chip-botao"
-                        onClick={() => setFaturaObservando(fatura)}
+                        onClick={() => !bloquear('fin_liberar') && setFaturaObservando(fatura)}
+                        aria-disabled={!pode('fin_liberar') || undefined}
                       >
-                        <LuFilePlus size={16} /> Adicionar observação
+                        {pode('fin_liberar') ? <LuFilePlus size={16} /> : <LuLock size={16} aria-label="Bloqueado" />} Adicionar
+                        observação
                       </button>
                     </div>
                   )}
@@ -222,8 +226,8 @@ function ModalObservacao({
   }
 
   return (
-    <div className="financeiro-modal-fundo" onClick={onFechar}>
-      <div className="financeiro-modal" onClick={(e) => e.stopPropagation()}>
+    <div className="financeiro-modal-fundo folha-fundo" onClick={onFechar}>
+      <div className="financeiro-modal folha" onClick={(e) => e.stopPropagation()}>
         <h2>Adicionar observação</h2>
         <p className="financeiro-modal-subtitulo">
           Contrato {fatura.contract_number ?? fatura.contract_pk ?? '—'} — R$ {formatarMoeda(fatura.invoice_amount_document)}

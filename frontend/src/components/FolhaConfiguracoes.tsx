@@ -71,7 +71,7 @@ function Interruptor({
         {titulo}
         {dica && <small>{dica}</small>}
       </span>
-      <span className="home-interruptor" data-ligado={ligado} aria-hidden="true" />
+      <span className="interruptor folha-config-interruptor" data-ligado={ligado} aria-hidden="true" />
     </button>
   )
 }
@@ -86,6 +86,7 @@ const OPCOES_TEMA: { valor: EscolhaTema; rotulo: string; Icone: IconType }[] = [
 export default function FolhaConfiguracoes({
   aberto,
   usuario,
+  nome,
   avisos,
   dicaAvisos,
   podeInstalar,
@@ -95,6 +96,8 @@ export default function FolhaConfiguracoes({
 }: {
   aberto: boolean
   usuario: string | undefined
+  /** Nome no Controllr: as iniciais do avatar saem dele, como no Início. */
+  nome?: string | null
   avisos: ReturnType<typeof useAvisos>
   dicaAvisos: string | null
   podeInstalar: boolean
@@ -110,9 +113,9 @@ export default function FolhaConfiguracoes({
   const mostrarAvisos = avisos.estado !== 'indisponivel' && avisos.estado !== 'carregando'
 
   return (
-    <div className="folha-config-fundo" onClick={onFechar}>
+    <div className="folha-config-fundo folha-fundo" onClick={onFechar}>
       <div
-        className="folha-config"
+        className="folha-config folha"
         role="dialog"
         aria-modal="true"
         aria-label="Configurações"
@@ -120,7 +123,7 @@ export default function FolhaConfiguracoes({
       >
         <div className="folha-config-perfil">
           <span className="folha-config-avatar" aria-hidden="true">
-            {iniciais(usuario)}
+            {iniciais(nome?.trim() || usuario)}
           </span>
           <div>
             <h2>Configurações</h2>

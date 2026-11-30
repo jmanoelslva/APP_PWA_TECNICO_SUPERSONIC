@@ -16,6 +16,7 @@ import {
 } from 'react-icons/lu'
 // Atalhos com ícones Lucide, iguais aos da barra de baixo.
 import { useSessao } from '../auth/useSessao'
+import { usePermissao } from '../auth/usePermissao'
 import { CORES, comAlpha } from '../utils/cores'
 import { usePwaInstall } from '../hooks/usePwaInstall'
 import { useColetorOlt } from '../hooks/useColetorOlt'
@@ -63,6 +64,7 @@ async function lerOffline(): Promise<{ total: number; ctos: number }> {
 
 export default function Home() {
   const { tecnico, sair } = useSessao()
+  const { pode } = usePermissao()
   const navigate = useNavigate()
   const { podeInstalar, aoClicarInstalar, modalIosAberto, fecharModalIos } = usePwaInstall()
   const [configuracoesAberta, setConfiguracoesAberta] = useState(false)
@@ -366,6 +368,7 @@ export default function Home() {
               </span>
               <LuChevronRight size={20} className="home-atalho-seta" aria-hidden="true" />
             </Link>
+            {pode('tela_offline') && (
             <Link to="/offline" className="home-atalho" viewTransition>
               <span className="home-atalho-icone" style={{ background: comAlpha(CORES.offline, 14), color: CORES.offline }}>
                 <LuWifiOff size={22} />
@@ -392,6 +395,8 @@ export default function Home() {
               </span>
               <LuChevronRight size={20} className="home-atalho-seta" aria-hidden="true" />
             </Link>
+            )}
+            {pode('tela_mapa') && (
             <Link to="/mapa" className="home-atalho" viewTransition>
               <span className="home-atalho-icone" style={{ background: comAlpha(CORES.conexao, 14), color: CORES.conexao }}>
                 <LuMap size={22} />
@@ -402,6 +407,7 @@ export default function Home() {
               </span>
               <LuChevronRight size={20} className="home-atalho-seta" aria-hidden="true" />
             </Link>
+            )}
             <Link to="/ferramentas" className="home-atalho" viewTransition>
               <span className="home-atalho-icone" style={{ background: comAlpha(CORES.ferramentas, 14), color: CORES.ferramentas }}>
                 <LuHammer size={22} />
@@ -447,6 +453,7 @@ export default function Home() {
         <FolhaConfiguracoes
           aberto={configuracoesAberta}
           usuario={tecnico?.username}
+          nome={tecnico?.nome}
           avisos={avisos}
           dicaAvisos={dicaAvisos}
           podeInstalar={podeInstalar}

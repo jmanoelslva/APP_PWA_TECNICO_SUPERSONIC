@@ -38,9 +38,9 @@ export default function FolhaOffline({
   if (!cto && !cliente) return null
 
   return (
-    <div className="folha-offline-fundo" onClick={onFechar}>
+    <div className="folha-offline-fundo folha-fundo" onClick={onFechar}>
       <div
-        className="folha-offline"
+        className="folha-offline folha"
         role="dialog"
         aria-modal="true"
         aria-labelledby="folha-offline-titulo"

@@ -7,6 +7,7 @@ from pydantic import BaseModel, Field
 from .. import contexto_auditoria as contexto
 from ..audit import registrar_auditoria
 from ..deps import AuthContext, get_auth_context
+from .permissoes import exigir
 from ..http_errors import detalhe_erro
 from ..where import OPER_EQ, OPER_GTE, OPER_ILIKE, OPER_IN, OPER_IS_NOT, OPER_LTE, corpo, where_and, where_eq
 
@@ -18,7 +19,7 @@ async def listar_cpe_offline(
     start: int = Query(default=0, ge=0),
     # Até 500: a tela carrega a lista inteira.
     limit: int = Query(default=20, ge=1, le=500),
-    ctx: AuthContext = Depends(get_auth_context),
+    ctx: AuthContext = Depends(exigir("tela_offline")),
 ) -> dict[str, Any]:
     """Contrato ativo, CPE habilitada e sem sessão RADIUS (CONTROLLR_API_NOTES.md, seção 6)."""
     where = where_and(

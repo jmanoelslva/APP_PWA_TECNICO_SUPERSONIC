@@ -1,6 +1,6 @@
 import { useEffect, useState, type CSSProperties } from 'react'
 import type { IconType } from 'react-icons'
-import { LuArrowRight, LuBanknote, LuDownload, LuCircleX, LuClipboardCheck, LuFileSearch, LuLink, LuLocateFixed, LuLogIn, LuMapPin, LuMapPinOff, LuMapPinPlus, LuNetwork, LuPencil, LuPhone, LuPlus, LuPlay, LuRefreshCw, LuRotateCcw, LuRotateCw, LuRouter, LuStickyNote, LuTrash2, LuUndo2, LuWifi } from 'react-icons/lu'
+import { LuArrowRight, LuBanknote, LuCircleX, LuClipboardCheck, LuDownload, LuFileSearch, LuLink, LuLocateFixed, LuLogIn, LuMapPin, LuMapPinOff, LuMapPinPlus, LuNetwork, LuPencil, LuPhone, LuPlay, LuPlus, LuRefreshCw, LuRotateCcw, LuRotateCw, LuRouter, LuShieldCheck, LuStickyNote, LuTrash2, LuUndo2, LuWifi } from 'react-icons/lu'
 import { ApiError, listarAuditoria, type EventoAuditoria } from '../api/client'
 import EstadoErro from '../components/EstadoErro'
 import LidoHa from '../components/LidoHa'
@@ -70,6 +70,8 @@ const ACOES: { valor: string; rotulo: string; icone: IconType; cor: string }[] =
   { valor: 'os.reabrir', rotulo: 'Reabriu OS', icone: LuRotateCw, cor: CORES.suporte },
   { valor: 'financeiro.liberacao', rotulo: 'Liberou fatura (confiança)', icone: LuBanknote, cor: CORES.financeiro },
   { valor: 'auth.login', rotulo: 'Entrou no app', icone: LuLogIn, cor: CORES.textoSecundario },
+  { valor: 'permissao.alterar', rotulo: 'Alterou permissão', icone: LuShieldCheck, cor: CORES.ferramentas },
+  { valor: 'permissao.incluir', rotulo: 'Incluiu técnico em Permissões', icone: LuShieldCheck, cor: CORES.ferramentas },
 ]
 const POR_ACAO = Object.fromEntries(ACOES.map((a) => [a.valor, a]))
 // Ações que apagam algo: borda vermelha no cartão.
@@ -129,7 +131,13 @@ const GRUPOS_ACAO: { grupo: string; opcoes: { valor: string; rotulo: string }[] 
       { valor: 'os.reabrir', rotulo: 'Reaberturas' },
     ],
   },
-  { grupo: 'Acesso', opcoes: [{ valor: 'auth.login', rotulo: 'Entradas no app' }] },
+  {
+    grupo: 'Acesso',
+    opcoes: [
+      { valor: 'auth.login', rotulo: 'Entradas no app' },
+      { valor: 'permissao.', rotulo: 'Permissões' },
+    ],
+  },
 ]
 
 const PERIODOS: OpcaoSegmentada<PeriodoAuditoria>[] = [
@@ -331,7 +339,7 @@ export default function Auditoria() {
             <Skeleton width="40%" height={12} />
           </div>
         )}
-        {!erro && dias?.length === 0 && <EstadoVazio icone={LuFileSearch} titulo="Nenhuma ação encontrada." />}
+        {!erro && dias?.length === 0 && <EstadoVazio icone={LuFileSearch} titulo="Nenhuma ação encontrada" />}
 
         {!erro &&
           dias?.map((grupo) => (

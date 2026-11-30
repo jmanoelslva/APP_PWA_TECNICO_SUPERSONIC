@@ -340,7 +340,7 @@
   background: color-mix(in srgb, var(--cor-superficie) 88%, transparent);
   box-shadow: 0 1px 4px rgba(0, 0, 0, 0.25);
   color: var(--cor-texto-secundario);
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 600;
   pointer-events: none;
 }
@@ -385,7 +385,7 @@
 .mapa-cto-aviso {
   display: block;
   margin-top: 4px;
-  font-size: 11px;
+  font-size: 12px;
   color: var(--cor-texto-terciario);
 }
 
@@ -510,32 +510,34 @@
   height: 9px;
   border-radius: 50%;
   background: var(--cor-texto-desabilitado);
-  box-shadow: 0 0 0 1.5px #fff;
+  box-shadow: 0 0 0 1.5px var(--cor-superficie);
+}
+
+/* Cores do Controllr (tokens --contrato-* em index.css). */
+.portas-cto-ponto.contrato-0 {
+  background: var(--contrato-0);
 }
 
 .portas-cto-ponto.contrato-1 {
-  background: #22c55e;
-}
-
-/* Cores do Controllr: cinza, verde, amarelo, laranja, vermelho, preto. */
-.portas-cto-ponto.contrato-0 {
-  background: #9ca3af;
+  background: var(--contrato-1);
 }
 
 .portas-cto-ponto.contrato-2 {
-  background: #facc15;
+  background: var(--contrato-2);
 }
 
 .portas-cto-ponto.contrato-3 {
-  background: #f97316;
+  background: var(--contrato-3);
 }
 
 .portas-cto-ponto.contrato-4 {
-  background: #dc2626;
+  background: var(--contrato-4);
 }
 
+/* Preto: anel na cor do texto para aparecer no tema escuro. */
 .portas-cto-ponto.contrato-5 {
-  background: #000;
+  background: var(--contrato-5);
+  box-shadow: 0 0 0 1.5px var(--cor-texto-fraco);
 }
 
 .portas-cto-legenda {

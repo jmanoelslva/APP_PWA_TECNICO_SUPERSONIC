@@ -14,8 +14,8 @@ export default function ModalConfirmarLogout({ aberto, onCancelar, onConfirmar }
   if (!aberto) return null
 
   return (
-    <div className="modal-confirmar-logout-fundo" onClick={onCancelar}>
-      <div className="modal-confirmar-logout" onClick={(evento) => evento.stopPropagation()}>
+    <div className="modal-confirmar-logout-fundo folha-fundo" onClick={onCancelar}>
+      <div className="modal-confirmar-logout folha" onClick={(evento) => evento.stopPropagation()}>
         <h2>Sair da conta?</h2>
         <p>Você vai precisar informar usuário e senha de novo para entrar.</p>
         <div className="modal-confirmar-logout-acoes">

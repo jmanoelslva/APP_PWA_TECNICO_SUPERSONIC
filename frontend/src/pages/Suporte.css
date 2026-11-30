@@ -28,7 +28,7 @@
 }
 
 .ticket-status-badge {
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 800;
   color: var(--cor-branco-fixo);
   border-radius: 12px;
@@ -72,9 +72,9 @@
   background: var(--cor-texto-desabilitado);
 }
 
-/* Faixa só na OS atrasada: aqui a cor tem significado. */
+/* OS atrasada: borda inteira em vermelho suave + selo com o tempo de atraso. */
 .suporte-lista .ticket-card-atrasada {
-  border-left: 4px solid var(--cor-erro);
+  box-shadow: 0 0 0 1.5px color-mix(in srgb, var(--cor-erro) 60%, var(--cor-borda));
 }
 
 .ticket-cliente {
@@ -168,8 +168,6 @@
   margin: 0 0 8px 2px;
   font-size: 12px;
   font-weight: 800;
-  letter-spacing: 0.05em;
-  text-transform: uppercase;
   color: var(--cor-texto-terciario);
 }
 
@@ -205,13 +203,6 @@
   font-variant-numeric: tabular-nums;
 }
 
-.os-linha-hora small {
-  font-size: 10px;
-  font-weight: 800;
-  text-transform: uppercase;
-  letter-spacing: 0.03em;
-}
-
 .ticket-card-atrasada .os-linha-hora {
   color: var(--cor-erro);
   background: color-mix(in srgb, var(--cor-erro) 8%, transparent);
@@ -235,9 +226,23 @@
   white-space: nowrap;
 }
 
-.os-linha-meio .ticket-status-badge {
+.os-linha-selos {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
   margin-top: 2px;
+}
+
+.os-linha-meio .ticket-status-badge {
   padding: 2px 8px;
+}
+
+.ticket-status-badge.os-selo-atraso {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--cor-erro);
+  background: color-mix(in srgb, var(--cor-erro) 14%, transparent);
 }
 
 .os-linha-rota {

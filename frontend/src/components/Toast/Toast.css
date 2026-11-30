@@ -52,3 +52,26 @@
 .toast-erro {
   background: #b42318;
 }
+
+.toast-texto {
+  flex: 1;
+  min-width: 0;
+}
+
+/* Ação no aviso (ex.: Desfazer): a pilha ignora toque, o botão não. */
+.toast-acao {
+  pointer-events: auto;
+  flex: none;
+  min-height: 40px;
+  margin: -8px -8px -8px 8px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-weight: 800;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}

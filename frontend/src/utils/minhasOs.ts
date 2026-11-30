@@ -16,6 +16,22 @@ export function osAtrasada(os: OrdemServicoDto, agora: Date = new Date()): boole
   return os.op_date_sched.slice(0, 16) < dataParaFormatoServidor(agora).slice(0, 16)
 }
 
+/** Quanto atrasou, pela hora agendada ("AAAA-MM-DD HH:mm"): "há 25 min", "há 2 h", "desde ontem", "desde 27/11". */
+export function tempoAtraso(agendada: string, agora: Date = new Date()): string {
+  const [data, hora = '00:00'] = agendada.slice(0, 16).split(' ')
+  const [ano, mes, dia] = data.split('-').map(Number)
+  const [h, m] = hora.split(':').map(Number)
+  const alvo = new Date(ano, mes - 1, dia, h, m)
+  const minutos = Math.max(1, Math.floor((agora.getTime() - alvo.getTime()) / 60_000))
+  const dias = Math.round(
+    (new Date(agora.getFullYear(), agora.getMonth(), agora.getDate()).getTime() - new Date(ano, mes - 1, dia).getTime()) /
+      86_400_000,
+  )
+  if (dias === 1) return 'desde ontem'
+  if (dias > 1) return `desde ${String(dia).padStart(2, '0')}/${String(mes).padStart(2, '0')}`
+  return minutos < 60 ? `há ${minutos} min` : `há ${Math.floor(minutos / 60)} h`
+}
+
 /** OS de hoje e atrasadas, da mais antiga à mais nova; a primeira é a próxima. */
 export function osDoDia(ordens: OrdemServicoDto[], agora: Date = new Date()): OsDoDia[] {
   // Compara a data como texto (evita fuso).

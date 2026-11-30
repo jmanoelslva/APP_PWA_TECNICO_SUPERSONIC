@@ -1,9 +1,10 @@
+/* Mesmo desenho das abas (Abas.css): trilho cinza, opção ativa em branco com borda laranja. */
 .filtro-segmentado {
   display: grid;
   gap: 4px;
   padding: 4px;
   border-radius: 14px;
-  background: var(--cor-fundo);
+  background: var(--cor-trilho-abas);
   border: 1px solid var(--cor-borda);
 }
 
@@ -52,8 +53,17 @@
 
 .filtro-segmentado button.ativo {
   background: var(--cor-superficie);
+  color: var(--cor-texto);
+  box-shadow: var(--sombra-aba-ativa);
+}
+
+.filtro-segmentado button.ativo strong {
   color: var(--segmento-cor, var(--cor-texto));
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.14);
+}
+
+.filtro-segmentado button:focus-visible {
+  outline: 3px solid var(--cor-primaria);
+  outline-offset: 1px;
 }
 
 .filtro-segmentado button.ativo span {

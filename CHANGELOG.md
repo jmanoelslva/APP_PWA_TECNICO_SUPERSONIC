@@ -7,8 +7,31 @@ e este projeto adere ao [Versionamento Semântico](https://semver.org/lang/pt-BR
 
 ## [Não lançado]
 
+### Adicionado
+
+- **Permissões:** tela em Ferramentas, só para admin (`ADMIN_USUARIOS` no servidor, com todos os acessos).
+  Perfis com exceção por técnico, perfil padrão para quem entra pela primeira vez, inclusão antes do
+  primeiro acesso e registro das alterações (também na Auditoria). Ações: Coletor de OLTs, Auditoria,
+  remover/associar/reiniciar e renomear ONU, cadastrar/editar CTO, ver Financeiro, liberação de confiança,
+  desfazer etapa da OS, Clientes offline e Mapa de CTOs. O bloqueio vale no servidor do app (o Controllr
+  não muda): ação bloqueada aparece com cadeado e avisa ao tocar; tela bloqueada sai do menu. Guarda em
+  `config/permissoes.json`; na primeira subida importa `AUDITORIA_USUARIOS` e `COLETOR_USUARIOS`.
+- **Aviso com Desfazer:** os avisos do app aceitam um botão de ação.
+
 ### Alterado
 
+- **Janelas padronizadas:** todas as folhas de baixo usam a mesma base (largura, alça, desfoque, animação
+  e margem da área de gestos do iPhone).
+- **Leitura:** nenhum texto abaixo de 12 px (fora a barra de baixo), rótulos sem caixa alta, títulos de
+  lista vazia sem ponto final e foco do teclado na cor do app em todo o app.
+- **Barra de baixo:** o marcador desliza sem o quique.
+- **OS atrasada:** a faixa vermelha à esquerda virou borda inteira e selo com o tempo de atraso
+  ("Atrasada há 2 h", "desde ontem"), também em Minhas OS de hoje e no detalhe da OS.
+- **Barra do atendimento:** nova ordem Cliente, OS, Conexão, ONU, Financeiro.
+- **Filtros:** mesmo desenho das abas (trilho cinza, opção ativa com borda) e opção ativa com mais
+  contraste nos dois.
+- **Interruptor:** 40×24, o mesmo tamanho do Coletor de OLTs.
+- **Acessos do técnico:** buscados uma vez, ao entrar (antes, a cada tela).
 - **Configuração em /opt:** `backend.env`, `install.conf` e `projeto.kmz` passam de `/etc/supersonic-tecnico` para
   `/opt/supersonic-tecnico/config/` (fora do git). O instalador move os arquivos e apaga a pasta antiga.
   O vhost inclui o Coletor de OLTs de `/opt/coletor-olt/config/web/`.
@@ -17,6 +40,12 @@ e este projeto adere ao [Versionamento Semântico](https://semver.org/lang/pt-BR
 
 - **Coletor de OLTs só para liberados:** o atalho e o acesso a /olt/ valem só para os usuários em
   `COLETOR_USUARIOS` no servidor (vírgulas; `*` = todos; vazio = ninguém), como na Auditoria.
+
+### Corrigido
+
+- **Portas da CTO:** os pontos de situação do contrato seguem o tema; o preto (cancelado) sumia no escuro.
+- **Configurações:** o avatar mostra as iniciais do nome do Controllr, igual ao Início.
+- **Busca de cliente:** campo com letra de 16 px (no iPhone, menor que isso dá zoom ao tocar).
 
 ## [1.35.0] - 2026-11-29
 

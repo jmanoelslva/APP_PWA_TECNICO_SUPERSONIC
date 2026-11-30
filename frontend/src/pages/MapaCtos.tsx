@@ -1,6 +1,7 @@
 import { lazy, Suspense, useEffect, useMemo, useState, type FormEvent } from 'react'
 import { useSearchParams } from 'react-router-dom'
-import { LuMap, LuMapPin, LuPlus, LuSearch, LuUser, LuX } from 'react-icons/lu'
+import { LuLock, LuMap, LuMapPin, LuPlus, LuSearch, LuUser, LuX } from 'react-icons/lu'
+import { usePermissao } from '../auth/usePermissao'
 import {
   ApiError,
   buscarClientes,
@@ -93,6 +94,11 @@ export default function MapaCtos() {
   const [mostrarMais, setMostrarMais] = useState(false)
   const [telaCheia, setTelaCheia] = useState(false)
   const [janela, setJanela] = useState<JanelaCto>(null)
+  const { pode, bloquear } = usePermissao()
+  // Cadastrar e editar CTO respeitam a tela Permissões.
+  const abrirJanela = (j: NonNullable<JanelaCto>) => {
+    if (!bloquear(j.tipo === 'nova' ? 'cto_cadastrar' : 'cto_editar')) setJanela(j)
+  }
 
   // Ao vivo, como a busca do Início: 2 letras, 350 ms parado e consulta.
   useEffect(() => {
@@ -332,7 +338,7 @@ export default function MapaCtos() {
                     ;(document.activeElement as HTMLElement | null)?.blur()
                     setListaAberta(false)
                     setBusca('')
-                    if (dp.lat == null) setJanela({ tipo: 'editar', dp, lerPosicao: false })
+                    if (dp.lat == null) abrirJanela({ tipo: 'editar', dp, lerPosicao: false })
                     else setSelecionadaPk(dp.pk)
                   }}
                 >
@@ -453,7 +459,7 @@ export default function MapaCtos() {
           nomeCliente={enderecoCliente?.nomeCliente ?? null}
           flutuante={telaCheia}
           onFechar={() => setSelecionadaPk(null)}
-          onEditar={() => setJanela({ tipo: 'editar', dp: selecionada, lerPosicao: false })}
+          onEditar={() => abrirJanela({ tipo: 'editar', dp: selecionada, lerPosicao: false })}
         />
       )}
 
@@ -534,7 +540,7 @@ export default function MapaCtos() {
                     <button
                       type="button"
                       className="botao botao-secundario acao-registro"
-                      onClick={() => setJanela({ tipo: 'editar', dp, lerPosicao: true })}
+                      onClick={() => abrirJanela({ tipo: 'editar', dp, lerPosicao: true })}
                     >
                       Gravar minha posição
                     </button>
@@ -543,8 +549,8 @@ export default function MapaCtos() {
               </ul>
             </>
           )}
-          <button type="button" className="botao botao-secundario botao-largo acao-registro" onClick={() => setJanela({ tipo: 'nova' })}>
-            <LuPlus size={18} /> Cadastrar CTO
+          <button type="button" className="botao botao-secundario botao-largo acao-registro" onClick={() => abrirJanela({ tipo: 'nova' })}>
+            {pode('cto_cadastrar') ? <LuPlus size={18} /> : <LuLock size={18} aria-label="Bloqueado" />} Cadastrar CTO
           </button>
         </section>
       )}

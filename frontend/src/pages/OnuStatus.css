@@ -288,38 +288,9 @@
   flex: 1;
 }
 
-.onu-modal-fundo {
-  position: fixed;
-  inset: 0;
-  background: rgba(0, 0, 0, 0.5);
-  -webkit-backdrop-filter: blur(6px);
-  backdrop-filter: blur(6px);
-  display: flex;
-  align-items: flex-end;
-  justify-content: center;
-  z-index: 100;
-}
-
 .onu-modal {
-  background: var(--cor-superficie);
-  border-radius: 20px 20px 0 0;
-  padding: 12px 24px 28px;
-  max-width: 460px;
-  width: 100%;
-  max-height: 80vh;
-  overflow-y: auto;
   display: flex;
   flex-direction: column;
-}
-
-.onu-modal::before {
-  content: '';
-  display: block;
-  width: 40px;
-  height: 4px;
-  border-radius: 2px;
-  background: var(--cor-borda);
-  margin: 0 auto 16px;
 }
 
 .onu-modal h2 {

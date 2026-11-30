@@ -32,6 +32,15 @@ AUDITORIA_USUARIOS = {
 COLETOR_USUARIOS = {
     u.strip().lower() for u in os.environ.get("COLETOR_USUARIOS", "").split(",") if u.strip()
 }
+# AUDITORIA_USUARIOS e COLETOR_USUARIOS só valem na 1ª subida: depois, tela Permissões (app/permissoes.py).
+# Admins da tela Permissões (vírgulas): têm todos os acessos; só se muda no servidor.
+ADMIN_USUARIOS = {
+    u.strip().lower() for u in os.environ.get("ADMIN_USUARIOS", "").split(",") if u.strip()
+}
+PERMISSOES_PATH = os.environ.get(
+    "PERMISSOES_PATH",
+    os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))), "config", "permissoes.json"),
+)
 
 # Chave Fernet das sessões gravadas (gerada pelo install.sh); vazia = só memória.
 SESSOES_CHAVE = os.environ.get("SESSOES_CHAVE", "")

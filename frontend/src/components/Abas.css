@@ -9,7 +9,7 @@
   margin-bottom: 14px;
   border-radius: 14px;
   /* Trilho opaco (fica grudado no topo ao rolar) com a aba ativa em branco. */
-  background: color-mix(in srgb, var(--cor-texto) 8%, var(--cor-fundo));
+  background: var(--cor-trilho-abas);
   border: 1px solid var(--cor-borda);
 }
 
@@ -34,7 +34,8 @@
 .aba.ativa {
   background: var(--cor-superficie);
   color: var(--cor-texto);
-  box-shadow: 0 0 0 1.5px var(--cor-primaria);
+  font-weight: 800;
+  box-shadow: var(--sombra-aba-ativa);
 }
 
 .aba:focus-visible {

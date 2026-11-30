@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import type { IconType } from 'react-icons'
-import { LuActivity, LuCalculator, LuChevronRight, LuExternalLink, LuFileSearch, LuGauge, LuGlobe, LuHammer, LuNetwork, LuPlug, LuRadar, LuZap } from 'react-icons/lu'
+import { LuActivity, LuCalculator, LuChevronRight, LuExternalLink, LuFileSearch, LuGauge, LuGlobe, LuHammer, LuNetwork, LuPlug, LuRadar, LuShieldCheck, LuZap } from 'react-icons/lu'
 import { acessoAuditoria, ApiError, consultarMeuIp, type MeuIpResponse } from '../api/client'
+import { useSessao } from '../auth/useSessao'
 import CabecalhoTela from '../components/CabecalhoTela'
 import { CORES } from '../utils/cores'
 import { buscarIpsPublicos } from '../utils/ipPublico'
@@ -41,8 +42,9 @@ const FERRAMENTAS: Ferramenta[] = [
 ]
 
 export default function Ferramentas() {
-  // Atalho da auditoria só para quem está liberado no servidor (AUDITORIA_USUARIOS).
+  // Auditoria e Permissões só para quem tem acesso (tela Permissões / ADMIN_USUARIOS).
   const [podeAuditoria, setPodeAuditoria] = useState(false)
+  const admin = useSessao().tecnico?.admin === true
   useEffect(() => {
     acessoAuditoria()
       .then((r) => setPodeAuditoria(r.permitido))
@@ -147,6 +149,20 @@ export default function Ferramentas() {
               <span className="ferramentas-item-texto">
                 <strong>Auditoria</strong>
                 <span>Quem alterou ONU e Wi-Fi, e quando</span>
+              </span>
+              <LuChevronRight size={20} className="ferramentas-item-seta" />
+            </Link>
+          </li>
+        )}
+        {admin && (
+          <li>
+            <Link to="/permissoes" className="ferramentas-item" viewTransition>
+              <span className="ferramentas-item-icone">
+                <LuShieldCheck size={22} />
+              </span>
+              <span className="ferramentas-item-texto">
+                <strong>Permissões</strong>
+                <span>Quem abre o Coletor de OLTs e a Auditoria</span>
               </span>
               <LuChevronRight size={20} className="ferramentas-item-seta" />
             </Link>

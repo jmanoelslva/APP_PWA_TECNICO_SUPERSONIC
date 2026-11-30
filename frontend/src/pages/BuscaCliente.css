@@ -29,16 +29,18 @@
   margin-top: 6px;
   height: 48px;
   border: 1px solid var(--cor-borda);
-  border-radius: 8px;
+  border-radius: 12px;
   padding: 0 14px;
-  font-size: 14px;
+  /* 16px: abaixo disso o iPhone dá zoom ao tocar no campo. */
+  font-size: 16px;
   color: var(--cor-texto);
   background: var(--cor-superficie);
 }
 
 .busca-cliente-form input:focus {
   outline: none;
-  border-color: var(--cor-cliente);
+  border-color: var(--cor-primaria);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--cor-primaria) 18%, transparent);
 }
 
 .busca-cliente-erro {

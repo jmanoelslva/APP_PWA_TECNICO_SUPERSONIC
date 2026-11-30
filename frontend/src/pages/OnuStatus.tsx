@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
-import { LuCable, LuPower, LuRefreshCw, LuTrash2 } from 'react-icons/lu'
+import { LuCable, LuLock, LuPower, LuRefreshCw, LuTrash2 } from 'react-icons/lu'
+import { usePermissao } from '../auth/usePermissao'
 import { ApiError, aplicarTemplateOnu, atualizarInfoOnu, buscarOnu, reiniciarOnu, removerOnu, renomearOnu, type OnuDto } from '../api/client'
 import Abas, { useAbaLembrada, type Aba } from '../components/Abas'
 import CabecalhoTela from '../components/CabecalhoTela'
@@ -54,6 +55,7 @@ export default function OnuStatus() {
   const [atualizando, setAtualizando] = useState(false)
   // Reiniciar/remover (sem doc), com confirmação.
   const [confirmandoAcao, setConfirmandoAcao] = useState<'reiniciar' | 'remover' | null>(null)
+  const { pode, bloquear } = usePermissao()
   const [executandoAcao, setExecutandoAcao] = useState(false)
   const [registrandoCliente, setRegistrandoCliente] = useState(false)
   // ONU recém-registrada pelo app: abre o Registrar cliente.
@@ -302,7 +304,7 @@ export default function OnuStatus() {
         )}
 
         {temParametroInicial && !carregando && !erro && !onu && (
-          <EstadoVazio icone={LuCable} titulo="Nenhuma ONU encontrada para esta conexão." />
+          <EstadoVazio icone={LuCable} titulo="Nenhuma ONU encontrada para esta conexão" />
         )}
 
         {!carregando && !erro && onu && (
@@ -331,8 +333,10 @@ export default function OnuStatus() {
                 <CardDetalhesOnu
                   onu={onu}
                   ocupado={atualizandoAntesDaAcao}
-                  onRegistrarCliente={() => abrirDepoisDeReler(() => setRegistrandoCliente(true))}
-                  onRenomear={() => abrirDepoisDeReler((atualizada) => setRenomeando(atualizada.name ?? ''))}
+                  onRegistrarCliente={() => !bloquear('onu_associar') && abrirDepoisDeReler(() => setRegistrandoCliente(true))}
+                  onRenomear={() =>
+                    !bloquear('onu_reiniciar') && abrirDepoisDeReler((atualizada) => setRenomeando(atualizada.name ?? ''))
+                  }
                   templateNome={
                     templates.length === 0
                       ? undefined
@@ -345,18 +349,20 @@ export default function OnuStatus() {
                   <button
                     type="button"
                     className="botao botao-secundario"
-                    onClick={() => abrirDepoisDeReler(() => setConfirmandoAcao('reiniciar'))}
+                    onClick={() => !bloquear('onu_reiniciar') && abrirDepoisDeReler(() => setConfirmandoAcao('reiniciar'))}
+                    aria-disabled={!pode('onu_reiniciar') || undefined}
                     disabled={executandoAcao || atualizandoAntesDaAcao}
                   >
-                    <LuPower size={16} /> Reiniciar ONU
+                    {pode('onu_reiniciar') ? <LuPower size={16} /> : <LuLock size={16} aria-label="Bloqueado" />} Reiniciar ONU
                   </button>
                   <button
                     type="button"
                     className="botao botao-perigo"
-                    onClick={() => abrirDepoisDeReler(() => setConfirmandoAcao('remover'))}
+                    onClick={() => !bloquear('onu_remover') && abrirDepoisDeReler(() => setConfirmandoAcao('remover'))}
+                    aria-disabled={!pode('onu_remover') || undefined}
                     disabled={executandoAcao || atualizandoAntesDaAcao}
                   >
-                    <LuTrash2 size={16} /> Remover ONU
+                    {pode('onu_remover') ? <LuTrash2 size={16} /> : <LuLock size={16} aria-label="Bloqueado" />} Remover ONU
                   </button>
                 </div>
               </>

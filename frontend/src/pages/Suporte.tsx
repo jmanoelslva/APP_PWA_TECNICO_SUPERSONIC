@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
-import { LuNavigation, LuSearch, LuSearchX, LuWrench, LuX } from 'react-icons/lu'
+import { LuClock, LuNavigation, LuSearch, LuSearchX, LuWrench, LuX } from 'react-icons/lu'
 import { ApiError, listarTodasOrdensServico, type OrdemServicoDto } from '../api/client'
 import FiltroSegmentado from '../components/FiltroSegmentado'
 import LidoHa from '../components/LidoHa'
@@ -9,7 +9,7 @@ import Skeleton from '../components/Skeleton'
 import EstadoVazio from '../components/EstadoVazio'
 import EstadoErro from '../components/EstadoErro'
 import PullToRefresh from '../components/PullToRefresh'
-import { agruparPorDia, linkRota, osAtrasada } from '../utils/minhasOs'
+import { agruparPorDia, linkRota, osAtrasada, tempoAtraso } from '../utils/minhasOs'
 import { FILTRO_VAZIO, filtrarOs, filtroAtivo, tarefasDaLista, type FiltroOs, type FiltroQuando } from '../utils/filtroOs'
 import { CORES } from '../utils/cores'
 import './Suporte.css'
@@ -258,14 +258,21 @@ export default function Suporte() {
                       {/* Hora numa coluna fixa: é o que o técnico procura primeiro. */}
                       <span className="os-linha-hora">
                         {hora || '—'}
-                        {atrasada && <small>Atrasada</small>}
                       </span>
                       <span className="os-linha-meio">
                         <span className="ticket-assunto">
                           {os.task_name ?? (os.op_desc?.trim() || `OS do chamado #${os.ticket_pk ?? '-'}`)}
                         </span>
                         {local && <span className="ticket-cliente">{local}</span>}
-                        <span className={`ticket-status-badge ${status.classe}`}>{status.texto}</span>
+                        <span className="os-linha-selos">
+                          {atrasada && os.op_date_sched && (
+                            <span className="ticket-status-badge os-selo-atraso">
+                              <LuClock size={13} aria-hidden="true" />
+                              Atrasada {tempoAtraso(os.op_date_sched)}
+                            </span>
+                          )}
+                          <span className={`ticket-status-badge ${status.classe}`}>{status.texto}</span>
+                        </span>
                       </span>
                       {rota && (
                         <a

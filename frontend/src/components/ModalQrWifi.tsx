@@ -28,8 +28,8 @@ export default function ModalQrWifi({
   if (!aberto) return null
 
   return (
-    <div className="modal-qr-wifi-fundo" onClick={onFechar}>
-      <div className="modal-qr-wifi" onClick={(e) => e.stopPropagation()} role="dialog" aria-label="QR Code do Wi-Fi">
+    <div className="modal-qr-wifi-fundo folha-fundo" onClick={onFechar}>
+      <div className="modal-qr-wifi folha" onClick={(e) => e.stopPropagation()} role="dialog" aria-label="QR Code do Wi-Fi">
         <h2>Aponte a câmera do celular</h2>
         {/* SVG montado pela biblioteca a partir dos módulos do QR: sem texto do usuário. */}
         <div className="modal-qr-wifi-codigo" dangerouslySetInnerHTML={{ __html: svg }} />

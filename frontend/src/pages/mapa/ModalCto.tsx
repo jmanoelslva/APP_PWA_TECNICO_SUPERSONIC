@@ -137,8 +137,8 @@ export default function ModalCto({
   }
 
   return (
-    <div className="modal-cto-fundo" onClick={onFechar}>
-      <div className="modal-cto" role="dialog" aria-label={nova ? 'Nova CTO' : `Editar ${dp?.name}`} onClick={(e) => e.stopPropagation()}>
+    <div className="modal-cto-fundo folha-fundo" onClick={onFechar}>
+      <div className="modal-cto folha" role="dialog" aria-label={nova ? 'Nova CTO' : `Editar ${dp?.name}`} onClick={(e) => e.stopPropagation()}>
         <div className="modal-cto-topo">
           <h2>{nova ? 'Nova CTO' : dp?.name}</h2>
           <button type="button" className="botao-icone botao-icone-fantasma" onClick={onFechar} aria-label="Fechar">

@@ -6,6 +6,7 @@ from pydantic import BaseModel, Field
 
 from ..audit import registrar_auditoria
 from ..deps import AuthContext, get_auth_context
+from .permissoes import exigir
 from ..http_errors import detalhe_erro
 from ..where import corpo, where_eq
 
@@ -201,7 +202,7 @@ async def _registro_cru(ctx: AuthContext, dp_pk: int) -> dict[str, Any]:
 
 @router.post("/{dp_pk}/editar")
 async def editar_dp(
-    dp_pk: int, payload: EdicaoDp, request: Request, ctx: AuthContext = Depends(get_auth_context)
+    dp_pk: int, payload: EdicaoDp, request: Request, ctx: AuthContext = Depends(exigir("cto_editar"))
 ) -> dict[str, Any]:
     """Posição (GPS do técnico), cor (12 cores ABNT) e capacidade da CTO."""
     if (payload.lat is None) != (payload.lng is None):
@@ -248,7 +249,7 @@ async def editar_dp(
 
 
 @router.post("/criar")
-async def criar_dp(payload: NovaDp, request: Request, ctx: AuthContext = Depends(get_auth_context)) -> dict[str, Any]:
+async def criar_dp(payload: NovaDp, request: Request, ctx: AuthContext = Depends(exigir("cto_cadastrar"))) -> dict[str, Any]:
     """CTO nova (FTTH, ativa) na posição do técnico, com o nome no padrão do setor."""
     cor = _cor_valida(payload.cor)
     limite = _capacidade_valida(payload.limite)

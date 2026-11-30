@@ -176,8 +176,8 @@ export default function ModalRegistrarCliente({
   const posicao = [onu.slot, onu.pon, onu.id].every((v) => v != null) ? `${onu.slot}/${onu.pon}:${onu.id}` : null
 
   return (
-    <div className="onu-modal-fundo" onClick={onFechar}>
-      <div className="onu-modal" onClick={(e) => e.stopPropagation()}>
+    <div className="onu-modal-fundo folha-fundo" onClick={onFechar}>
+      <div className="onu-modal folha" onClick={(e) => e.stopPropagation()}>
         <h2>Registrar cliente nesta ONU</h2>
         <div className="registrar-onu-resumo">
           <LuCable size={16} aria-hidden />

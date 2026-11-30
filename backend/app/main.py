@@ -21,6 +21,7 @@ from .routers import (
     mapa,
     onu,
     ordens_servico,
+    permissoes,
     suporte,
     telefones,
 )
@@ -75,6 +76,7 @@ app.include_router(dp.router)
 app.include_router(mapa.router)
 app.include_router(onu.router)
 app.include_router(ordens_servico.router)
+app.include_router(permissoes.router)
 app.include_router(suporte.router)
 app.include_router(telefones.router)
 

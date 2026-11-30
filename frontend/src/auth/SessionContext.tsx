@@ -24,7 +24,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     buscarTecnicoAtual()
       .then((dado) => {
-        setTecnico({ username: dado.username, nome: dado.nome })
+        setTecnico(dado)
         lembrarNome(dado.username, dado.nome)
         setLogado(true)
       })
@@ -45,7 +45,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
         // O login não busca o nome (fica rápido); vem do /auth/me em segundo plano.
         buscarTecnicoAtual()
           .then((dado) => {
-            setTecnico({ username: dado.username, nome: dado.nome })
+            setTecnico(dado)
             lembrarNome(dado.username, dado.nome)
           })
           .catch(() => {})

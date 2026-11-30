@@ -48,8 +48,6 @@
   font-size: 13px;
   font-weight: 800;
   color: var(--cor-ferramentas);
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
 }
 
 .ferramentas-ip-resultado div {

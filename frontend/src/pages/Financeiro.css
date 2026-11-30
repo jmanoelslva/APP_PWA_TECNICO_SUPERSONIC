@@ -45,7 +45,7 @@
 }
 
 .fatura-status-badge {
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 800;
   color: var(--cor-branco-fixo);
   border-radius: 12px;
@@ -96,48 +96,9 @@
   cursor: pointer;
 }
 
-.financeiro-modal-fundo {
-  position: fixed;
-  inset: 0;
-  background: rgba(0, 0, 0, 0.5);
-  -webkit-backdrop-filter: blur(6px);
-  backdrop-filter: blur(6px);
-  display: flex;
-  align-items: flex-end;
-  justify-content: center;
-  z-index: 100;
-}
-
 .financeiro-modal {
-  background: var(--cor-superficie);
-  border-radius: 20px 20px 0 0;
-  padding: 12px 24px 28px;
-  max-width: 460px;
-  width: 100%;
-  max-height: 88vh;
-  overflow-y: auto;
   display: flex;
   flex-direction: column;
-  animation: financeiro-modal-subir 0.2s ease;
-}
-
-.financeiro-modal::before {
-  content: '';
-  display: block;
-  width: 40px;
-  height: 4px;
-  border-radius: 2px;
-  background: var(--cor-borda);
-  margin: 0 auto 16px;
-}
-
-@keyframes financeiro-modal-subir {
-  from {
-    transform: translateY(100%);
-  }
-  to {
-    transform: translateY(0);
-  }
 }
 
 .financeiro-modal h2 {

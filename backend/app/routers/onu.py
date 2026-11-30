@@ -9,6 +9,7 @@ from pydantic import BaseModel, Field
 
 from ..audit import registrar_auditoria
 from ..deps import AuthContext, get_auth_context
+from .permissoes import exigir
 from ..http_errors import detalhe_erro
 from ..where import corpo, where_eq
 
@@ -291,7 +292,7 @@ async def reiniciar_onu(
     frame_id: int = Query(default=1),
     olt_nome: str | None = Query(default=None, max_length=128),
     onu_serial: str | None = Query(default=None, max_length=64),
-    ctx: AuthContext = Depends(get_auth_context),
+    ctx: AuthContext = Depends(exigir("onu_reiniciar")),
 ) -> dict[str, Any]:
     resposta = await ctx.controllr.call_api_post(
         "/fiber_ctl/onu/apply_reboot",
@@ -315,7 +316,7 @@ async def remover_onu(
     frame_id: int = Query(default=1),
     olt_nome: str | None = Query(default=None, max_length=128),
     onu_serial: str | None = Query(default=None, max_length=64),
-    ctx: AuthContext = Depends(get_auth_context),
+    ctx: AuthContext = Depends(exigir("onu_remover")),
 ) -> dict[str, Any]:
     resposta = await ctx.controllr.call_api_post(
         "/fiber_ctl/onu/delete",
@@ -341,7 +342,7 @@ async def renomear_onu(
     olt_nome: str | None = Query(default=None, max_length=128),
     onu_serial: str | None = Query(default=None, max_length=64),
     nome_anterior: str | None = Query(default=None, max_length=64),
-    ctx: AuthContext = Depends(get_auth_context),
+    ctx: AuthContext = Depends(exigir("onu_reiniciar")),
 ) -> dict[str, Any]:
     # Mesmos identificadores + onu_name ("Descrição" no painel).
     resposta = await ctx.controllr.call_api_post(

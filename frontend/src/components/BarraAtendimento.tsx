@@ -3,6 +3,7 @@ import type { IconType } from 'react-icons'
 import { LuCable, LuReceipt, LuUser, LuWifi, LuWrench } from 'react-icons/lu'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { listarTodasOrdensServico, type OrdemServicoDto } from '../api/client'
+import { usePermissao } from '../auth/usePermissao'
 import { useFecharComVoltar } from '../hooks/useFecharComVoltar'
 import { quandoOs } from '../utils/minhasOs'
 import { useToast } from './Toast/useToast'
@@ -22,13 +23,13 @@ import './BarraAtendimento.css'
 
 const ITENS: { tela: TelaAtendimento; rotulo: string; Icone: IconType; cor: string }[] = [
   { tela: 'cliente', rotulo: 'Cliente', Icone: LuUser, cor: CORES.cliente },
+  { tela: 'os', rotulo: 'OS', Icone: LuWrench, cor: CORES.suporte },
   { tela: 'conexao', rotulo: 'Conexão', Icone: LuWifi, cor: CORES.conexao },
   { tela: 'onu', rotulo: 'ONU', Icone: LuCable, cor: CORES.onu },
-  { tela: 'os', rotulo: 'OS', Icone: LuWrench, cor: CORES.suporte },
   { tela: 'financeiro', rotulo: 'Financeiro', Icone: LuReceipt, cor: CORES.financeiro },
 ]
 
-/** Barra do atendimento (Cliente, Conexão, ONU, OS, Financeiro). Troca com replace: Voltar volta à origem. `dados` null
+/** Barra do atendimento (Cliente, OS, Conexão, ONU, Financeiro). Troca com replace: Voltar volta à origem. `dados` null
    enquanto carrega. */
 export default function BarraAtendimento({ tela, dados }: { tela: TelaAtendimento; dados: DadosAtendimento | null }) {
   const location = useLocation()
@@ -57,7 +58,8 @@ export default function BarraAtendimento({ tela, dados }: { tela: TelaAtendiment
   const valido = !!dados && mesmoAtendimento(atendimento, dados)
   const atual = valido ? atendimento : dados ? { ...dados, em: 0 } : null
   const destinos = destinosAtendimento(atual)
-  const itens = ITENS.filter((item) => item.tela === tela || destinos[item.tela])
+  const { pode } = usePermissao()
+  const itens = ITENS.filter((item) => (item.tela === tela || destinos[item.tela]) && (item.tela !== 'financeiro' || pode('fin_ver')))
   if (!atual || itens.length < 2) return null
 
   // OS sem chamado: procura as OS abertas do cliente.
@@ -109,9 +111,9 @@ export default function BarraAtendimento({ tela, dados }: { tela: TelaAtendiment
       </nav>
 
       {escolherOs && (
-        <div className="barra-atendimento-os-fundo" onClick={() => setEscolherOs(null)}>
+        <div className="barra-atendimento-os-fundo folha-fundo" onClick={() => setEscolherOs(null)}>
           <div
-            className="barra-atendimento-os"
+            className="barra-atendimento-os folha"
             role="dialog"
             aria-label="OS em aberto do cliente"
             onClick={(e) => e.stopPropagation()}

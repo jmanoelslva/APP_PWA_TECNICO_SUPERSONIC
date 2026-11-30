@@ -1,8 +1,13 @@
 import { createContext } from 'react'
+import type { AcaoPermissao } from '../utils/permissoes'
 
 export interface TecnicoLogado {
   username: string
   nome?: string | null
+  /** Acesso ao Coletor de OLTs e admin (tela Permissões), do /auth/me. */
+  coletor_olt?: boolean
+  admin?: boolean
+  permissoes?: Partial<Record<AcaoPermissao, boolean>>
 }
 
 export interface SessionState {

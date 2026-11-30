@@ -340,9 +340,14 @@ if ! grep -q "^AUDITORIA_USUARIOS=" "$ENV_FILE"; then
   [[ "$AUDITORIA_USUARIOS" =~ ^[A-Za-z0-9._@,*-]*$ ]] || err "Usuários inválidos: '$AUDITORIA_USUARIOS'."
   echo "AUDITORIA_USUARIOS=$AUDITORIA_USUARIOS" >> "$ENV_FILE"
 fi
-# Coletor de OLTs (/olt/): ninguém até editar COLETOR_USUARIOS (vírgulas; * = todos).
+# Coletor de OLTs (/olt/): ninguém até liberar (só vale na 1ª subida; depois, tela Permissões).
 if ! grep -q "^COLETOR_USUARIOS=" "$ENV_FILE"; then
   echo "COLETOR_USUARIOS=" >> "$ENV_FILE"
+fi
+# Admins da tela Permissões (vírgulas): têm todos os acessos. Vazio = ninguém abre Permissões.
+if ! grep -q "^ADMIN_USUARIOS=" "$ENV_FILE"; then
+  echo "ADMIN_USUARIOS=" >> "$ENV_FILE"
+  warn "ADMIN_USUARIOS vazio em $ENV_FILE: ninguém abre Permissões até preencher."
 fi
 # Avisos de OS nova no celular (backend/app/vigia_os.py). Chaves do Web Push:
 # geradas uma vez só — trocar depois desliga os avisos de todos os celulares.
@@ -388,7 +393,8 @@ if ! grep -q "^CONTROLLR_CONSULTA_USUARIO=" "$ENV_FILE"; then
 fi
 chmod 600 "$ENV_FILE"
 chown "$SERVICE_USER:$SERVICE_USER" "$ENV_FILE"
-chown root:root "$CONFIG_DIR"
+# O backend grava permissoes.json aqui (tela Permissões).
+chown "$SERVICE_USER:$SERVICE_USER" "$CONFIG_DIR"
 chmod 755 "$CONFIG_DIR"
 
 # --------------------------------------------------------------------------

@@ -14,8 +14,8 @@ export default function ModalInstalarIos({ aberto, onFechar }: Props) {
   if (!aberto) return null
 
   return (
-    <div className="modal-instalar-ios-fundo" onClick={onFechar}>
-      <div className="modal-instalar-ios" onClick={(evento) => evento.stopPropagation()}>
+    <div className="modal-instalar-ios-fundo folha-fundo" onClick={onFechar}>
+      <div className="modal-instalar-ios folha" onClick={(evento) => evento.stopPropagation()}>
         <h2>Instalar o app</h2>
         <ol className="modal-instalar-ios-passos">
           <li>

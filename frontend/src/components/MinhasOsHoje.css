@@ -19,7 +19,7 @@
   background: var(--cor-suporte);
   /* --cor-fundo: claro no tema claro, escuro no escuro (o verde clareia no escuro). */
   color: var(--cor-fundo);
-  font-size: 11px;
+  font-size: 12px;
   text-align: center;
 }
 
@@ -65,8 +65,6 @@
 .minhas-os-rotulo {
   font-size: 13px;
   font-weight: 800;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
   color: var(--cor-suporte);
 }
 
@@ -82,7 +80,7 @@
   border-radius: 10px;
   background: color-mix(in srgb, var(--cor-erro) 14%, transparent);
   color: var(--cor-erro);
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 700;
   white-space: nowrap;
 }

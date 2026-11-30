@@ -191,7 +191,7 @@ export default function Conexao() {
         )}
 
         {temParametroInicial && !carregando && !erro && !cpe && (
-          <EstadoVazio icone={LuWifi} titulo="Nenhuma conexão encontrada." />
+          <EstadoVazio icone={LuWifi} titulo="Nenhuma conexão encontrada" />
         )}
 
         {!carregando && !erro && cpe && (

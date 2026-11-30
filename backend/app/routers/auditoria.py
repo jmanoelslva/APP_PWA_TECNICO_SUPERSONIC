@@ -1,4 +1,4 @@
-"""Consulta do log de auditoria (ver audit.py) — só para os usuários em AUDITORIA_USUARIOS."""
+"""Consulta do log de auditoria (ver audit.py) — só para quem tem a permissão (app/permissoes.py)."""
 
 import asyncio
 import logging
@@ -9,7 +9,7 @@ from typing import Any
 from fastapi import APIRouter, Depends, HTTPException, Query
 
 from ..audit import consultar
-from ..config import AUDITORIA_USUARIOS
+from .. import permissoes
 from ..deps import AuthContext, get_auth_context, get_current_session
 from ..sessions import TechnicianSession
 from ..where import corpo, where_eq
@@ -70,12 +70,8 @@ router = APIRouter(prefix="/auditoria", tags=["auditoria"])
 _DATA = re.compile(r"^\d{4}-\d{2}-\d{2}$")
 
 
-# Em AUDITORIA_USUARIOS, "*" ou "todos" libera qualquer técnico logado.
-LIBERA_TODOS = {"*", "todos"}
-
-
 def _pode(session: TechnicianSession) -> bool:
-    return bool(AUDITORIA_USUARIOS & LIBERA_TODOS) or session.username.strip().lower() in AUDITORIA_USUARIOS
+    return permissoes.pode(session.username, "auditoria")
 
 
 @router.get("/acesso")

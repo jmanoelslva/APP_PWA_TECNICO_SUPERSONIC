@@ -4,6 +4,8 @@ import json
 from types import SimpleNamespace
 
 import pytest
+
+from app import config
 from fastapi.testclient import TestClient
 
 from app import audit, limite_login
@@ -143,7 +145,7 @@ def test_rota_so_para_usuarios_liberados(pasta, monkeypatch):
     from app.main import app
     from app.routers import auditoria
 
-    monkeypatch.setattr(auditoria, "AUDITORIA_USUARIOS", {"chefe"})
+    monkeypatch.setattr(config, "AUDITORIA_USUARIOS", {"chefe"})
     c = TestClient(app)
     try:
         app.dependency_overrides[get_current_session] = lambda: sessao("joao")
@@ -163,7 +165,7 @@ def test_termo_libera_todos(pasta, monkeypatch, termo):
     from app.main import app
     from app.routers import auditoria
 
-    monkeypatch.setattr(auditoria, "AUDITORIA_USUARIOS", {"chefe", termo})
+    monkeypatch.setattr(config, "AUDITORIA_USUARIOS", {"chefe", termo})
     app.dependency_overrides[get_current_session] = lambda: sessao("qualquer")
     try:
         c = TestClient(app)
@@ -194,7 +196,7 @@ def test_registro_antigo_completado_pela_onu(pasta, monkeypatch):
          "alvo": {"onu_pk": 99, "olt_pk": 3}},                     # ONU já removida
     ]
     (pasta / "auditoria.jsonl").write_text("".join(json.dumps(x) + "\n" for x in linhas), encoding="utf-8")
-    monkeypatch.setattr(auditoria, "AUDITORIA_USUARIOS", {"chefe"})
+    monkeypatch.setattr(config, "AUDITORIA_USUARIOS", {"chefe"})
     monkeypatch.setattr(auditoria, "_cache", {})
     onus = [{"pk": 55, "olt_pk": 3, "olt_name": "OLT-FLX", "pon": 2, "id": 12, "sn": "ZTEG00000001"},
             {"pk": 70, "olt_pk": 3, "olt_name": "OLT-FLX", "pon": 1, "id": 1, "sn": "ZTEG00000002"}]
@@ -381,7 +383,7 @@ def test_login_cookie_seguro_e_sem_lista_de_usuarios(monkeypatch):
 
     monkeypatch.setattr(auth.ControllrLogin, "login", falso_login)
     r = TestClient(app).post("/auth/login", json={"username": "joao", "password": "x"})
-    assert r.json() == {"success": True, "message": None, "tecnico": {"username": "joao", "nome": None, "coletor_olt": False}}
+    assert r.json() == {"success": True, "message": None, "tecnico": {"username": "joao", "nome": None, "coletor_olt": False, "admin": False, "permissoes": {}}}
     cookie = r.headers["set-cookie"].lower()
     assert "secure" in cookie and "httponly" in cookie
 
@@ -471,7 +473,7 @@ def test_me_informa_acesso_ao_coletor(monkeypatch, lista, usuario, esperado):
     async def sem_nome(_sessao):
         return None
 
-    monkeypatch.setattr(auth, "COLETOR_USUARIOS", lista)
+    monkeypatch.setattr(config, "COLETOR_USUARIOS", lista)
     monkeypatch.setattr(auth, "resolver_nome", sem_nome)
     app.dependency_overrides[get_auth_context] = lambda: SimpleNamespace(session=sessao(usuario))
     try:

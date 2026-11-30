@@ -11,6 +11,7 @@ import {
   osFuturas,
   quandoOsFutura,
   telefonesDoCliente,
+  tempoAtraso,
   type OsDoDia,
 } from '../utils/minhasOs'
 import { linkLigar, linkWhatsapp } from '../utils/formatacao'
@@ -137,7 +138,7 @@ export default function MinhasOsHoje({ onResumo }: { onResumo?: (resumo: ResumoD
           <div className="minhas-os-proxima-topo">
             <span className="minhas-os-rotulo">Próxima</span>
             <span className="minhas-os-hora">{horarioOs(proxima)}</span>
-            {proxima.atrasada && <span className="minhas-os-atrasada">Atrasada</span>}
+            {proxima.atrasada && <span className="minhas-os-atrasada">Atrasada {tempoAtraso(proxima.os.op_date_sched!)}</span>}
           </div>
           <strong className="minhas-os-tipo">{tituloOs(proxima.os)}</strong>
           {proxima.os.client_complete_name && <span className="minhas-os-cliente">{proxima.os.client_complete_name}</span>}
@@ -184,7 +185,7 @@ export default function MinhasOsHoje({ onResumo }: { onResumo?: (resumo: ResumoD
                   <strong>{tituloOs(item.os)}</strong>
                   <span>{[item.os.client_complete_name, item.os.address_neighborhood].filter(Boolean).join(' · ')}</span>
                 </span>
-                {item.atrasada && <span className="minhas-os-atrasada">Atrasada</span>}
+                {item.atrasada && <span className="minhas-os-atrasada">Atrasada {tempoAtraso(item.os.op_date_sched!)}</span>}
               </button>
             </li>
           ))}
