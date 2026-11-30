@@ -298,7 +298,7 @@ export default function ClientesOffline() {
         )}
 
         {!carregando && !erro && cpes.length === 0 && (
-          <EstadoVazio icone={LuWifiOff} titulo="Nenhum cliente offline" subtitulo="Todo mundo com contrato ativo está conectado." />
+          <EstadoVazio icone={LuWifiOff} titulo="Nenhum cliente offline" subtitulo="Todos os clientes com contrato ativo estão conectados." />
         )}
 
         {cpes.length > 0 && (
@@ -341,7 +341,7 @@ export default function ClientesOffline() {
               <div className="clientes-offline-filtros-linha">
                 <button type="button" className="clientes-offline-filtro-cto" onClick={() => setCtoFiltro(null)}>
                   <span>{ctoFiltro.nome}</span>
-                  <LuX size={16} aria-label="Tirar o filtro da CTO" />
+                  <LuX size={16} aria-label="Remover o filtro da CTO" />
                 </button>
               </div>
             )}

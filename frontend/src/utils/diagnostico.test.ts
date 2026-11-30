@@ -25,7 +25,7 @@ describe('diagnosticar', () => {
       onu: { rx: -20 },
       quedas: { total: 5, perdaDeLink: 3, nivel: 'atencao' },
     })
-    expect(d.titulo).toBe('Online, mas caiu 5 vezes em 7 dias, 3 por perda de link')
+    expect(d.titulo).toBe('Online, com 5 quedas em 7 dias, 3 por perda de link')
   })
   it('sem PPPoE e ONU em LOS: fibra/energia', () => {
     const d = diagnosticar({ ...base, sessaoOnline: false, onu: { state: 'LOS', rx: null } })

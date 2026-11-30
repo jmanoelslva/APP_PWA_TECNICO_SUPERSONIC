@@ -55,7 +55,7 @@ async function tratarResposta<T>(response: Response, path: string): Promise<T> {
   if (!response.ok) {
     // 502/503/504 sem JSON: backend reiniciando.
     let mensagem = STATUS_SERVIDOR_FORA.includes(response.status)
-      ? 'Servidor em atualização. Tente de novo em alguns segundos.'
+      ? 'Servidor em atualização. Tente novamente em alguns segundos.'
       : `Erro ${response.status} ao chamar ${path}`
     try {
       const corpo = (await response.json()) as ErroPadrao
@@ -81,7 +81,7 @@ async function get<T>(path: string, params?: Record<string, string | number | bo
     })
   } catch (erro) {
     if (erro instanceof DOMException && erro.name === 'TimeoutError') {
-      throw new ApiError('O sinal está fraco: a consulta passou de 30 segundos sem resposta. Tente de novo.', 0)
+      throw new ApiError('Sem resposta em 30 segundos (conexão lenta). Tente novamente.', 0)
     }
     throw erro
   }

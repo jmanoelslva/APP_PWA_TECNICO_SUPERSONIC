@@ -293,7 +293,7 @@ export default function ModalEditarEndereco({ endereco, abaInicial = 'endereco',
           {precisaoM !== null && !capturandoLocalizacao && (
             <p className={`modal-editar-endereco-precisao${precisaoRuim ? ' ruim' : ''}`}>
               Precisão de ±{formatarDistancia(precisaoM)}
-              {precisaoRuim && ' — baixa. Vá para perto da porta ou de área aberta e capture de novo.'}
+              {precisaoRuim && ' — baixa. Vá para perto da porta ou de área aberta e capture novamente.'}
             </p>
           )}
           <button

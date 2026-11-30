@@ -32,8 +32,8 @@ export const NOME_ACAO: Record<AcaoPermissao, string> = {
 
 export const DESCRICAO_ACAO: Partial<Record<AcaoPermissao, string>> = {
   coletor: 'Atalho e acesso a /olt/',
-  auditoria: 'Quem fez o quê no app',
-  onu_remover: 'Tira a ONU da OLT; o cliente fica sem internet',
+  auditoria: 'Registro das ações dos técnicos no app',
+  onu_remover: 'Remove a ONU da OLT; o cliente fica sem conexão',
   onu_associar: 'Vincular a ONU a um contrato',
   cto_editar: 'Posição, cor e capacidade',
   fin_ver: 'Faturas do cliente',

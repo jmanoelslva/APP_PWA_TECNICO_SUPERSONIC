@@ -33,10 +33,10 @@ export function grupoOffline(instante: number | null, agora: number = Date.now()
   return 'antigos'
 }
 
-/** "caiu há 5 min", "caiu há 3 h", "caiu há 12 dias" (mesmo relativo do app todo). */
+/** "offline há 5 min", "offline há 3 h", "offline há 12 dias" (mesmo relativo do app todo). */
 export function tempoOffline(instante: number | null, agora: number = Date.now()): string {
   if (instante == null) return 'Nunca conectou'
-  return `caiu ${tempoRelativo(instante, agora)}`
+  return `offline ${tempoRelativo(instante, agora)}`
 }
 
 export interface CtoComOffline {

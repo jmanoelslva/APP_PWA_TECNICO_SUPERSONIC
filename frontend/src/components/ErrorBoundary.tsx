@@ -27,7 +27,7 @@ export default class ErrorBoundary extends Component<Props, State> {
         <div className="error-boundary-tela">
           <div className="error-boundary-card">
             <span className="error-boundary-icone">⚠️</span>
-            <h1>Ops, algo deu errado</h1>
+            <h1>Erro ao exibir esta tela</h1>
             <p>Não foi possível carregar essa parte do app. Tente recarregar a página.</p>
             <button onClick={() => window.location.reload()}>Recarregar</button>
           </div>

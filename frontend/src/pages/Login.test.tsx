@@ -76,7 +76,7 @@ describe('Login', () => {
 
   it('bloqueio por tentativas aparece como aviso de espera', () => {
     localStorage.setItem('supersonic-tecnico-usuario-lembrado', 'jmanoel')
-    sessao.erro = 'Muitas tentativas erradas. Aguarde 15 minutos e tente de novo.'
+    sessao.erro = 'Excesso de tentativas incorretas. Aguarde 15 minutos e tente novamente.'
     const { container } = montar()
     expect(container.querySelector('.login-mensagem-espera')).toBeTruthy()
   })

@@ -29,7 +29,7 @@ describe('ErrorBoundary', () => {
         <Bomba />
       </ErrorBoundary>,
     )
-    expect(screen.getByText('Ops, algo deu errado')).toBeInTheDocument()
+    expect(screen.getByText('Erro ao exibir esta tela')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Recarregar' })).toBeInTheDocument()
   })
 })

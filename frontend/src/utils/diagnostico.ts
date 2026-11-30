@@ -52,7 +52,7 @@ export function diagnosticar(e: EntradaDiagnostico): Diagnostico {
     return {
       gravidade: 'problema',
       titulo: 'Contrato bloqueado',
-      passo: 'O cliente cai na página de aviso. Confira o financeiro antes de mexer no equipamento.',
+      passo: 'O cliente é redirecionado para a página de aviso. Verificar o financeiro antes de intervir no equipamento.',
       atalho: 'financeiro',
     }
   }
@@ -82,7 +82,7 @@ export function diagnosticar(e: EntradaDiagnostico): Diagnostico {
       return {
         gravidade: 'atencao',
         titulo: 'Online, mas com sinal crítico',
-        passo: 'Pode cair a qualquer momento. Limpe ou refaça os conectores e confira o drop até a CTO.',
+        passo: 'Risco de queda a qualquer momento. Limpe ou refaça os conectores e confira o drop até a CTO.',
         atalho: 'onu',
       }
     }
@@ -90,7 +90,7 @@ export function diagnosticar(e: EntradaDiagnostico): Diagnostico {
       const link = caindo.perdaDeLink > 0 ? `, ${caindo.perdaDeLink} por perda de link` : ''
       return {
         gravidade: 'atencao',
-        titulo: `Online, mas caiu ${caindo.total} vezes em 7 dias${link}`,
+        titulo: `Online, com ${caindo.total} quedas em 7 dias${link}`,
         passo:
           caindo.perdaDeLink > 0
             ? 'Queda por perda de link aponta para energia (fonte, tomada) ou fibra (conector, drop).'
@@ -102,7 +102,7 @@ export function diagnosticar(e: EntradaDiagnostico): Diagnostico {
       return {
         gravidade: 'atencao',
         titulo: 'Online, com sinal fraco',
-        passo: 'Funciona, mas está no limite. Vale limpar os conectores enquanto está no local.',
+        passo: 'Sinal no limite. Recomenda-se limpar os conectores durante a visita.',
         atalho: 'onu',
       }
     }
@@ -144,7 +144,7 @@ export function diagnosticar(e: EntradaDiagnostico): Diagnostico {
       return {
         gravidade: 'problema',
         titulo: 'ONU desligada (sem energia)',
-        passo: 'A ONU avisou a falta de energia antes de cair. Confira a tomada, a fonte e se alguém a desligou.',
+        passo: 'A ONU enviou aviso de falta de energia (dying gasp). Confira a tomada, a fonte e se o equipamento foi desligado.',
       }
     }
     // OMCC: a OLT vê a ONU, mas não consegue gerenciá-la.
@@ -153,7 +153,7 @@ export function diagnosticar(e: EntradaDiagnostico): Diagnostico {
         gravidade: 'problema',
         titulo: 'ONU com falha de gerência (OMCC)',
         passo:
-          'Causa: ONU travada ou com firmware/perfil incompatível. Verificar: tirar a ONU da tomada por 30 s; se continuar, trocar a ONU.',
+          'Causa: ONU travada ou com firmware/perfil incompatível. Verificar: desligar a ONU da tomada por 30 s; se continuar, trocar a ONU.',
       }
     }
     const motivo = e.onu.ultimaQuedaMotivo ? ` (última queda: ${traduzirCausa(e.onu.ultimaQuedaMotivo).toLowerCase()})` : ''

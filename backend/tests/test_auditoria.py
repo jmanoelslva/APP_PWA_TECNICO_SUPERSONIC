@@ -115,7 +115,7 @@ def test_controllr_indisponivel_no_login_nao_conta_tentativa(monkeypatch):
 
     monkeypatch.setattr(auth.ControllrLogin, "login", fora_do_ar)
     r = TestClient(app).post("/auth/login", json={"username": "joao", "password": "x"}, headers={"X-Real-IP": "9.9.9.9"})
-    assert r.json() == {**r.json(), "success": False, "message": "Servidor indisponível. Tente de novo em instantes."}
+    assert r.json() == {**r.json(), "success": False, "message": "Servidor indisponível. Tente novamente em instantes."}
     assert limite_login._falhas == {}
 
 
@@ -136,7 +136,7 @@ def test_login_bloqueado_nem_chama_o_controllr(monkeypatch):
         r = c.post("/auth/login", json={"username": "joao", "password": "x"}, headers={"X-Real-IP": "9.9.9.9"})
         assert r.json()["message"] == "Usuário ou senha incorretos."
     r = c.post("/auth/login", json={"username": "joao", "password": "x"}, headers={"X-Real-IP": "9.9.9.9"})
-    assert "Muitas tentativas" in r.json()["message"] and not r.json()["success"]
+    assert "Excesso de tentativas" in r.json()["message"] and not r.json()["success"]
     assert len(chamadas) == limite_login.LOGIN_TENTATIVAS_PAR
 
 

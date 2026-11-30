@@ -102,7 +102,7 @@ export default function OnuStatus() {
       return
     }
     setAtualizando(true)
-    toast('Reconectando a OLT e aguardando atualizar — isso leva cerca de 1 minuto.', 'info')
+    toast('Atualizando os dados na OLT. Aguarde cerca de 1 minuto.', 'info')
     try {
       await atualizarInfoOnu(onu.pk, {
         olt_pk: onu.olt_pk,

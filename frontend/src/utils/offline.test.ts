@@ -48,10 +48,10 @@ describe('grupoOffline', () => {
 
 describe('tempoOffline', () => {
   it('minutos, horas e dias', () => {
-    expect(tempoOffline(agora - 5 * 60_000, agora)).toBe('caiu há 5 min')
-    expect(tempoOffline(agora - 3 * 3600_000, agora)).toBe('caiu há 3 h')
-    expect(tempoOffline(agora - 24 * 3600_000, agora)).toBe('caiu há 1 dia')
-    expect(tempoOffline(agora - 12 * 24 * 3600_000, agora)).toBe('caiu há 12 dias')
+    expect(tempoOffline(agora - 5 * 60_000, agora)).toBe('offline há 5 min')
+    expect(tempoOffline(agora - 3 * 3600_000, agora)).toBe('offline há 3 h')
+    expect(tempoOffline(agora - 24 * 3600_000, agora)).toBe('offline há 1 dia')
+    expect(tempoOffline(agora - 12 * 24 * 3600_000, agora)).toBe('offline há 12 dias')
     expect(tempoOffline(null, agora)).toBe('Nunca conectou')
   })
 })

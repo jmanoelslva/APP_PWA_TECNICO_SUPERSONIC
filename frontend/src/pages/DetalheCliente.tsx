@@ -247,7 +247,7 @@ function DetalheClienteConteudo() {
                           {resumo.online === true ? 'Online agora' : resumo.online === false ? 'Sem sessão agora' : 'Sessão não consultada'}
                           {/* Offline: quando caiu (último accounting), como na tela Clientes Offline. */}
                           {resumo.online === false && quandoFoi(resumo.cpe?.date_acct) && (
-                            <> — caiu {quandoFoi(resumo.cpe?.date_acct)}</>
+                            <> — offline {quandoFoi(resumo.cpe?.date_acct)}</>
                           )}
                           {' · '}
                           <LidoHa momento={resumo.lidoEm} />

@@ -61,7 +61,7 @@ describe('historicoSinal', () => {
     expect(formatarDb(-19.64)).toBe('−19,6')
     expect(textoVolta(720, true)).toBe('Voltou em 12 min')
     expect(textoVolta(7500, true)).toBe('Voltou em 2 h 05 min')
-    expect(textoVolta(null, false)).toBe('Ainda não voltou')
+    expect(textoVolta(null, false)).toBe('Ainda offline')
   })
 })
 

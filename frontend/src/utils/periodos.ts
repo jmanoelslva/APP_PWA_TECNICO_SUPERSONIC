@@ -18,7 +18,7 @@ export const OPCOES_PERIODO: Array<{ valor: PeriodoPreset; rotulo: string }> = [
   { valor: 'ontem', rotulo: 'Ontem' },
   { valor: 'essa_semana', rotulo: 'Essa semana' },
   { valor: 'semana_passada', rotulo: 'Semana passada' },
-  { valor: 'esse_mes', rotulo: 'Esse mês' },
+  { valor: 'esse_mes', rotulo: 'Este mês' },
   { valor: 'mes_passado', rotulo: 'Mês passado' },
   { valor: 'esse_ano', rotulo: 'Esse ano' },
   { valor: 'ano_passado', rotulo: 'Ano passado' },

@@ -7,11 +7,11 @@ _TRADUCOES: list[tuple[re.Pattern[str], str]] = [
     # Formato real: "Duplicate port '14' (cpe_pk = N)" (CONTROLLR_API_NOTES.md).
     (re.compile(r"duplicate port '?(\d+)'?", re.I), "A porta {0} já está em uso por outra conexão."),
     (re.compile(r"duplicate", re.I), "Já existe um cadastro igual no Controllr."),
-    (re.compile(r"invalid json", re.I), "O Controllr respondeu de forma inesperada. Tente de novo."),
+    (re.compile(r"invalid json", re.I), "O Controllr respondeu de forma inesperada. Tente novamente."),
     (re.compile(r"not found", re.I), "Registro não encontrado no Controllr."),
     (re.compile(r"\brequired\b", re.I), "Falta preencher um campo obrigatório."),
-    (re.compile(r"unauthori[sz]ed|not logged", re.I), "Sua sessão no Controllr expirou. Entre de novo."),
-    (re.compile(r"timeout|timed out", re.I), "O Controllr demorou para responder. Tente de novo."),
+    (re.compile(r"unauthori[sz]ed|not logged", re.I), "Sua sessão no Controllr expirou. Faça login novamente."),
+    (re.compile(r"timeout|timed out", re.I), "O Controllr não respondeu a tempo. Tente novamente."),
 ]
 
 

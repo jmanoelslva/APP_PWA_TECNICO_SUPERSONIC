@@ -10,7 +10,7 @@ import { formatarBytes, formatarDuracaoSegundos, rotuloEncerramento } from './se
 
 const LIMITE_HISTORICO = 10
 
-/** Aba Histórico: IP, MAC, autenticação e sessões. Período padrão "Esse mês". */
+/** Aba Histórico: IP, MAC, autenticação e sessões. Período padrão "Este mês". */
 export default function CardRede({ cpe }: { cpe: CpeDto }) {
   const { toast } = useToast()
   const [periodoPreset, setPeriodoPreset] = useState<PeriodoPreset>('esse_mes')

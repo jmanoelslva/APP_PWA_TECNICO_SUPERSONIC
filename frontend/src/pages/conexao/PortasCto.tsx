@@ -185,7 +185,7 @@ function DetalhePorta({
     }
   }
 
-  if (!casa) return <p className="portas-cto-nota">Toque numa porta ocupada para ver quem está nela.</p>
+  if (!casa) return <p className="portas-cto-nota">Toque em uma porta ocupada para ver quem está nela.</p>
   if (casa.situacao === 'livre') {
     const anterior = casa.anterior
     if (!anterior) return null
@@ -228,7 +228,7 @@ function DetalhePorta({
             </div>
             {armado && (
               <p className={o.online ? 'portas-cto-confirmar alerta' : 'portas-cto-confirmar'}>
-                A CTO e a porta de <strong>{o.usuario}</strong> serão limpas. Toque de novo para confirmar.
+                A CTO e a porta de <strong>{o.usuario}</strong> serão limpas. Toque novamente para confirmar.
                 {o.online && ' Essa conexão está online: confira na CTO se o cabo foi retirado.'}
               </p>
             )}

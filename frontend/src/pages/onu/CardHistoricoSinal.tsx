@@ -174,7 +174,7 @@ export default function CardHistoricoSinal({ sn }: { sn: string | null | undefin
           <LuTriangleAlert size={20} aria-hidden />
           <div>
             <strong>
-              Sinal caiu {formatarDb(grafico.degrau.diferenca).replace('−', '')} dB {quandoNaFrase(grafico.degrau.quando)}
+              Queda de {formatarDb(grafico.degrau.diferenca).replace('−', '')} dB no sinal {quandoNaFrase(grafico.degrau.quando)}
             </strong>
             <p>Causa: fibra. Verificar dobras, conectores e emendas da CTO até a ONU.</p>
           </div>
@@ -272,7 +272,7 @@ export default function CardHistoricoSinal({ sn }: { sn: string | null | undefin
             Quedas em {ROTULO[periodo]} ({grafico.quedas.length})
           </h3>
           {grafico.quedas.length === 0 ? (
-            <p className="onu-historico-vazio">O Coletor não viu queda no período.</p>
+            <p className="onu-historico-vazio">O Coletor não registrou quedas no período.</p>
           ) : (
             <ul>
               {grafico.quedas.slice(0, quedasVisiveis).map((q, i) => {

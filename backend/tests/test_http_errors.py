@@ -11,7 +11,7 @@ from app.http_errors import detalhe_erro, traduzir
     ("Access Denied", "Seu usuário não tem permissão para isso no Controllr."),
     ("Duplicate port '14' (cpe_pk = 9)", "A porta 14 já está em uso por outra conexão."),
     ("Duplicate entry 'x' for key", "Já existe um cadastro igual no Controllr."),
-    ("Invalid JSON after sanitization", "O Controllr respondeu de forma inesperada. Tente de novo."),
+    ("Invalid JSON after sanitization", "O Controllr respondeu de forma inesperada. Tente novamente."),
     ("Field op_desc is required", "Falta preencher um campo obrigatório."),
     ("Mensagem que ninguém conhece", "Mensagem que ninguém conhece"),
 ])

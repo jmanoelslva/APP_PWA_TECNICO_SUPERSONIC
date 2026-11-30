@@ -29,7 +29,7 @@ export function ModalConfirmarAcao({
         <p className="onu-modal-texto">
           {acao === 'reiniciar'
             ? 'O equipamento vai reiniciar agora — o cliente fica sem conexão por alguns instantes.'
-            : 'A ONU sai do registro do painel — o cliente fica sem conexão até ela ser cadastrada de novo.'}
+            : 'A ONU é removida do cadastro da OLT — o cliente fica sem conexão até um novo cadastro.'}
         </p>
         {/* Deslizar em vez de um segundo toque: toque acidental com luva
             ou no bolso não derruba o cliente. */}

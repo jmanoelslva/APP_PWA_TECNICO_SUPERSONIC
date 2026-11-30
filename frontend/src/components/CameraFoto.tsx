@@ -11,7 +11,7 @@ interface Props {
 
 type Lado = 'environment' | 'user'
 
-/** Câmera em tela cheia: tirar, galeria, virar; depois Usar ou Tirar outra. Sem câmera, usa a do telefone e a galeria. */
+/** Câmera em tela cheia: tirar, galeria, virar; depois Usar ou Capturar novamente. Sem câmera, usa a do telefone e a galeria. */
 export default function CameraFoto({ titulo, onFoto, onFechar }: Props) {
   // "Voltar" do celular fecha a janela.
   useFecharComVoltar(true, onFechar)
@@ -22,7 +22,7 @@ export default function CameraFoto({ titulo, onFoto, onFechar }: Props) {
   const [lado, setLado] = useState<Lado>('environment')
   const [erro, setErro] = useState<string | null>(null)
   const [pronta, setPronta] = useState(false)
-  // Foto tirada, aguardando "Usar" ou "Tirar outra".
+  // Foto tirada, aguardando "Usar" ou "Capturar novamente".
   const [tirada, setTirada] = useState<{ blob: Blob; url: string } | null>(null)
 
   useEffect(() => {
@@ -133,7 +133,7 @@ export default function CameraFoto({ titulo, onFoto, onFechar }: Props) {
             {tirada ? (
               <>
                 <button type="button" className="camera-foto-acao" onClick={() => setTirada(null)}>
-                  <LuRotateCw size={22} /> Tirar outra
+                  <LuRotateCw size={22} /> Capturar novamente
                 </button>
                 <button type="button" className="camera-foto-acao camera-foto-usar" onClick={usarFoto}>
                   <LuCheck size={22} /> Usar

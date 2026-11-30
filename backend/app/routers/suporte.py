@@ -145,9 +145,9 @@ async def visualizar_anexo_ticket(
                 tipo = resposta.headers.get("Content-Type", "application/octet-stream")
     except (aiohttp.ClientError, asyncio.TimeoutError):
         logger.warning("Anexo %s/%s: Controllr não respondeu a tempo", ticket_pk, arquivo)
-        raise HTTPException(status_code=504, detail="O anexo demorou demais para carregar. Tente de novo.")
+        raise HTTPException(status_code=504, detail="Tempo esgotado ao carregar o anexo. Tente novamente.")
     if len(conteudo) > ANEXO_VER_MAX_BYTES:
-        raise HTTPException(status_code=413, detail="Anexo grande demais para abrir no app.")
+        raise HTTPException(status_code=413, detail="Anexo excede o tamanho suportado pelo app.")
     if status >= 400:
         # Não repassa o código: um 401 dele deslogaria o técnico.
         logger.warning("Anexo %s/%s: Controllr respondeu HTTP %s", ticket_pk, arquivo, status)

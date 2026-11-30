@@ -27,7 +27,7 @@ type Etapa = 'usuario' | 'senha'
 
 // Bloqueio por tentativas aparece como aviso, não erro.
 function ehBloqueio(mensagem: string): boolean {
-  return mensagem.startsWith('Muitas tentativas')
+  return mensagem.startsWith('Excesso de tentativas')
 }
 
 // "Lembrar meu usuário": só o nome de usuário fica no aparelho, nunca a senha.

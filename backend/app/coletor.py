@@ -46,8 +46,8 @@ class ErroLeitura(Exception):
 _ERROS_LEITURA = {
     404: "O Coletor de OLTs não conhece esta ONU.",
     409: "Coleta desta OLT pausada ou fabricante não suportado.",
-    502: "Sem resposta da OLT. Tente de novo.",
-    504: "A OLT ainda está respondendo. Tente de novo em 1 minuto.",
+    502: "Sem resposta da OLT. Tente novamente.",
+    504: "A OLT ainda está processando a leitura. Tente novamente em 1 minuto.",
 }
 
 

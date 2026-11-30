@@ -92,7 +92,7 @@ export default function Permissoes() {
       if (aviso) toast(aviso, 'info', desfazer ? { rotulo: 'Desfazer', aoTocar: () => void salvar(desfazer) } : undefined)
       return true
     } catch (ex) {
-      toast(ex instanceof ApiError ? ex.message : 'Não foi possível salvar. Tente de novo.', 'erro')
+      toast(ex instanceof ApiError ? ex.message : 'Não foi possível salvar. Tente novamente.', 'erro')
       return false
     } finally {
       setOcupado(false)
@@ -229,7 +229,7 @@ export default function Permissoes() {
               })
             )}
           </ul>
-          <p className="permissoes-nota">Toque num técnico para trocar o perfil ou abrir uma exceção só para ele.</p>
+          <p className="permissoes-nota">Toque em um técnico para trocar o perfil ou abrir uma exceção só para ele.</p>
         </>
       ) : aba === 'perfis' ? (
         <>

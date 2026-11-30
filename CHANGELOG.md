@@ -7,6 +7,11 @@ e este projeto adere ao [Versionamento Semântico](https://semver.org/lang/pt-BR
 
 ## [Não lançado]
 
+### Alterado
+
+- **Textos do app:** linguagem formal e técnica em avisos, diagnóstico e histórico de quedas ("O Coletor não
+  registrou quedas no período", "N quedas em 7 dias", "offline há X", "Este mês", "Tente novamente").
+
 ## [1.37.0] - 2026-11-30
 
 ### Adicionado

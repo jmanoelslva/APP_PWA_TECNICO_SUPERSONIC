@@ -231,7 +231,7 @@ export default function ModalCto({
                 : 'Esta CTO não tem posição. Pare ao lado dela e leia o GPS.'}
         </p>
         {posicao && posicao.precisao > PRECISAO_MAXIMA_ACEITAVEL_M && !lendo && (
-          <p className="modal-cto-nota modal-cto-alerta">Precisão baixa. Espere o GPS melhorar ou leia de novo em área aberta.</p>
+          <p className="modal-cto-nota modal-cto-alerta">Precisão baixa. Espere o GPS melhorar ou leia novamente em área aberta.</p>
         )}
         <button
           type="button"
@@ -240,7 +240,7 @@ export default function ModalCto({
           disabled={lendo}
           aria-busy={lendo}
         >
-          <LuLocateFixed size={18} /> {lendo ? 'Lendo o GPS…' : posicao ? 'Ler o GPS de novo' : 'Usar minha posição'}
+          <LuLocateFixed size={18} /> {lendo ? 'Lendo o GPS…' : posicao ? 'Ler o GPS novamente' : 'Usar minha posição'}
         </button>
 
         <button

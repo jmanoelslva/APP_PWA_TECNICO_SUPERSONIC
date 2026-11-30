@@ -138,9 +138,9 @@ export function instanteOlt(texto: string | null | undefined): number | null {
   return Number.isFinite(t) ? t : null
 }
 
-/** "Voltou em 12 min" / "Voltou em 2 h 05 min" / "Ainda não voltou". */
+/** "Voltou em 12 min" / "Voltou em 2 h 05 min" / "Ainda offline". */
 export function textoVolta(duracaoS: number | null, voltou: boolean): string {
-  if (!voltou) return 'Ainda não voltou'
+  if (!voltou) return 'Ainda offline'
   if (duracaoS == null) return 'Voltou'
   const minutos = Math.max(1, Math.round(duracaoS / 60))
   if (minutos < 60) return `Voltou em ${minutos} min`

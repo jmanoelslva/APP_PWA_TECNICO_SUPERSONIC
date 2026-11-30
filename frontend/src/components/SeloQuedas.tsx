@@ -26,7 +26,7 @@ export default function SeloQuedas({ cpePk }: { cpePk: number }) {
     <p className={`selo-quedas ${resumo.nivel}`}>
       <LuActivity size={16} aria-hidden />
       <span>
-        Caiu <strong>{resumo.total} vezes</strong> em {DIAS_QUEDAS} dias
+        <strong>{resumo.total} quedas</strong> em {DIAS_QUEDAS} dias
         {resumo.perdaDeLink > 0 && ` · ${resumo.perdaDeLink} por perda de link (fibra ou energia)`}
       </span>
     </p>

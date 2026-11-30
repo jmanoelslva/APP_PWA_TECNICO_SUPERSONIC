@@ -50,8 +50,8 @@ export default function OnusAguardando({ onRegistrada }: { onRegistrada: (serial
           className="botao botao-secundario botao-quadrado"
           onClick={carregar}
           disabled={carregando}
-          aria-label="Procurar ONUs novas de novo"
-          title="Procurar de novo"
+          aria-label="Procurar ONUs novas novamente"
+          title="Procurar novamente"
         >
           <LuRefreshCw size={18} className={carregando ? 'onu-girando' : ''} />
         </button>

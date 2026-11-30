@@ -75,7 +75,7 @@ export function useAvisos() {
       }
       const registro = await navigator.serviceWorker.getRegistration()
       if (!registro) {
-        toast('Não foi possível ativar os avisos agora. Feche e abra o app e tente de novo.')
+        toast('Não foi possível ativar os avisos agora. Feche e abra o app e tente novamente.')
         return
       }
       const opcoes = { userVisibleOnly: true, applicationServerKey: base64UrlParaBytes(chave) }
