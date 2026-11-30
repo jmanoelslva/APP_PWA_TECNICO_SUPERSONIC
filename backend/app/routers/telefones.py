@@ -55,7 +55,7 @@ async def criar_telefone(
 
 
 class TelefonePayload(BaseModel):
-    # phone/update exige o registro completo; o técnico edita só o número.
+    # phone/update exige o registro completo; o técnico edita identificação e número.
     client_pk: int | None = None
     phone_identification: str | None = None
     phone_number: str | None = None

@@ -523,17 +523,23 @@ function ModalEditarTelefone({
 }) {
   // "Voltar" do celular fecha a janela.
   useFecharComVoltar(true, onFechar)
+  const [identificacao, setIdentificacao] = useState(telefone.phone_identification ?? '')
   const [numero, setNumero] = useState(telefone.phone_number ?? '')
   const [salvando, setSalvando] = useState(false)
   const { toast } = useToast()
 
   async function salvar() {
     if (!telefone.phone_pk) return
+    if (!identificacao.trim() || !numero.trim()) {
+      toast('Preencha identificação e número.')
+      return
+    }
     setSalvando(true)
     try {
       // phone/update exige o registro completo.
-      await atualizarTelefone(telefone.phone_pk, { ...telefone, phone_number: numero })
-      onSalvo({ ...telefone, phone_number: numero })
+      const atualizado = { ...telefone, phone_identification: identificacao.trim(), phone_number: numero.trim() }
+      await atualizarTelefone(telefone.phone_pk, atualizado)
+      onSalvo(atualizado)
     } catch (excecao) {
       toast(excecao instanceof ApiError ? excecao.message : 'Não foi possível salvar o telefone.')
     } finally {
@@ -544,7 +550,10 @@ function ModalEditarTelefone({
   return (
     <div className="detalhe-cliente-modal-fundo folha-fundo" onClick={onFechar}>
       <div className="detalhe-cliente-modal folha" onClick={(e) => e.stopPropagation()}>
-        <h2>Editar telefone{telefone.phone_identification ? ` — ${telefone.phone_identification}` : ''}</h2>
+        <h2>Editar telefone</h2>
+
+        <label>Identificação</label>
+        <input value={identificacao} onChange={(e) => setIdentificacao(e.target.value)} placeholder="Ex: Celular, WhatsApp" />
 
         <label>Número</label>
         <input type="tel" inputMode="tel" autoComplete="off" value={numero} onChange={(e) => setNumero(e.target.value)} placeholder="Ex: 11912345678" />
