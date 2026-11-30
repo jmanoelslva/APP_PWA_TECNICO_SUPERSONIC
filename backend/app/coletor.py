@@ -70,6 +70,7 @@ def resumir(dados: dict[str, Any], horas: int) -> dict[str, Any]:
         "success": True,
         "olt": (dados.get("olt") or {}).get("nome"),
         "historico_desde": dados.get("historico_desde"),
+        "ultima_queda_causa": (dados.get("onu") or {}).get("last_down_cause"),
         "onu": reduzir(sinais.get("onu") or [], "rx", horas),
         "olt_rx": reduzir(sinais.get("olt") or [], "rx_olt", horas),
         "quedas": [

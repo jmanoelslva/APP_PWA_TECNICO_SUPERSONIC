@@ -146,6 +146,15 @@ export function diagnosticar(e: EntradaDiagnostico): Diagnostico {
         passo: 'A ONU avisou a falta de energia antes de cair. Confira a tomada, a fonte e se alguém a desligou.',
       }
     }
+    // OMCC: a OLT vê a ONU, mas não consegue gerenciá-la.
+    if (/omcc/i.test(e.onu.ultimaQuedaMotivo ?? '')) {
+      return {
+        gravidade: 'problema',
+        titulo: 'ONU com falha de gerência (OMCC)',
+        passo:
+          'Causa: ONU travada ou com firmware/perfil incompatível. Verificar: tirar a ONU da tomada por 30 s; se continuar, trocar a ONU.',
+      }
+    }
     const motivo = e.onu.ultimaQuedaMotivo ? ` (última queda: ${e.onu.ultimaQuedaMotivo})` : ''
     return {
       gravidade: 'problema',

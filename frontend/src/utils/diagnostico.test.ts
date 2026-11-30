@@ -54,6 +54,10 @@ describe('diagnosticar', () => {
     const d = diagnosticar({ ...base, sessaoOnline: false, onu: { state: 'Down', ultimaQuedaMotivo: 'Dying gasp' } })
     expect(d.titulo).toBe('ONU desligada (sem energia)')
   })
+  it('ONU Offline com OMCC problem: falha de gerência', () => {
+    const d = diagnosticar({ ...base, sessaoOnline: false, onu: { state: 'Offline', ultimaQuedaMotivo: 'OMCC problem' } })
+    expect(d.titulo).toBe('ONU com falha de gerência (OMCC)')
+  })
   it('sem PPPoE e sem ONU vinculada', () => {
     expect(diagnosticar({ ...base, sessaoOnline: false, onu: null }).titulo).toMatch(/sem ONU vinculada/)
   })

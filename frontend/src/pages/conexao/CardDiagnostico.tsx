@@ -55,7 +55,9 @@ export default function CardDiagnostico({
   }, [cpe.pk])
 
   // PON no Coletor só quando a ONU está sem link (é quando muda o veredito).
-  const [pon, setPon] = useState<{ sn: string; pon: SituacaoPon; olt: string | null } | null>(null)
+  const [pon, setPon] = useState<{ sn: string; pon: SituacaoPon; olt: string | null; causa: string | null } | null>(
+    null,
+  )
   const snSemLink = !carregandoOnu && onu?.sn && onuSemLink(onu.state) ? onu.sn : null
   useEffect(() => {
     if (!snSemLink) return
@@ -66,6 +68,7 @@ export default function CardDiagnostico({
         setPon({
           sn: snSemLink,
           olt: r.olt,
+          causa: r.ultima_queda_causa ?? null,
           pon: { porta: r.pon.porta, total: r.pon.total, online: r.pon.online, caidas15min: r.pon.caidas_15min },
         })
       })
@@ -83,7 +86,7 @@ export default function CardDiagnostico({
     sessaoOnline: sessao == null ? null : Object.keys(sessao).length > 0,
     onu: carregandoOnu
       ? undefined
-      : onu && { state: onu.state, rx: onu.omddm_rx_power, ultimaQuedaMotivo: onu.last_down_reason },
+      : onu && { state: onu.state, rx: onu.omddm_rx_power, ultimaQuedaMotivo: onu.last_down_reason || ponAtual?.causa },
     quedas,
     pon: ponAtual?.pon,
   })

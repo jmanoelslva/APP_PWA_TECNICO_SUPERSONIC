@@ -39,9 +39,11 @@ def test_resumir_so_o_que_a_tela_usa():
         "sinais": {"onu": pontos(2), "olt": pontos(2, "rx_olt", -24.0)},
         "quedas": [{"caiu_em": "x", "motivo": "LOS", "voltou_em": None, "duracao_s": None, "codigos": [1]}],
         "pon": {"porta": 3, "total": 14, "online": 5, "caidas_15min": 9, "link": "up"},
+        "onu": {"last_down_cause": "OMCC problem"},
     }
     r = coletor.resumir(dados, 168)
     assert r["olt"] == "OLT-1"
+    assert r["ultima_queda_causa"] == "OMCC problem"
     assert r["olt_rx"][0][1] == -24.0
     assert r["quedas"][0] == {"caiu_em": "x", "hora_estimada": False, "motivo": "LOS", "codigos": ["1"],
                               "voltou_em": None, "duracao_s": None}

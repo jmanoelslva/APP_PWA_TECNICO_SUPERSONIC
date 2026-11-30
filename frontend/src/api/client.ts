@@ -954,6 +954,8 @@ export interface HistoricoSinalDto {
   success: boolean
   olt: string | null
   historico_desde: string | null
+  /** Causa da última queda lida na OLT (ex.: "OMCC problem"). */
+  ultima_queda_causa?: string | null
   /** [ISO UTC, dBm] */
   onu: [string, number][]
   olt_rx: [string, number][]

@@ -7,6 +7,11 @@ e este projeto adere ao [Versionamento Semântico](https://semver.org/lang/pt-BR
 
 ## [Não lançado]
 
+### Corrigido
+
+- **Diagnóstico da conexão:** ONU offline mostra a causa da última queda lida pelo Coletor de OLTs quando o
+  Controllr não a traz; "OMCC problem" vira "ONU com falha de gerência (OMCC)", com o passo de reiniciar ou trocar a ONU.
+
 ## [1.36.0] - 2026-11-30
 
 ### Adicionado
