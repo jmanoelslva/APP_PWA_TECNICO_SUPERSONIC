@@ -7,6 +7,12 @@ e este projeto adere ao [Versionamento Semântico](https://semver.org/lang/pt-BR
 
 ## [Não lançado]
 
+### Adicionado
+
+- **Histórico do sinal (Coletor de OLTs):** botão "Ler agora pelo Coletor", que lê só esta ONU na OLT e atualiza
+  o cartão, e "Última queda registrada na OLT" com horário e causa, para qualquer OLT que informe esses dados
+  (aparece mesmo quando a queda é anterior ao Coletor). Queda por OMCC com o passo de reiniciar ou trocar a ONU.
+
 ### Corrigido
 
 - **Diagnóstico da conexão:** ONU offline mostra a causa da última queda lida pelo Coletor de OLTs quando o

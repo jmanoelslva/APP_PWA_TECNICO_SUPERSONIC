@@ -1,12 +1,14 @@
 import { useEffect, useMemo, useState } from 'react'
-import { LuChevronDown, LuCircleAlert, LuTriangleAlert, LuUnplug, LuZapOff } from 'react-icons/lu'
-import { buscarHistoricoSinal, type HistoricoSinalDto } from '../../api/client'
+import { LuChevronDown, LuCircleAlert, LuRefreshCw, LuTriangleAlert, LuUnplug, LuZapOff } from 'react-icons/lu'
+import { ApiError, buscarHistoricoSinal, lerOnuNoColetor, type HistoricoSinalDto } from '../../api/client'
 import FiltroSegmentado from '../../components/FiltroSegmentado'
 import Skeleton from '../../components/Skeleton'
+import { useToast } from '../../components/Toast/useToast'
 import {
   caminhoSvg,
   estatisticas,
   formatarDb,
+  instanteOlt,
   motivoQueda,
   paraPontos,
   quedaBrusca,
@@ -67,10 +69,28 @@ export default function CardHistoricoSinal({ sn }: { sn: string | null | undefin
   const [dados, setDados] = useState<Partial<Record<Periodo, HistoricoSinalDto | null>>>({})
   const [buscadoEm, setBuscadoEm] = useState(() => Date.now())
   const [quedasVisiveis, setQuedasVisiveis] = useState(QUEDAS_POR_PAGINA)
+  const [lendo, setLendo] = useState(false)
+  const { toast } = useToast()
 
   useEffect(() => {
     setQuedasVisiveis(QUEDAS_POR_PAGINA)
   }, [sn, periodo])
+
+  async function lerAgora() {
+    if (!sn) return
+    setLendo(true)
+    try {
+      const r = await lerOnuNoColetor(sn, HORAS[periodo])
+      setBuscadoEm(Date.now())
+      // Os outros períodos ficaram velhos: recarregam ao trocar.
+      setDados({ [periodo]: r })
+      toast('ONU lida na OLT pelo Coletor.', 'sucesso')
+    } catch (excecao) {
+      toast(excecao instanceof ApiError ? excecao.message : 'Não foi possível ler a ONU na OLT.')
+    } finally {
+      setLendo(false)
+    }
+  }
 
   useEffect(() => {
     setDados({})
@@ -102,7 +122,14 @@ export default function CardHistoricoSinal({ sn }: { sn: string | null | undefin
       .filter((q) => Number.isFinite(q.t) && q.t >= inicio)
       .sort((a, b) => b.t - a.t)
     const x = (t: number) => ((t - inicio) / (fim - inicio)) * LARGURA
+    // Última queda da OLT; some se o coletor já a listou (mesmo minuto ±5).
+    const uq = atual.ultima_queda
+    const tUltima = instanteOlt(uq?.em)
+    const jaListada =
+      tUltima != null && atual.quedas.some((q) => q.caiu_em && Math.abs(Date.parse(q.caiu_em) - tUltima) <= 300_000)
+    const ultima = uq && !jaListada ? { t: tUltima, em: uq.em, motivo: motivoQueda([], uq.causa) } : null
     return {
+      ultima,
       d: caminhoSvg(pontos, inicio, fim, LARGURA, ALTURA, Y_MIN, Y_MAX),
       stats: estatisticas(pontos),
       degrau: quedaBrusca(pontos),
@@ -115,6 +142,7 @@ export default function CardHistoricoSinal({ sn }: { sn: string | null | undefin
   // Sem Coletor, ONU desconhecida ou antes da primeira resposta: nada.
   if (!sn || atual === null || Object.keys(dados).length === 0) return null
 
+  const IconeUltima = grafico?.ultima ? ICONE_MOTIVO[grafico.ultima.motivo.tipo] : null
   const cortes = CORTES[serie]
   const yBom = y(cortes.bom)
   const yCrit = y(cortes.critico)
@@ -218,13 +246,33 @@ export default function CardHistoricoSinal({ sn }: { sn: string | null | undefin
         </>
       )}
 
+      {grafico?.ultima && (
+        <div className="onu-historico-quedas">
+          <h3>Última queda registrada na OLT</h3>
+          <ul>
+            <li>
+              <div className="onu-historico-queda">
+                <div className="onu-historico-queda-topo">
+                  <strong>{grafico.ultima.t != null ? quando(grafico.ultima.t, true) : grafico.ultima.em || 'Sem horário'}</strong>
+                  <span>Lida na OLT</span>
+                </div>
+                <p className={`onu-historico-motivo ${grafico.ultima.motivo.tipo}`}>
+                  {IconeUltima && <IconeUltima size={16} aria-hidden />} {grafico.ultima.motivo.titulo}
+                </p>
+                <small>{grafico.ultima.motivo.detalhe}</small>
+              </div>
+            </li>
+          </ul>
+        </div>
+      )}
+
       {grafico && (
         <div className="onu-historico-quedas">
           <h3>
             Quedas em {ROTULO[periodo]} ({grafico.quedas.length})
           </h3>
           {grafico.quedas.length === 0 ? (
-            <p className="onu-historico-vazio">A ONU não caiu no período.</p>
+            <p className="onu-historico-vazio">O Coletor não viu queda no período.</p>
           ) : (
             <ul>
               {grafico.quedas.slice(0, quedasVisiveis).map((q, i) => {
@@ -266,6 +314,16 @@ export default function CardHistoricoSinal({ sn }: { sn: string | null | undefin
           )}
         </div>
       )}
+
+      <button
+        type="button"
+        className="botao botao-secundario botao-bloco onu-historico-ler"
+        onClick={lerAgora}
+        disabled={lendo}
+      >
+        <LuRefreshCw size={20} className={lendo ? 'onu-girando' : ''} aria-hidden />{' '}
+        {lendo ? 'Lendo na OLT… (até 1 min)' : 'Ler agora pelo Coletor'}
+      </button>
     </section>
   )
 }

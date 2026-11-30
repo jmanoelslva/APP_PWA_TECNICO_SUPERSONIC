@@ -34,6 +34,42 @@ async def consultar_onu(sn: str, horas: int) -> dict[str, Any] | None:
         return None
 
 
+class ErroLeitura(Exception):
+    """Leitura na OLT recusada; a mensagem vai para a tela."""
+
+    def __init__(self, status: int, mensagem: str) -> None:
+        super().__init__(mensagem)
+        self.status = status
+
+
+# Mensagens por status do coletor em /api/integracao/onu/atualizar.
+_ERROS_LEITURA = {
+    404: "O Coletor de OLTs não conhece esta ONU.",
+    409: "Coleta desta OLT pausada ou fabricante não suportado.",
+    502: "Sem resposta da OLT. Tente de novo.",
+    504: "A OLT ainda está respondendo. Tente de novo em 1 minuto.",
+}
+
+
+async def ler_agora(sn: str, horas: int) -> dict[str, Any]:
+    """"Ler agora" do coletor: lê só esta ONU na OLT (espera até 90 s) e devolve a resposta crua."""
+    if not configurado():
+        raise ErroLeitura(400, "Coletor de OLTs não configurado.")
+    try:
+        timeout = aiohttp.ClientTimeout(total=100)
+        async with aiohttp.ClientSession(timeout=timeout) as http:
+            async with http.post(
+                f"{COLETOR_URL}/api/integracao/onu/atualizar",
+                params={"sn": sn, "horas": horas},
+                headers={"X-Servico-Token": COLETOR_SERVICO_TOKEN},
+            ) as resposta:
+                if resposta.status != 200:
+                    raise ErroLeitura(resposta.status, _ERROS_LEITURA.get(resposta.status, "O Coletor de OLTs recusou a leitura."))
+                return await resposta.json()
+    except (aiohttp.ClientError, TimeoutError, ValueError):
+        raise ErroLeitura(504, _ERROS_LEITURA[504]) from None
+
+
 def _instante(iso: str) -> float | None:
     try:
         return datetime.fromisoformat(iso.replace("Z", "+00:00")).timestamp()
@@ -71,6 +107,12 @@ def resumir(dados: dict[str, Any], horas: int) -> dict[str, Any]:
         "olt": (dados.get("olt") or {}).get("nome"),
         "historico_desde": dados.get("historico_desde"),
         "ultima_queda_causa": (dados.get("onu") or {}).get("last_down_cause"),
+        # Última queda registrada pela própria OLT (vale mesmo antes de o coletor ver a ONU).
+        "ultima_queda": (
+            {"em": onu.get("last_down"), "causa": onu.get("last_down_cause")}
+            if (onu := dados.get("onu") or {}).get("last_down") or onu.get("last_down_cause")
+            else None
+        ),
         "onu": reduzir(sinais.get("onu") or [], "rx", horas),
         "olt_rx": reduzir(sinais.get("olt") or [], "rx_olt", horas),
         "quedas": [

@@ -127,6 +127,7 @@
     # recarregar antes de reler (~45s de espera de propósito, ver
     # backend/app/routers/onu.py) — timeout maior que o padrão do Apache
     # (60s) para essa chamada não ser cortada antes do backend responder.
-    ProxyPass        /api/ http://127.0.0.1:8000/ timeout=90
+    # "Ler agora pelo Coletor" espera a OLT até 90 s, mais a ida e volta.
+    ProxyPass        /api/ http://127.0.0.1:8000/ timeout=120
     ProxyPassReverse /api/ http://127.0.0.1:8000/
 </VirtualHost>

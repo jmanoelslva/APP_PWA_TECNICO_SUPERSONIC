@@ -258,6 +258,21 @@ async def historico_onu(
     return coletor.resumir(dados, horas)
 
 
+@router.post("/historico/atualizar", response_model=None)
+async def ler_onu_no_coletor(
+    sn: str = Query(..., min_length=4, max_length=40),
+    horas: int = Query(default=168, ge=1, le=720),
+    _ctx: AuthContext = Depends(exigir("coletor")),
+) -> dict[str, Any]:
+    """"Ler agora" do Coletor: lê só esta ONU na OLT e devolve o histórico atualizado."""
+    try:
+        dados = await coletor.ler_agora(sn.strip().upper(), horas)
+    except coletor.ErroLeitura as erro:
+        # 502/503/504 o app trata como "servidor em atualização": vira 400.
+        raise HTTPException(status_code=erro.status if erro.status in (404, 409) else 400, detail=str(erro)) from None
+    return coletor.resumir(dados, horas)
+
+
 @router.post("/{onu_pk}/atualizar")
 async def atualizar_info_onu(
     onu_pk: int,

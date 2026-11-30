@@ -956,6 +956,8 @@ export interface HistoricoSinalDto {
   historico_desde: string | null
   /** Causa da última queda lida na OLT (ex.: "OMCC problem"). */
   ultima_queda_causa?: string | null
+  /** Última queda registrada pela OLT; `em` no horário da OLT, sem fuso. */
+  ultima_queda?: { em: string | null; causa: string | null } | null
   /** [ISO UTC, dBm] */
   onu: [string, number][]
   olt_rx: [string, number][]
@@ -966,6 +968,11 @@ export interface HistoricoSinalDto {
 /** null = sem o Coletor ou ONU que ele não conhece (204). */
 export function buscarHistoricoSinal(sn: string, horas: number): Promise<HistoricoSinalDto | null> {
   return get<HistoricoSinalDto | null>('onu/historico', { sn, horas })
+}
+
+/** "Ler agora" do Coletor: lê só esta ONU na OLT (até ~90 s) e devolve o histórico. */
+export function lerOnuNoColetor(sn: string, horas: number): Promise<HistoricoSinalDto> {
+  return post(`onu/historico/atualizar${querystring({ sn, horas })}`)
 }
 
 // Desfazer exige op_desc.

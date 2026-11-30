@@ -101,6 +101,13 @@ export function motivoQueda(codigos: string[] | undefined, texto: string | null 
   if (c.has('dgi') || /dying/i.test(texto ?? '')) {
     return { tipo: 'energia', titulo: 'Falta de energia', detalhe: 'Causa: energia. Verificar tomada e fonte.' }
   }
+  if (/omcc/i.test(texto ?? '')) {
+    return {
+      tipo: 'outro',
+      titulo: 'Falha de gerência (OMCC)',
+      detalhe: 'Causa: ONU travada ou firmware/perfil incompatível. Verificar: reiniciar a ONU; se continuar, trocar.',
+    }
+  }
   if (c.has('losi') || c.has('lofi') || /\bLOS\b/.test(texto ?? '')) {
     return { tipo: 'sinal', titulo: 'Sem sinal óptico (LOS)', detalhe: 'Causa: fibra. Verificar conectores e drop.' }
   }
@@ -110,6 +117,20 @@ export function motivoQueda(codigos: string[] | undefined, texto: string | null 
     titulo: limpo ? limpo.charAt(0).toUpperCase() + limpo.slice(1) : 'Queda',
     detalhe: 'Causa: comunicação com a OLT. Verificar ONU e fibra.',
   }
+}
+
+/** Horário da OLT ("2026-11-26 06:11:38", sem fuso = hora local) ou ISO com fuso; null se não reconhecer. */
+export function instanteOlt(texto: string | null | undefined): number | null {
+  const s = (texto ?? '').trim()
+  if (/[zZ]$|[+-]\d{2}:?\d{2}$/.test(s)) {
+    const t = Date.parse(s)
+    return Number.isFinite(t) ? t : null
+  }
+  const m = /^(\d{4})[-/](\d{2})[-/](\d{2})[ T](\d{2}):(\d{2})(?::(\d{2}))?/.exec(s)
+  if (!m) return null
+  const [a, me, d, h, mi, se] = m.slice(1).map((v) => Number(v ?? 0))
+  const t = new Date(a, me - 1, d, h, mi, se).getTime()
+  return Number.isFinite(t) ? t : null
 }
 
 /** "Voltou em 12 min" / "Voltou em 2 h 05 min" / "Ainda não voltou". */

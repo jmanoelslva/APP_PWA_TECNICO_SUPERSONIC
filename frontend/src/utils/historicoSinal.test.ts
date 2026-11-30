@@ -3,6 +3,7 @@ import {
   caminhoSvg,
   estatisticas,
   formatarDb,
+  instanteOlt,
   motivoQueda,
   paraPontos,
   quedaBrusca,
@@ -52,7 +53,7 @@ describe('historicoSinal', () => {
   it('motivo pelos códigos, sem repetir "ONU caiu"', () => {
     expect(motivoQueda(['dgi', 'losi'], 'ONU caiu: falta de energia (dying gasp)').tipo).toBe('energia')
     expect(motivoQueda(['losi'], 'ONU caiu: sem sinal (LOS) — fibra/conector').titulo).toBe('Sem sinal óptico (LOS)')
-    expect(motivoQueda(['omcc'], 'ONU caiu: perda de OMCC')).toMatchObject({ tipo: 'outro', titulo: 'Perda de OMCC' })
+    expect(motivoQueda(['omcc'], 'ONU caiu: perda de OMCC')).toMatchObject({ tipo: 'outro', titulo: 'Falha de gerência (OMCC)' })
     expect(motivoQueda(undefined, null).titulo).toBe('Queda')
   })
 
@@ -61,5 +62,25 @@ describe('historicoSinal', () => {
     expect(textoVolta(720, true)).toBe('Voltou em 12 min')
     expect(textoVolta(7500, true)).toBe('Voltou em 2 h 05 min')
     expect(textoVolta(null, false)).toBe('Ainda não voltou')
+  })
+})
+
+describe('instanteOlt', () => {
+  it('horário da OLT sem fuso vale como hora local', () => {
+    expect(instanteOlt('2026-11-26 06:11:38')).toBe(new Date(2026, 10, 26, 6, 11, 38).getTime())
+    expect(instanteOlt('2026/11/26 06:11')).toBe(new Date(2026, 10, 26, 6, 11, 0).getTime())
+  })
+  it('ISO com fuso respeita o fuso', () => {
+    expect(instanteOlt('2026-11-26T09:11:38Z')).toBe(Date.UTC(2026, 10, 26, 9, 11, 38))
+  })
+  it('texto que não é data vira null', () => {
+    expect(instanteOlt('N/A')).toBeNull()
+    expect(instanteOlt(null)).toBeNull()
+  })
+})
+
+describe('motivoQueda OMCC', () => {
+  it('OMCC problem vira falha de gerência', () => {
+    expect(motivoQueda([], 'OMCC problem').titulo).toBe('Falha de gerência (OMCC)')
   })
 })

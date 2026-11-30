@@ -687,6 +687,10 @@
   border-top: 1px solid var(--cor-borda-clara);
 }
 
+.onu-historico-ler {
+  margin-top: 16px;
+}
+
 .onu-historico-quedas h3 {
   margin: 0 0 6px;
   font-size: 13px;
