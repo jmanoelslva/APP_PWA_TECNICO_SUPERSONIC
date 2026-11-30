@@ -7,9 +7,10 @@ from typing import Any
 from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from pydantic import BaseModel
 
-from ..audit import registrar_auditoria
-from ..deps import AuthContext, get_auth_context
+from ..audit import registrar_auditoria, ultimo_evento
+from ..deps import AuthContext, get_auth_context, get_current_session
 from .permissoes import exigir
+from ..sessions import TechnicianSession
 from ..http_errors import detalhe_erro
 from ..where import OPER_EQ, OPER_GTE, OPER_LTE, corpo, where_and, where_in
 from .onu import _corpo_busca_wizard
@@ -162,7 +163,7 @@ async def resumo_do_dia(
 class AcaoOSPayload(BaseModel):
     op_os_pk: int
     op_desc: str | None = None
-    # Só no finalizar: serial para registrar o sinal na auditoria.
+    # No iniciar e no finalizar: serial para registrar o sinal na auditoria (antes × depois).
     onu_serial: str | None = None
 
 
@@ -221,8 +222,28 @@ async def iniciar_ordem_servico(
     resposta = await ctx.controllr.call_api_post("/support_ctl/os/set_start", corpo_req)
     if not resposta.success:
         raise HTTPException(status_code=400, detail=detalhe_erro("Não foi possível iniciar a OS.", resposta))
-    registrar_auditoria(request, ctx.session, "os.iniciar", _alvo_os(ticket_pk, payload))
+    alvo = _alvo_os(ticket_pk, payload)
+    if payload.onu_serial and payload.onu_serial.strip():
+        alvo.update(await _leitura_sinal_onu(ctx, payload.onu_serial))
+    registrar_auditoria(request, ctx.session, "os.iniciar", alvo)
     return {"success": True, "results": resposta.results}
+
+
+@router.get("/{ticket_pk}/sinal-inicio")
+async def sinal_no_inicio(
+    ticket_pk: int,
+    op_os_pk: int = Query(...),
+    _sessao: TechnicianSession = Depends(get_current_session),
+) -> dict[str, Any]:
+    """Sinal lido no Controllr quando a OS foi iniciada (auditoria); null se não houve leitura."""
+    ev = ultimo_evento("os.iniciar", ticket_pk=ticket_pk, op_os_pk=op_os_pk)
+    alvo = (ev or {}).get("alvo") or {}
+    if not ev or alvo.get("sinal_onu") is None:
+        return {"success": True, "sinal": None}
+    return {
+        "success": True,
+        "sinal": {"quando": ev.get("quando"), "sinal_onu": alvo["sinal_onu"], "sinal_olt": alvo.get("sinal_olt")},
+    }
 
 
 @router.post("/{ticket_pk}/finalizar")

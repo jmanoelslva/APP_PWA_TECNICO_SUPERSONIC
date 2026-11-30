@@ -10,8 +10,21 @@ export interface Diagnostico {
   titulo: string
   passo: string
   // Atalho sugerido para o próximo passo.
-  atalho?: 'financeiro' | 'onu' | 'cto' | 'roteador' | 'historico'
+  atalho?: 'financeiro' | 'onu' | 'cto' | 'roteador' | 'historico' | 'escritorio'
+  // Queda geral: a PON da ONU (Coletor de OLTs), para o card desenhar.
+  pon?: SituacaoPon
 }
+
+/** PON da ONU no Coletor de OLTs: total, online e quantas caíram nos últimos 15 minutos. */
+export interface SituacaoPon {
+  porta?: number | null
+  total: number
+  online: number
+  caidas15min: number
+}
+
+// ONUs caídas juntas na PON (15 min) para ser queda geral.
+export const QUEDAS_PON_GERAL = 3
 
 export interface EntradaDiagnostico {
   contratoStatus?: number | null
@@ -21,6 +34,8 @@ export interface EntradaDiagnostico {
   // undefined = ainda carregando; null = sem ONU vinculada.
   onu?: { state?: string | null; rx?: number | null; ultimaQuedaMotivo?: string | null } | null
   quedas?: ResumoQuedas | null
+  // Sem o Coletor de OLTs: null/undefined (a regra da queda geral não entra).
+  pon?: SituacaoPon | null
 }
 
 // onu_state no Controllr: Online, Up, Offline, Down; o resto cobre outros fabricantes.
@@ -111,6 +126,18 @@ export function diagnosticar(e: EntradaDiagnostico): Diagnostico {
     }
   }
   if (onuSemLink(e.onu.state)) {
+    // Queda geral na PON: rede, não a casa do cliente.
+    if (e.pon && e.pon.caidas15min >= QUEDAS_PON_GERAL) {
+      return {
+        gravidade: 'problema',
+        titulo: 'Queda geral na PON, não só neste cliente',
+        passo:
+          `${e.pon.caidas15min} ONUs da mesma PON caíram nos últimos 15 minutos (${e.pon.online} de ${e.pon.total} online). ` +
+          'Causa: rede (fibra principal, splitter ou OLT). Avisar o escritório antes de trocar equipamento.',
+        atalho: 'escritorio',
+        pon: e.pon,
+      }
+    }
     // "Dying gasp": a ONU avisou a OLT que perdeu a energia.
     if (/dying/i.test(e.onu.ultimaQuedaMotivo ?? '')) {
       return {

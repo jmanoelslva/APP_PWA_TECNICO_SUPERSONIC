@@ -163,3 +163,22 @@ def consultar(
             break
     out.sort(key=lambda e: str(e.get("quando", "")), reverse=True)
     return out[:limite], len(out) > limite
+
+
+def ultimo_evento(acao: str, meses: int = 2, **campos: Any) -> dict[str, Any] | None:
+    """Evento mais recente da ação cujo alvo tem esses valores, nos últimos `meses` arquivos."""
+    arquivos = sorted(_pasta().glob(f"{Path(AUDIT_LOG_PATH).stem}-*.jsonl"), reverse=True)[:meses]
+    for arq in arquivos:
+        try:
+            linhas = arq.read_text(encoding="utf-8").splitlines()
+        except OSError:
+            continue
+        for linha in reversed(linhas):
+            try:
+                ev = json.loads(linha)
+            except ValueError:
+                continue
+            alvo = ev.get("alvo") or {}
+            if ev.get("acao") == acao and all(alvo.get(k) == v for k, v in campos.items()):
+                return ev
+    return None

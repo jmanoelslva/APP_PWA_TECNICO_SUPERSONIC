@@ -1,0 +1,88 @@
+/* Sinal antes × depois na janela de finalizar a OS. */
+.sinal-antes-depois {
+  margin-top: 14px;
+  padding: 14px;
+  border-radius: 12px;
+  background: var(--cor-fundo);
+  box-shadow: 0 0 0 1px var(--cor-borda-suave);
+}
+
+.sinal-antes-depois h3 {
+  margin: 0 0 10px;
+  font-size: 13px;
+  font-weight: 800;
+  color: var(--cor-texto-secundario);
+}
+
+.sinal-antes-depois-comparar {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 24px minmax(0, 1fr);
+  align-items: center;
+  gap: 6px;
+}
+
+.sinal-antes-depois-seta {
+  color: var(--cor-texto-secundario);
+  justify-self: center;
+}
+
+.sinal-antes-depois-lado span {
+  display: block;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--cor-texto-secundario);
+}
+
+.sinal-antes-depois-lado strong {
+  display: block;
+  margin: 4px 0 6px;
+  font-size: 22px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  color: var(--cor-texto);
+}
+
+.sinal-antes-depois-lado strong small {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--cor-texto-secundario);
+}
+
+.sinal-antes-depois-lado .faixa-sinal-selo {
+  display: inline-block;
+  margin-left: 0;
+  padding: 3px 9px;
+  font-size: 12px;
+  font-style: normal;
+}
+
+.sinal-antes-depois-resultado {
+  margin: 12px 0 0;
+  padding: 10px 12px;
+  border-radius: 10px;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.sinal-antes-depois-resultado.melhorou {
+  background: var(--funcao-contato-fundo);
+  color: var(--funcao-contato);
+}
+
+.sinal-antes-depois-resultado.piorou {
+  background: color-mix(in srgb, var(--cor-erro) 10%, var(--cor-superficie));
+  color: var(--cor-erro);
+}
+
+.sinal-antes-depois-resultado.igual {
+  background: var(--cor-superficie);
+  color: var(--cor-texto-secundario);
+}
+
+.sinal-antes-depois-nota {
+  margin: 8px 0 0;
+  font-size: 12px;
+  color: var(--cor-texto-secundario);
+}

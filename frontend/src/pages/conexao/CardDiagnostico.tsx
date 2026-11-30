@@ -1,8 +1,13 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { LuArrowRight, LuCircleAlert, LuCircleCheck, LuLoaderCircle, LuTriangleAlert } from 'react-icons/lu'
-import { buscarHistoricoSessoesCpe, type CpeDto, type OnuDto } from '../../api/client'
-import { diagnosticar, type Diagnostico } from '../../utils/diagnostico'
+import { LuArrowRight, LuCircleAlert, LuCircleCheck, LuLoaderCircle, LuMessageCircle, LuTriangleAlert } from 'react-icons/lu'
+import { buscarHistoricoSessoesCpe, buscarHistoricoSinal, type CpeDto, type OnuDto } from '../../api/client'
+import { diagnosticar, onuSemLink, type Diagnostico, type SituacaoPon } from '../../utils/diagnostico'
+
+// WhatsApp do escritório para queda geral na rede.
+const WHATSAPP_ESCRITORIO = '5582999009302'
+// Quadrados da PON no card (PONs grandes ficam no limite).
+const MAX_QUADRADOS_PON = 128
 import { periodoQuedas, resumirQuedas, type ResumoQuedas } from '../../utils/quedas'
 
 const ICONE = {
@@ -18,6 +23,7 @@ const ROTULO_ATALHO: Record<NonNullable<Diagnostico['atalho']>, string> = {
   cto: 'Ver a CTO',
   roteador: 'Ver o roteador',
   historico: 'Ver as quedas',
+  escritorio: 'Avisar o escritório',
 }
 
 /** Veredito com próximo passo (utils/diagnostico.ts). */
@@ -48,6 +54,28 @@ export default function CardDiagnostico({
     }
   }, [cpe.pk])
 
+  // PON no Coletor só quando a ONU está sem link (é quando muda o veredito).
+  const [pon, setPon] = useState<{ sn: string; pon: SituacaoPon; olt: string | null } | null>(null)
+  const snSemLink = !carregandoOnu && onu?.sn && onuSemLink(onu.state) ? onu.sn : null
+  useEffect(() => {
+    if (!snSemLink) return
+    let cancelado = false
+    buscarHistoricoSinal(snSemLink, 1)
+      .then((r) => {
+        if (cancelado || !r) return
+        setPon({
+          sn: snSemLink,
+          olt: r.olt,
+          pon: { porta: r.pon.porta, total: r.pon.total, online: r.pon.online, caidas15min: r.pon.caidas_15min },
+        })
+      })
+      .catch(() => {})
+    return () => {
+      cancelado = true
+    }
+  }, [snSemLink])
+  const ponAtual = pon && pon.sn === snSemLink ? pon : null
+
   const d = diagnosticar({
     contratoStatus: cpe.contract_status,
     cpeStatus: cpe.status,
@@ -57,11 +85,29 @@ export default function CardDiagnostico({
       ? undefined
       : onu && { state: onu.state, rx: onu.omddm_rx_power, ultimaQuedaMotivo: onu.last_down_reason },
     quedas,
+    pon: ponAtual?.pon,
   })
   const Icone = ICONE[d.gravidade]
 
   let atalho = null
-  if (d.atalho === 'financeiro' && cpe.client_pk) {
+  if (d.atalho === 'escritorio' && d.pon) {
+    const local = [d.pon.porta != null ? `PON ${d.pon.porta}` : 'PON', ponAtual?.olt ? `da ${ponAtual.olt}` : '']
+      .filter(Boolean)
+      .join(' ')
+    const texto =
+      `Queda geral na ${local}: ${d.pon.caidas15min} ONUs caíram nos últimos 15 minutos ` +
+      `(${d.pon.online} de ${d.pon.total} online).${cpe.username ? ` Estou no cliente do PPPoE ${cpe.username}.` : ''}`
+    atalho = (
+      <a
+        className="diagnostico-atalho diagnostico-atalho-whatsapp"
+        href={`https://wa.me/${WHATSAPP_ESCRITORIO}?text=${encodeURIComponent(texto)}`}
+        target="_blank"
+        rel="noopener noreferrer"
+      >
+        <LuMessageCircle size={16} /> {ROTULO_ATALHO.escritorio}
+      </a>
+    )
+  } else if (d.atalho === 'financeiro' && cpe.client_pk) {
     atalho = (
       <Link className="diagnostico-atalho" to={`/financeiro?client_pk=${cpe.client_pk}`} viewTransition>
         {ROTULO_ATALHO.financeiro} <LuArrowRight size={16} />
@@ -89,7 +135,24 @@ export default function CardDiagnostico({
         <strong>{d.titulo}</strong>
       </div>
       <p className="diagnostico-passo">{d.passo}</p>
+      {d.pon && <QuadradosPon pon={d.pon} />}
       {atalho}
     </div>
+  )
+}
+
+/** Uma caixinha por ONU da PON: offline primeiro (a deste cliente com contorno), depois as online. */
+function QuadradosPon({ pon }: { pon: SituacaoPon }) {
+  const total = Math.min(pon.total, MAX_QUADRADOS_PON)
+  const offline = Math.min(Math.max(pon.total - pon.online, 1), total)
+  return (
+    <>
+      <div className="diagnostico-pon" role="img" aria-label={`${pon.total} ONUs na PON: ${pon.total - pon.online} offline, ${pon.online} online; a deste cliente está offline`}>
+        {Array.from({ length: total }, (_, i) => (
+          <i key={i} className={i === 0 ? 'esta' : i < offline ? undefined : 'on'} />
+        ))}
+      </div>
+      <p className="diagnostico-pon-legenda">Cada quadrado é uma ONU da PON. Contorno: este cliente.</p>
+    </>
   )
 }

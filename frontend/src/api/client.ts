@@ -65,6 +65,8 @@ async function tratarResposta<T>(response: Response, path: string): Promise<T> {
     }
     throw new ApiError(mensagem, response.status)
   }
+  // 204 = sem conteúdo (ex.: histórico sem o Coletor).
+  if (response.status === 204) return null as T
   return (await response.json()) as T
 }
 
@@ -889,16 +891,20 @@ export function responderOrdemServico(
   return post(`os/${ticketPk}/responder`, { op_os_pk: parametros.opOsPk, op_desc: parametros.opDesc })
 }
 
+// onuSerial (iniciar e finalizar): o servidor lê o sinal no Controllr e registra na auditoria.
 export function iniciarOrdemServico(
   ticketPk: number,
-  parametros: { opOsPk: number; opDesc?: string },
+  parametros: { opOsPk: number; opDesc?: string; onuSerial?: string },
 ): Promise<{ success: boolean; results: unknown }> {
-  return post(`os/${ticketPk}/iniciar`, { op_os_pk: parametros.opOsPk, op_desc: parametros.opDesc })
+  return post(`os/${ticketPk}/iniciar`, {
+    op_os_pk: parametros.opOsPk,
+    op_desc: parametros.opDesc,
+    onu_serial: parametros.onuSerial || undefined,
+  })
 }
 
 export function finalizarOrdemServico(
   ticketPk: number,
-  // onuSerial: o servidor registra o sinal na auditoria.
   parametros: { opOsPk: number; opDesc?: string; onuSerial?: string },
 ): Promise<{ success: boolean; results: unknown }> {
   return post(`os/${ticketPk}/finalizar`, {
@@ -906,6 +912,58 @@ export function finalizarOrdemServico(
     op_desc: parametros.opDesc,
     onu_serial: parametros.onuSerial || undefined,
   })
+}
+
+export interface SinalInicioOsDto {
+  /** "AAAA-MM-DD HH:mm:ss", hora do servidor. */
+  quando: string
+  sinal_onu: number
+  sinal_olt?: number | null
+}
+
+/** Sinal lido no Controllr quando a OS foi iniciada; null se não houve leitura. */
+export function buscarSinalInicioOs(
+  ticketPk: number,
+  opOsPk: number,
+): Promise<{ success: boolean; sinal: SinalInicioOsDto | null }> {
+  return get(`os/${ticketPk}/sinal-inicio`, { op_os_pk: opOsPk })
+}
+
+// ---------------------------------------------------------------------
+// Coletor de OLTs: histórico de sinal, quedas e PON. A leitura atual é a do Controllr.
+// ---------------------------------------------------------------------
+
+export interface QuedaColetorDto {
+  caiu_em: string | null
+  hora_estimada: boolean
+  motivo: string | null
+  /** Códigos do Coletor: dgi = dying gasp; losi/lofi = sem sinal; omcc, ranging, queda = outros. */
+  codigos?: string[]
+  voltou_em: string | null
+  duracao_s: number | null
+}
+
+export interface PonColetorDto {
+  porta: number | null
+  total: number
+  online: number
+  caidas_15min: number
+}
+
+export interface HistoricoSinalDto {
+  success: boolean
+  olt: string | null
+  historico_desde: string | null
+  /** [ISO UTC, dBm] */
+  onu: [string, number][]
+  olt_rx: [string, number][]
+  quedas: QuedaColetorDto[]
+  pon: PonColetorDto
+}
+
+/** null = sem o Coletor ou ONU que ele não conhece (204). */
+export function buscarHistoricoSinal(sn: string, horas: number): Promise<HistoricoSinalDto | null> {
+  return get<HistoricoSinalDto | null>('onu/historico', { sn, horas })
 }
 
 // Desfazer exige op_desc.

@@ -7,6 +7,7 @@ import Abas, { useAbaLembrada, type Aba } from '../components/Abas'
 import LidoHa from '../components/LidoHa'
 import SeloQuedas from '../components/SeloQuedas'
 import ProntoParaFechar from '../components/ProntoParaFechar'
+import SinalAntesDepois from '../components/SinalAntesDepois'
 import { verificarFechamento, type ItemFechamento } from '../utils/fechamentoOs'
 import PullToRefresh from '../components/PullToRefresh'
 import { FaWhatsapp } from 'react-icons/fa'
@@ -524,7 +525,9 @@ function DetalheOrdemServicoConteudo() {
       const parametros = {
         opOsPk: osAtual.op_pk,
         opDesc: observacao,
-        onuSerial: etapa.chave === 'finalizar' && !acaoConfirmando.desfazer ? onuOs?.sn : undefined,
+        // Sinal no iniciar e no finalizar: "antes × depois" na janela de finalizar.
+        onuSerial:
+          (etapa.chave === 'finalizar' || etapa.chave === 'iniciar') && !acaoConfirmando.desfazer ? onuOs?.sn : undefined,
       }
       await chamada(pk, parametros)
       toast(
@@ -1374,6 +1377,9 @@ function DetalheOrdemServicoConteudo() {
               />
               {acaoConfirmando.etapa === 'finalizar' && !acaoConfirmando.desfazer && observacaoEtapa.trim() && (
                 <p className="detalhe-ordem-rascunho">Rascunho salvo neste aparelho</p>
+              )}
+              {acaoConfirmando.etapa === 'finalizar' && !acaoConfirmando.desfazer && osAtual?.op_pk && (
+                <SinalAntesDepois ticketPk={pk} opOsPk={osAtual.op_pk} rxAgora={onuOs?.omddm_rx_power} />
               )}
               <div className="detalhe-ordem-modal-acoes">
                 <button

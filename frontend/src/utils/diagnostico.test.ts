@@ -32,6 +32,20 @@ describe('diagnosticar', () => {
     expect(d.titulo).toMatch(/ONU sem link/)
     expect(d.atalho).toBe('cto')
   })
+  it('ONU sem link e várias da PON caindo juntas: queda geral, avisar o escritório', () => {
+    const pon = { porta: 3, total: 14, online: 5, caidas15min: 9 }
+    const d = diagnosticar({ ...base, sessaoOnline: false, onu: { state: 'Offline', rx: null }, pon })
+    expect(d.titulo).toMatch(/Queda geral na PON/)
+    expect(d.passo).toMatch(/^9 ONUs da mesma PON caíram nos últimos 15 minutos \(5 de 14 online\)/)
+    expect(d.atalho).toBe('escritorio')
+    expect(d.pon).toEqual(pon)
+  })
+  it('só esta ONU caiu (PON normal ou sem Coletor): diagnóstico de sempre', () => {
+    const onu = { state: 'Offline', rx: null }
+    const normal = { total: 14, online: 13, caidas15min: 1 }
+    expect(diagnosticar({ ...base, sessaoOnline: false, onu, pon: normal }).titulo).toMatch(/ONU sem link/)
+    expect(diagnosticar({ ...base, sessaoOnline: false, onu, pon: null }).titulo).toMatch(/ONU sem link/)
+  })
   it('sem PPPoE, ONU com sinal bom: roteador/PPPoE', () => {
     const d = diagnosticar({ ...base, sessaoOnline: false, onu: { state: 'Working', rx: -20 } })
     expect(d.titulo).toBe('ONU com sinal, mas sem PPPoE')

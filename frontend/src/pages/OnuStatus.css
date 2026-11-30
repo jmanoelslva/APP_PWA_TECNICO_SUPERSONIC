@@ -532,3 +532,292 @@
 .onu-modal-acoes .botao {
   flex: 1;
 }
+
+/* Histórico do sinal (Coletor de OLTs): tendência e quedas, sem valor atual. */
+.onu-historico {
+  margin-top: 16px;
+}
+
+.onu-historico-topo {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.onu-historico-topo h2 {
+  margin: 0;
+}
+
+.onu-historico-fonte {
+  margin: 2px 0 0;
+  font-size: 12px;
+  color: var(--cor-texto-secundario);
+}
+
+.onu-historico-serie {
+  display: flex;
+  gap: 2px;
+  padding: 3px;
+  border-radius: 10px;
+  background: var(--cor-fundo);
+  border: 1px solid var(--cor-borda);
+}
+
+.onu-historico-serie button {
+  min-height: 40px;
+  min-width: 52px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--cor-texto-terciario);
+  cursor: pointer;
+}
+
+.onu-historico-serie button.ativa {
+  background: var(--cor-superficie);
+  color: var(--cor-texto);
+  box-shadow: 0 0 0 1.5px var(--cor-primaria);
+}
+
+.onu-historico-alerta {
+  display: flex;
+  gap: 10px;
+  padding: 12px 14px;
+  margin-bottom: 14px;
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--cor-erro) 9%, var(--cor-superficie));
+}
+
+.onu-historico-alerta svg {
+  flex-shrink: 0;
+  margin-top: 1px;
+  color: var(--cor-erro);
+}
+
+.onu-historico-alerta strong {
+  display: block;
+  font-size: 15px;
+  line-height: 1.3;
+  color: var(--cor-texto);
+}
+
+.onu-historico-alerta p {
+  margin: 4px 0 0;
+  font-size: 13px;
+  line-height: 1.45;
+  color: var(--cor-texto-secundario);
+}
+
+.onu-historico-carregando,
+.onu-historico-grafico {
+  margin-top: 14px;
+}
+
+.onu-historico-grafico {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.onu-historico-grafico .faixa-boa { fill: var(--cor-sucesso); fill-opacity: 0.08; }
+.onu-historico-grafico .faixa-alerta { fill: var(--cor-atencao); fill-opacity: 0.2; }
+.onu-historico-grafico .faixa-critica { fill: var(--cor-erro); fill-opacity: 0.1; }
+.onu-historico-grafico .corte-bom { stroke: var(--cor-sucesso); stroke-opacity: 0.5; stroke-dasharray: 3 3; }
+.onu-historico-grafico .corte-critico { stroke: var(--cor-erro); stroke-opacity: 0.5; stroke-dasharray: 3 3; }
+.onu-historico-grafico text { font-size: 10px; font-weight: 700; }
+.onu-historico-grafico .texto-bom { fill: var(--cor-sucesso); }
+.onu-historico-grafico .texto-critico { fill: var(--cor-erro); }
+.onu-historico-grafico .linha {
+  fill: none;
+  stroke: var(--cor-texto);
+  stroke-width: 2;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+.onu-historico-grafico .marca-queda line { stroke: var(--cor-erro); stroke-width: 1.5; stroke-dasharray: 4 3; }
+.onu-historico-grafico .marca-queda circle { fill: var(--cor-erro); }
+.onu-historico-grafico .marca-queda text { fill: var(--cor-branco-fixo); font-size: 11px; font-weight: 800; }
+
+.onu-historico-eixo {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 4px;
+  font-size: 12px;
+  color: var(--cor-texto-terciario);
+  font-variant-numeric: tabular-nums;
+}
+
+.onu-historico-stats {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px solid var(--cor-borda-clara);
+}
+
+.onu-historico-stats div {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  text-align: center;
+}
+
+.onu-historico-stats span {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--cor-texto-secundario);
+}
+
+.onu-historico-stats strong {
+  font-size: 15px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+
+.onu-historico-quedas {
+  margin-top: 16px;
+  padding-top: 14px;
+  border-top: 1px solid var(--cor-borda-clara);
+}
+
+.onu-historico-quedas h3 {
+  margin: 0 0 6px;
+  font-size: 13px;
+  font-weight: 800;
+  color: var(--cor-texto-secundario);
+}
+
+.onu-historico-quedas ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.onu-historico-quedas li {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+  padding: 10px 0;
+}
+
+.onu-historico-quedas li + li {
+  border-top: 1px solid var(--cor-borda-clara);
+}
+
+.onu-historico-queda {
+  flex: 1;
+  min-width: 0;
+}
+
+.onu-historico-queda-topo {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 14px;
+}
+
+.onu-historico-queda-topo strong {
+  font-variant-numeric: tabular-nums;
+}
+
+.onu-historico-queda-topo span {
+  flex-shrink: 0;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--cor-texto-secundario);
+}
+
+.onu-historico-queda-topo span.fora {
+  color: var(--cor-erro);
+}
+
+.onu-historico-motivo {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 4px 0 0;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.onu-historico-motivo svg {
+  flex-shrink: 0;
+}
+
+.onu-historico-motivo.energia svg {
+  color: var(--cor-financeiro);
+}
+
+.onu-historico-motivo.sinal svg,
+.onu-historico-motivo.outro svg {
+  color: var(--cor-erro);
+}
+
+.onu-historico-queda small {
+  display: block;
+  margin-top: 2px;
+  font-size: 12px;
+  line-height: 1.4;
+  color: var(--cor-texto-secundario);
+}
+
+.onu-historico-num {
+  flex-shrink: 0;
+  width: 22px;
+  height: 22px;
+  border-radius: 999px;
+  background: var(--cor-erro);
+  color: var(--cor-branco-fixo);
+  font-size: 12px;
+  font-weight: 800;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.onu-historico-vazio {
+  margin: 8px 0 0;
+  font-size: 14px;
+  color: var(--cor-texto-secundario);
+}
+
+/* "Mostrar mais" das quedas: navegação na lista (cor de função "ir"). */
+.onu-historico-mais {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  width: 100%;
+  min-height: 48px;
+  margin-top: 8px;
+  padding: 0 16px;
+  border: 1.5px solid color-mix(in srgb, var(--funcao-ir) 30%, transparent);
+  border-radius: 12px;
+  background: var(--funcao-ir-fundo);
+  color: var(--funcao-ir);
+  font: inherit;
+  font-size: 15px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.onu-historico-mais span {
+  margin-left: 2px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--cor-superficie);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+
+.onu-historico-mais:active {
+  transform: scale(0.98);
+}

@@ -63,6 +63,11 @@ CORS_ALLOW_ORIGINS = [
 # Chave do geo.ipify.org (Meu IP). Vazia = rota responde 503.
 IPIFY_API_KEY = os.environ.get("IPIFY_API_KEY", "")
 
+# Coletor de OLTs (projeto COLETA-OLT) na mesma máquina: histórico de sinal e situação da PON.
+# Vazios = sem histórico (a tela fica como sem o coletor).
+COLETOR_URL = os.environ.get("COLETOR_URL", "").rstrip("/")
+COLETOR_SERVICO_TOKEN = os.environ.get("COLETOR_SERVICO_TOKEN", "")
+
 # KMZ/KML do projeto da rede (ver routers/mapa.py), fora da pasta do deploy.
 MAPA_PROJETO_PATH = os.environ.get("MAPA_PROJETO_PATH", "/opt/supersonic-tecnico/config/projeto.kmz")
 

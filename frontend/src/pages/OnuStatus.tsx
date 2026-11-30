@@ -13,6 +13,7 @@ import { useToast } from '../components/Toast/useToast'
 import { CORES } from '../utils/cores'
 import BuscaOnu from './onu/BuscaOnu'
 import CardDetalhesOnu from './onu/CardDetalhesOnu'
+import CardHistoricoSinal from './onu/CardHistoricoSinal'
 import CardsCredenciais from './onu/CardsCredenciais'
 import CardsSinal from './onu/CardsSinal'
 import { formatarTempoDesdeColeta } from './onu/formato'
@@ -323,6 +324,7 @@ export default function OnuStatus() {
                   <LuRefreshCw size={20} className={atualizando ? 'onu-girando' : ''} />{' '}
                   {atualizando ? 'Reconectando OLT… (~1 min)' : 'Atualizar agora'}
                 </button>
+                <CardHistoricoSinal sn={onu.sn} />
               </>
             )}
 

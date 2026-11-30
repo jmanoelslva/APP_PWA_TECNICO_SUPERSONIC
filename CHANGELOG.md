@@ -19,6 +19,15 @@ e este projeto adere ao [Versionamento Semântico](https://semver.org/lang/pt-BR
   não muda): ação bloqueada aparece com cadeado e avisa ao tocar; tela bloqueada sai do menu. Guarda em
   `config/permissoes.json`; na primeira subida importa `AUDITORIA_USUARIOS` e `COLETOR_USUARIOS`.
 - **Aviso com Desfazer:** os avisos do app aceitam um botão de ação.
+- **Histórico do sinal (ONU › Sinal):** gráfico de 24 horas, 7 dias e 30 dias da ONU e da OLT vindo do Coletor
+  de OLTs, com média, pior e melhor valor, quedas numeradas com o motivo e o tempo até voltar, e aviso de queda
+  brusca que não voltou (fibra dobrada, conector, emenda). A leitura atual continua a do Controllr; sem o Coletor
+  a tela fica como antes. No servidor: `COLETOR_URL` e `COLETOR_SERVICO_TOKEN` no `backend.env`.
+- **Diagnóstico com queda geral na PON:** com a ONU sem link e 3 ou mais ONUs da mesma PON caindo nos últimos
+  15 minutos, a Conexão avisa que o problema é na rede, mostra a PON em quadrados e oferece "Avisar o escritório"
+  pelo WhatsApp.
+- **Sinal antes × depois na OS:** o servidor lê o sinal no Controllr ao iniciar a OS (como já fazia ao finalizar)
+  e a janela de finalizar compara as duas leituras.
 
 ### Alterado
 
