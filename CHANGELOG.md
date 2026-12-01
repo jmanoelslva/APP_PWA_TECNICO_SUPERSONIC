@@ -9,7 +9,7 @@ e este projeto adere ao [Versionamento Semântico](https://semver.org/lang/pt-BR
 
 ### Adicionado
 
-- **Portas LAN da ONU** (aba Sinal): lidas pelo Coletor de OLTs ao abrir a ONU (C-DATA e Datacom), com
+- **Portas LAN da ONU** (aba Sinal): lidas pelo Coletor de OLTs ao abrir a ONU (C-DATA, Datacom e ZTE), com
   estado de cada porta (conectada ou sem cabo), velocidade e duplex. Porta abaixo da velocidade ou sem
   nenhum cabo traz a causa e o que verificar. ONU offline mostra a última leitura. Liberado a todo técnico
   (um comando na OLT); sem o Coletor ou com fabricante sem suporte, o cartão não aparece.

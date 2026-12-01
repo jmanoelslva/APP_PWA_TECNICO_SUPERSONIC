@@ -124,7 +124,7 @@ def reduzir(pontos: list[dict[str, Any]], campo: str, horas: int, maximo: int = 
 
 
 # Fabricantes cujas portas LAN o coletor lê.
-FABRICANTES_PORTAS = {"cdata", "datacom"}
+FABRICANTES_PORTAS = {"cdata", "datacom", "zte"}
 
 
 def portas_lan(portas: Any) -> list[dict[str, Any]] | None:
