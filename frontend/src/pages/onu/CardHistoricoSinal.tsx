@@ -62,16 +62,8 @@ function quandoNaFrase(t: number, agora = Date.now()): string {
 }
 
 /** Histórico do Coletor: tendência e quedas, sem valor atual (o atual é o do Controllr).
- *  `rodada` sobe a cada "Atualizar agora": com `lerNaOlt`, o Coletor lê a ONU na OLT junto com o Controllr. */
-export default function CardHistoricoSinal({
-  sn,
-  rodada = 0,
-  lerNaOlt = false,
-}: {
-  sn: string | null | undefined
-  rodada?: number
-  lerNaOlt?: boolean
-}) {
+ *  `rodada` sobe a cada "Atualizar agora": o Coletor lê a ONU na OLT junto com o Controllr. */
+export default function CardHistoricoSinal({ sn, rodada = 0 }: { sn: string | null | undefined; rodada?: number }) {
   const [periodo, setPeriodo] = useState<Periodo>('7d')
   const [serie, setSerie] = useState<Serie>('onu')
   // undefined = carregando; null = sem o Coletor para esta ONU.
@@ -80,7 +72,7 @@ export default function CardHistoricoSinal({
   const [quedasVisiveis, setQuedasVisiveis] = useState(QUEDAS_POR_PAGINA)
   // Leitura na OLT em andamento: rodada pedida ainda não respondida.
   const [rodadaLida, setRodadaLida] = useState(rodada)
-  const lendo = lerNaOlt && rodada !== rodadaLida
+  const lendo = rodada !== rodadaLida
   const { toast } = useToast()
   // Período da tela na hora da leitura, sem refazer a leitura ao trocar de período.
   const periodoRef = useRef(periodo)
@@ -93,7 +85,7 @@ export default function CardHistoricoSinal({
   }, [sn, periodo])
 
   useEffect(() => {
-    if (!sn || !lerNaOlt || rodada === rodadaLida) return
+    if (!sn || rodada === rodadaLida) return
     let cancelado = false
     const p = periodoRef.current
     lerOnuNoColetor(sn, HORAS[p])
@@ -110,7 +102,7 @@ export default function CardHistoricoSinal({
     return () => {
       cancelado = true
     }
-  }, [sn, lerNaOlt, rodada, rodadaLida, toast])
+  }, [sn, rodada, rodadaLida, toast])
 
   useEffect(() => {
     setDados({})

@@ -262,9 +262,10 @@ async def historico_onu(
 async def ler_onu_no_coletor(
     sn: str = Query(..., min_length=4, max_length=40),
     horas: int = Query(default=168, ge=1, le=720),
-    _ctx: AuthContext = Depends(exigir("coletor")),
+    _sessao: TechnicianSession = Depends(get_current_session),
 ) -> dict[str, Any]:
-    """"Ler agora" do Coletor: lê só esta ONU na OLT e devolve o histórico atualizado."""
+    """"Ler agora" do Coletor: lê só esta ONU na OLT e devolve o histórico atualizado.
+    Liberado a todo técnico; a permissão "coletor" vale só para abrir o coletor em /olt/."""
     try:
         dados = await coletor.ler_agora(sn.strip().upper(), horas)
     except coletor.ErroLeitura as erro:

@@ -139,3 +139,17 @@ def test_portas_lan_sem_linhas_vazias_e_suporte_por_fabricante():
     assert r["portas_lan_em"] == "2026-12-01T12:00:00Z"
     vazio = coletor.resumir({"olt": {"fabricante": "vsol"}}, 24)
     assert vazio["portas_lan_suportadas"] is False and vazio["portas_lan"] is None
+
+
+def test_ler_agora_liberado_sem_permissao_do_coletor(monkeypatch):
+    from app import permissoes
+
+    monkeypatch.setattr(coletor, "COLETOR_URL", "")
+    monkeypatch.setattr(permissoes, "pode", lambda usuario, acao: acao != "coletor")
+    app = _cliente(monkeypatch)
+    try:
+        r = TestClient(app).post("/onu/historico/atualizar", params={"sn": "ABCD1234"})
+        # Sem coletor configurado: 400 da leitura, nunca 403 de permissão.
+        assert r.status_code == 400
+    finally:
+        app.dependency_overrides.clear()

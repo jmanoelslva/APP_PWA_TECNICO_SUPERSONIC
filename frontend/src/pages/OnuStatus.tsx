@@ -330,7 +330,7 @@ export default function OnuStatus() {
                   </button>
                 </CardsSinal>
                 <CardPortasLan key={onu.sn ?? ''} sn={onu.sn} rodada={rodadaColetor} />
-                <CardHistoricoSinal sn={onu.sn} rodada={rodadaColetor} lerNaOlt={pode('coletor')} />
+                <CardHistoricoSinal sn={onu.sn} rodada={rodadaColetor} />
               </>
             )}
 
