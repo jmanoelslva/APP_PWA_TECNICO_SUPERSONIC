@@ -967,6 +967,8 @@ export interface HistoricoSinalDto {
     last_dying_gasp: string | null
     online_seg: number | null
     distancia_m: number | null
+    /** Entradas/saídas guardadas pela OLT (ZTE: 10), mais recente primeiro; hora da OLT. */
+    historico_olt?: { entrou: string | null; saiu: string | null; causa: string | null }[]
   }
   /** [ISO UTC, dBm] */
   onu: [string, number][]

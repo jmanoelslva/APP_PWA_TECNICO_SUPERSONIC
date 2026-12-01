@@ -16,6 +16,8 @@ e este projeto adere ao [Versionamento Semântico](https://semver.org/lang/pt-BR
 - **ONU, aba Equipamento:** última subida, última falta de energia e tempo online lidos na OLT pelo Coletor;
   motivo e hora da última queda usam o Coletor quando o Controllr não informa. Tempo online em dias, horas,
   minutos e segundos. Distância do Coletor quando o Controllr não informa.
+- **ONU, aba Equipamento:** quadro "Últimas entradas e saídas na OLT" (ZTE: as 10 que a OLT guarda), sem
+  limite de período.
 
 ### Alterado
 

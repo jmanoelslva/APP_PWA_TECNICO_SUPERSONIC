@@ -163,6 +163,11 @@ def resumir(dados: dict[str, Any], horas: int) -> dict[str, Any]:
             "last_dying_gasp": onu.get("last_dying_gasp"),
             "online_seg": onu.get("online_seg"),
             "distancia_m": onu.get("distancia_m"),
+            # Entradas/saídas guardadas pela OLT (ZTE: 10), mais recente primeiro.
+            "historico_olt": [
+                {"entrou": h.get("entrou"), "saiu": h.get("saiu"), "causa": h.get("causa")}
+                for h in onu.get("historico_olt") or []
+            ],
         },
         "portas_lan_suportadas": (dados.get("olt") or {}).get("fabricante") in FABRICANTES_PORTAS,
         "portas_lan": portas_lan((dados.get("onu") or {}).get("portas_eth")),
