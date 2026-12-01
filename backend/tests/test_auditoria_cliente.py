@@ -148,3 +148,73 @@ def test_detalhe_do_cliente_monta_tudo(cliente, monkeypatch):
     # Cada contrato com os próprios itens, sem trocar um pelo outro.
     assert all(f'"value":{c["contract_pk"]}' in c["itens"][0]["item"] for c in r["contratos"])
     assert r["enderecos"] == [ENDERECO] and r["telefones"] == [TELEFONE]
+
+
+def test_etapas_da_os_gravam_o_cliente_do_chamado(cliente, monkeypatch):
+    async def post(self, caminho, body=None):
+        if caminho == "/support_ctl/os/list":
+            return ok([{"ticket_pk": 99, "client_complete_name": "Outro"},
+                       {"ticket_pk": 123, "client_pk": 10, "client_complete_name": "Maria da Silva"}])
+        return ok()
+
+    monkeypatch.setattr(AsyncControllr, "call_api_post", post)
+    assert cliente.post("/os/123/responder", json={"op_os_pk": 7, "op_desc": "a caminho"}).status_code == 200
+    alvo = ultimo()["alvo"]
+    assert alvo["cliente"] == "Maria da Silva" and alvo["client_pk"] == 10 and alvo["ticket_pk"] == 123
+
+
+def test_acoes_na_onu_gravam_cliente_lido_antes(cliente, monkeypatch):
+    chamadas = []
+
+    class Onu:
+        def __init__(self, d):
+            self.d = d
+
+        def model_dump(self, mode=None):
+            return self.d
+
+    async def onu_list(self, body=None, **k):
+        chamadas.append("onu_list")
+        return ok([Onu({"sn": "OUTRA", "client_name": "Outro"}),
+                   Onu({"sn": "ABCD1234", "client_name": "Maria da Silva", "wancfg_pppoe_username": "maria"})])
+
+    async def post(self, caminho, body=None):
+        chamadas.append(caminho)
+        return ok()
+
+    monkeypatch.setattr(AsyncControllr, "onu_list", onu_list)
+    monkeypatch.setattr(AsyncControllr, "call_api_post", post)
+    q = {"olt_pk": 1, "slot_id": 0, "port_id": 4, "onu_id": 42, "onu_serial": "abcd1234"}
+    assert cliente.post("/onu/5/remover", params=q).status_code == 200
+    # Lido antes de apagar a ONU.
+    assert chamadas == ["onu_list", "/fiber_ctl/onu/delete"]
+    alvo = ultimo()["alvo"]
+    assert alvo["cliente"] == "Maria da Silva" and alvo["pppoe"] == "maria"
+    # Sem resposta do Controllr na busca: a ação segue, sem cliente.
+    async def falha(self, body=None, **k):
+        raise RuntimeError("fora do ar")
+
+    monkeypatch.setattr(AsyncControllr, "onu_list", falha)
+    assert cliente.post("/onu/5/reiniciar", params=q).status_code == 200
+    assert "cliente" not in ultimo()["alvo"]
+
+
+def test_consulta_completa_cliente_de_os_antiga_e_nao_de_onu(cliente, monkeypatch):
+    from app import permissoes
+    from app.routers import auditoria
+
+    async def post(self, caminho, body=None):
+        if caminho == "/support_ctl/os/list":
+            return ok([{"ticket_pk": 123, "client_complete_name": "Maria da Silva"}])
+        return ok()
+
+    monkeypatch.setattr(AsyncControllr, "call_api_post", post)
+    monkeypatch.setattr(permissoes, "pode", lambda usuario, acao: True)
+    auditoria._clientes_ticket.clear()
+    req = SimpleNamespace(headers={}, client=SimpleNamespace(host="127.0.0.1"))
+    sessao = TechnicianSession("s", "joao", "c", 7, 0)
+    audit.registrar_auditoria(req, sessao, "os.iniciar", {"ticket_pk": 123, "op_os_pk": 7})
+    audit.registrar_auditoria(req, sessao, "onu.reiniciar", {"serial": "ABCD1234"})
+    eventos = {e["acao"]: e["alvo"] for e in cliente.get("/auditoria").json()["eventos"]}
+    assert eventos["os.iniciar"]["cliente"] == "Maria da Silva"
+    assert "cliente" not in eventos["onu.reiniciar"]

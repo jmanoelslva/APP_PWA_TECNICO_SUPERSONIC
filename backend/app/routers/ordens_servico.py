@@ -7,6 +7,7 @@ from typing import Any
 from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from pydantic import BaseModel
 
+from .. import contexto_auditoria as contexto
 from ..audit import registrar_auditoria, ultimo_evento
 from ..deps import AuthContext, get_auth_context, get_current_session
 from .permissoes import exigir
@@ -210,7 +211,8 @@ async def responder_ordem_servico(
     resposta = await ctx.controllr.call_api_post("/support_ctl/os/set_answer", corpo_req)
     if not resposta.success:
         raise HTTPException(status_code=400, detail=detalhe_erro("Não foi possível marcar a OS como respondida.", resposta))
-    registrar_auditoria(request, ctx.session, "os.responder", _alvo_os(ticket_pk, payload))
+    registrar_auditoria(request, ctx.session, "os.responder",
+                        {**_alvo_os(ticket_pk, payload), **await contexto.cliente_da_os(ctx, ticket_pk)})
     return {"success": True, "results": resposta.results}
 
 
@@ -222,7 +224,7 @@ async def iniciar_ordem_servico(
     resposta = await ctx.controllr.call_api_post("/support_ctl/os/set_start", corpo_req)
     if not resposta.success:
         raise HTTPException(status_code=400, detail=detalhe_erro("Não foi possível iniciar a OS.", resposta))
-    alvo = _alvo_os(ticket_pk, payload)
+    alvo = {**_alvo_os(ticket_pk, payload), **await contexto.cliente_da_os(ctx, ticket_pk)}
     if payload.onu_serial and payload.onu_serial.strip():
         alvo.update(await _leitura_sinal_onu(ctx, payload.onu_serial))
     registrar_auditoria(request, ctx.session, "os.iniciar", alvo)
@@ -254,7 +256,7 @@ async def finalizar_ordem_servico(
     resposta = await ctx.controllr.call_api_post("/support_ctl/os/set_finish", corpo_req)
     if not resposta.success:
         raise HTTPException(status_code=400, detail=detalhe_erro("Não foi possível finalizar a OS.", resposta))
-    alvo = _alvo_os(ticket_pk, payload)
+    alvo = {**_alvo_os(ticket_pk, payload), **await contexto.cliente_da_os(ctx, ticket_pk)}
     if payload.onu_serial and payload.onu_serial.strip():
         alvo.update(await _leitura_sinal_onu(ctx, payload.onu_serial))
     registrar_auditoria(request, ctx.session, "os.finalizar", alvo)

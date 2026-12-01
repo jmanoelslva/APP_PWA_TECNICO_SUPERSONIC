@@ -8,6 +8,7 @@ from typing import Any
 
 from fastapi import APIRouter, Depends, HTTPException, Query
 
+from .. import contexto_auditoria as contexto
 from ..audit import consultar
 from .. import permissoes
 from ..deps import AuthContext, get_auth_context, get_current_session
@@ -65,6 +66,20 @@ async def _completar(ctx: AuthContext, alvo: dict[str, Any]) -> None:
             alvo[destino] = onu[origem]
 
 
+# Cliente do chamado para etapas de OS antigas (sem "cliente"): o cliente do ticket não muda.
+# ONU antiga não é completada: o cliente atual dela pode não ser o da época.
+_clientes_ticket: dict[int, tuple[float, dict[str, Any]]] = {}
+
+
+async def _cliente_do_ticket(ctx: AuthContext, ticket_pk: int) -> dict[str, Any]:
+    guardado = _clientes_ticket.get(ticket_pk)
+    if guardado and time.monotonic() - guardado[0] < _VALIDADE_S:
+        return guardado[1]
+    achado = await contexto.cliente_da_os(ctx, ticket_pk)
+    _clientes_ticket[ticket_pk] = (time.monotonic(), achado)
+    return achado
+
+
 router = APIRouter(prefix="/auditoria", tags=["auditoria"])
 
 _DATA = re.compile(r"^\d{4}-\d{2}-\d{2}$")
@@ -110,4 +125,16 @@ async def listar(
             await _completar(ctx, alvo)
 
     await asyncio.gather(*(completar(a) for a in pendentes))
+
+    sem_cliente = [e["alvo"] for e in eventos
+                   if str(e.get("acao", "")).startswith("os.") and e["alvo"].get("ticket_pk") and not e["alvo"].get("cliente")]
+    tickets = list({a["ticket_pk"] for a in sem_cliente})[:BUSCAS_POR_CONSULTA]
+
+    async def buscar(ticket_pk: int) -> tuple[int, dict[str, Any]]:
+        async with limite_paralelo:
+            return ticket_pk, await _cliente_do_ticket(ctx, ticket_pk)
+
+    clientes = dict(await asyncio.gather(*(buscar(t) for t in tickets)))
+    for alvo in sem_cliente:
+        alvo.update(clientes.get(alvo["ticket_pk"], {}))
     return {"eventos": eventos, "mais": mais}

@@ -303,6 +303,7 @@ async def atualizar_info_onu(
     frame_id: int = Query(default=1),
     ctx: AuthContext = Depends(get_auth_context),
 ) -> dict[str, Any]:
+    cliente = await _cliente_da_onu(ctx, onu_serial)
     # Reconecta a OLT (não derruba ONUs), espera, atualiza a ONU e espera refletir.
     await ctx.controllr.call_api_post("/fiber_ctl/olt/reconnect", urlencode({"olt_pk": olt_pk}))
     await asyncio.sleep(ESPERA_APOS_RECONECTAR_OLT_S)
@@ -314,10 +315,28 @@ async def atualizar_info_onu(
         raise HTTPException(status_code=400, detail=detalhe_erro("Não foi possível atualizar a ONU.", resposta))
     # O nome da OLT a tela de auditoria completa pelo onu_pk (routers/auditoria.py).
     registrar_auditoria(request, ctx.session, "onu.atualizar",
-                        _alvo_onu(onu_pk, olt_pk, port_id, onu_id, None, onu_serial))
+                        _alvo_onu(onu_pk, olt_pk, port_id, onu_id, None, onu_serial, **cliente))
 
     await asyncio.sleep(ESPERA_APOS_ATUALIZAR_ONU_S)
     return {"success": True, "results": resposta.results}
+
+
+async def _cliente_da_onu(ctx: AuthContext, serial: str | None) -> dict[str, Any]:
+    """Cliente e PPPoE da ONU pelo serial, lidos antes da ação (remover apaga a ONU). Falha não bloqueia."""
+    serial = (serial or "").strip().upper()
+    if not serial:
+        return {}
+    try:
+        resposta = await ctx.controllr.onu_list(
+            _corpo_busca_wizard("onu_serial", serial, sort="onu_ponid"), model_return=True, model_extended=True)
+    except Exception:  # noqa: BLE001 — auditoria é complemento
+        return {}
+    for onu in resposta.results if resposta.success else []:
+        d = onu.model_dump(mode="json")
+        if str(d.get("sn") or "").strip().upper() == serial:
+            alvo = {"cliente": d.get("client_name"), "pppoe": d.get("wancfg_pppoe_username")}
+            return {k: v for k, v in alvo.items() if v not in (None, "")}
+    return {}
 
 
 def _alvo_onu(onu_pk: int, olt_pk: int, porta: int, onu_id: int, olt_nome: str | None,
@@ -342,6 +361,7 @@ async def reiniciar_onu(
     onu_serial: str | None = Query(default=None, max_length=64),
     ctx: AuthContext = Depends(exigir("onu_reiniciar")),
 ) -> dict[str, Any]:
+    cliente = await _cliente_da_onu(ctx, onu_serial)
     resposta = await ctx.controllr.call_api_post(
         "/fiber_ctl/onu/apply_reboot",
         urlencode({"olt_pk": olt_pk, "frame_id": frame_id, "slot_id": slot_id, "port_id": port_id, "onu_id": onu_id}),
@@ -349,7 +369,7 @@ async def reiniciar_onu(
     if not resposta.success:
         raise HTTPException(status_code=400, detail=detalhe_erro("Não foi possível reiniciar a ONU.", resposta))
     registrar_auditoria(request, ctx.session, "onu.reiniciar",
-                        _alvo_onu(onu_pk, olt_pk, port_id, onu_id, olt_nome, onu_serial))
+                        _alvo_onu(onu_pk, olt_pk, port_id, onu_id, olt_nome, onu_serial, **cliente))
     return {"success": True, "results": resposta.results}
 
 
@@ -366,6 +386,7 @@ async def remover_onu(
     onu_serial: str | None = Query(default=None, max_length=64),
     ctx: AuthContext = Depends(exigir("onu_remover")),
 ) -> dict[str, Any]:
+    cliente = await _cliente_da_onu(ctx, onu_serial)
     resposta = await ctx.controllr.call_api_post(
         "/fiber_ctl/onu/delete",
         urlencode({"olt_pk": olt_pk, "frame_id": frame_id, "slot_id": slot_id, "port_id": port_id, "onu_id": onu_id}),
@@ -373,7 +394,7 @@ async def remover_onu(
     if not resposta.success:
         raise HTTPException(status_code=400, detail=detalhe_erro("Não foi possível remover a ONU.", resposta))
     registrar_auditoria(request, ctx.session, "onu.remover",
-                        _alvo_onu(onu_pk, olt_pk, port_id, onu_id, olt_nome, onu_serial))
+                        _alvo_onu(onu_pk, olt_pk, port_id, onu_id, olt_nome, onu_serial, **cliente))
     return {"success": True, "results": resposta.results}
 
 
@@ -392,6 +413,7 @@ async def renomear_onu(
     nome_anterior: str | None = Query(default=None, max_length=64),
     ctx: AuthContext = Depends(exigir("onu_reiniciar")),
 ) -> dict[str, Any]:
+    cliente = await _cliente_da_onu(ctx, onu_serial)
     # Mesmos identificadores + onu_name ("Descrição" no painel).
     resposta = await ctx.controllr.call_api_post(
         "/fiber_ctl/onu/apply_rename",
@@ -401,7 +423,7 @@ async def renomear_onu(
         raise HTTPException(status_code=400, detail=detalhe_erro("Não foi possível renomear a ONU.", resposta))
     registrar_auditoria(request, ctx.session, "onu.renomear",
                         _alvo_onu(onu_pk, olt_pk, port_id, onu_id, olt_nome, onu_serial,
-                                  onu_name=onu_name, nome_anterior=nome_anterior))
+                                  onu_name=onu_name, nome_anterior=nome_anterior, **cliente))
     return {"success": True, "results": resposta.results}
 
 

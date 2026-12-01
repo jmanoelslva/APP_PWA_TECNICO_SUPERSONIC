@@ -34,6 +34,13 @@ async def nome_cliente(ctx: AuthContext, client_pk: int | None) -> str | None:
     return (linha or {}).get("client_complete_name") or None
 
 
+async def cliente_da_os(ctx: AuthContext, ticket_pk: int) -> dict[str, Any]:
+    """Cliente do ticket (toda OS do ticket é do mesmo cliente)."""
+    linha = await _linha(ctx, "/support_ctl/os/list", "ticket_pk", "ticket_pk", ticket_pk, start=0, limit=5)
+    alvo = {"cliente": (linha or {}).get("client_complete_name"), "client_pk": (linha or {}).get("client_pk")}
+    return {k: v for k, v in alvo.items() if v not in (None, "")}
+
+
 async def endereco(ctx: AuthContext, address_pk: int) -> dict[str, Any] | None:
     return await _linha(ctx, "/controllrctl/addresses/list", "addresses.address_pk", "address_pk", address_pk,
                         action="list", start=0)

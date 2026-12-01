@@ -25,6 +25,14 @@ e este projeto adere ao [Versionamento Semântico](https://semver.org/lang/pt-BR
   registrou quedas no período", "N quedas em 7 dias", "offline há X", "Este mês", "Tente novamente").
 - **Editar telefone:** permite alterar também a identificação, além do número.
 
+### Corrigido
+
+- **Auditoria sem cliente:** reiniciar, remover, renomear e atualizar ONU passam a registrar cliente e
+  PPPoE (lidos no Controllr pelo serial antes da ação; na remoção, antes de a ONU sumir). Responder,
+  iniciar e finalizar OS registram o cliente do chamado. Registros antigos de OS mostram o cliente na
+  consulta; os de ONU não, porque o cliente atual da ONU pode não ser o da época.
+- **CI:** react-router 7.18.7 (alertas de segurança do `npm audit`).
+
 ## [1.37.0] - 2026-11-30
 
 ### Adicionado
