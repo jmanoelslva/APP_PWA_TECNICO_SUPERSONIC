@@ -1,9 +1,9 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { LuMap, LuPencil, LuUserPlus } from 'react-icons/lu'
-import { buscarCpe, type OnuDto } from '../../api/client'
+import { buscarCpe, buscarHistoricoSinal, type HistoricoSinalDto, type OnuDto } from '../../api/client'
 import IpComAcesso from '../../components/IpComAcesso'
-import { formatarUltimaQueda } from './formato'
+import { formatarDuracao, formatarUltimaQueda } from './formato'
 
 /** Cliente, nome, serial, modelo, estado, OLT/CTO etc. da ONU. */
 export default function CardDetalhesOnu({
@@ -23,7 +23,24 @@ export default function CardDetalhesOnu({
   templateNome?: string | null
   onAlterarTemplate: () => void
 }) {
-  const ultimaQueda = formatarUltimaQueda(onu.last_down_time)
+  // Subida, falta de energia e tempo online só vêm do Coletor (lidos na OLT). Sem Coletor: some.
+  const [ident, setIdent] = useState<HistoricoSinalDto['identificacao'] | null>(null)
+  useEffect(() => {
+    setIdent(null)
+    if (!onu.sn) return
+    let ativo = true
+    buscarHistoricoSinal(onu.sn, 1)
+      .then((r) => ativo && setIdent(r?.identificacao ?? null))
+      .catch(() => {})
+    return () => {
+      ativo = false
+    }
+  }, [onu.sn])
+  const motivoQueda = onu.last_down_reason || ident?.last_down_cause
+  const ultimaQueda = formatarUltimaQueda(onu.last_down_time) ?? formatarUltimaQueda(ident?.last_down ?? undefined)
+  const ultimaSubida = formatarUltimaQueda(ident?.last_up ?? undefined)
+  const faltaEnergia = formatarUltimaQueda(ident?.last_dying_gasp ?? undefined)
+  const tempoOnline = ident?.online ? formatarDuracao(ident.online_seg) : null
   // A ONU não traz a porta do acesso ao roteador: vem do CPE vinculado.
   const [portaRoteador, setPortaRoteador] = useState<number | undefined>()
   useEffect(() => {
@@ -92,10 +109,10 @@ export default function CardDetalhesOnu({
         <span>Estado</span>
         <strong>{onu.state ?? '—'}</strong>
       </div>
-      {onu.last_down_reason && (
+      {motivoQueda && (
         <div className="onu-linha">
           <span>Motivo da última queda</span>
-          <strong>{onu.last_down_reason}</strong>
+          <strong>{motivoQueda}</strong>
         </div>
       )}
       {ultimaQueda && (
@@ -104,11 +121,35 @@ export default function CardDetalhesOnu({
           <strong>{ultimaQueda}</strong>
         </div>
       )}
+      {ultimaSubida && (
+        <div className="onu-linha">
+          <span>Última subida</span>
+          <strong>{ultimaSubida}</strong>
+        </div>
+      )}
+      {faltaEnergia && (
+        <div className="onu-linha">
+          <span>Última falta de energia</span>
+          <strong>{faltaEnergia}</strong>
+        </div>
+      )}
+      {tempoOnline && (
+        <div className="onu-linha">
+          <span>Tempo online</span>
+          <strong>{tempoOnline}</strong>
+        </div>
+      )}
       <div className="onu-linha">
         {/* onu_distance vem em km, não metros (exemplo "0.931" da doc
             oficial só faz sentido como km para alcance de GPON). */}
         <span>Distância</span>
-        <strong>{onu.distance != null ? `${onu.distance} km` : '—'}</strong>
+        <strong>
+          {onu.distance != null
+            ? `${onu.distance} km`
+            : ident?.distancia_m != null
+              ? `${(ident.distancia_m / 1000).toFixed(3)} km`
+              : '—'}
+        </strong>
       </div>
       <div className="onu-linha">
         <span>Temperatura</span>

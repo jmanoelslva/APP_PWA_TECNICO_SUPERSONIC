@@ -295,7 +295,6 @@ async def ler_portas_lan(
 @router.post("/{onu_pk}/atualizar")
 async def atualizar_info_onu(
     onu_pk: int,
-    request: Request,
     olt_pk: int = Query(...),
     onu_serial: str = Query(...),
     slot_id: int = Query(...),
@@ -304,7 +303,7 @@ async def atualizar_info_onu(
     frame_id: int = Query(default=1),
     ctx: AuthContext = Depends(get_auth_context),
 ) -> dict[str, Any]:
-    cliente = await _cliente_da_onu(ctx, onu_serial)
+    # Só consulta: sem registro na auditoria.
     # Reconecta a OLT (não derruba ONUs), espera, atualiza a ONU e espera refletir.
     await ctx.controllr.call_api_post("/fiber_ctl/olt/reconnect", urlencode({"olt_pk": olt_pk}))
     await asyncio.sleep(ESPERA_APOS_RECONECTAR_OLT_S)
@@ -314,10 +313,6 @@ async def atualizar_info_onu(
     )
     if not resposta.success:
         raise HTTPException(status_code=400, detail=detalhe_erro("Não foi possível atualizar a ONU.", resposta))
-    # O nome da OLT a tela de auditoria completa pelo onu_pk (routers/auditoria.py).
-    registrar_auditoria(request, ctx.session, "onu.atualizar",
-                        _alvo_onu(onu_pk, olt_pk, port_id, onu_id, None, onu_serial, **cliente))
-
     await asyncio.sleep(ESPERA_APOS_ATUALIZAR_ONU_S)
     return {"success": True, "results": resposta.results}
 

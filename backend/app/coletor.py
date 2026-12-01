@@ -154,6 +154,16 @@ def resumir(dados: dict[str, Any], horas: int) -> dict[str, Any]:
             if (onu := dados.get("onu") or {}).get("last_down") or onu.get("last_down_cause")
             else None
         ),
+        # Horários no relógio da OLT, sem fuso.
+        "identificacao": {
+            "online": onu.get("run_state") == "online",
+            "last_down_cause": onu.get("last_down_cause"),
+            "last_down": onu.get("last_down"),
+            "last_up": onu.get("last_up"),
+            "last_dying_gasp": onu.get("last_dying_gasp"),
+            "online_seg": onu.get("online_seg"),
+            "distancia_m": onu.get("distancia_m"),
+        },
         "portas_lan_suportadas": (dados.get("olt") or {}).get("fabricante") in FABRICANTES_PORTAS,
         "portas_lan": portas_lan((dados.get("onu") or {}).get("portas_eth")),
         "portas_lan_em": (dados.get("onu") or {}).get("portas_eth_em"),

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { formatarTempoDesdeColeta, formatarUltimaQueda, nivelSinalOlt } from './formato'
+import { formatarDuracao, formatarTempoDesdeColeta, formatarUltimaQueda, nivelSinalOlt } from './formato'
 
 describe('ONU', () => {
   it('faixa de sinal da OLT', () => {
@@ -15,5 +15,12 @@ describe('ONU', () => {
     expect(formatarUltimaQueda('2026-10-04 22:10:05 UTC-3')).toBe('04/10/2026 22:10:05')
     expect(formatarUltimaQueda('ontem')).toBe('ontem')
     expect(formatarUltimaQueda(undefined)).toBeNull()
+  })
+
+  it('tempo online', () => {
+    expect(formatarDuracao(3 * 86400 + 4 * 3600 + 59)).toBe('3 d 4 h 59 s')
+    expect(formatarDuracao(4 * 3600 + 12 * 60 + 8)).toBe('4 h 12 min 8 s')
+    expect(formatarDuracao(0)).toBe('0 s')
+    expect(formatarDuracao(null)).toBeNull()
   })
 })

@@ -21,6 +21,16 @@ export function formatarTempoDesdeColeta(ms: number | undefined): string | null 
   return `há ${horas}h${minutosRestantes > 0 ? ` ${minutosRestantes}min` : ''}`
 }
 
+// Segundos → "2 d 3 h 15 min 8 s" (unidades zeradas saem).
+export function formatarDuracao(seg: number | null | undefined): string | null {
+  if (seg == null || seg < 0) return null
+  const partes: [number, string][] = [
+    [Math.floor(seg / 86400), 'd'], [Math.floor((seg % 86400) / 3600), 'h'],
+    [Math.floor((seg % 3600) / 60), 'min'], [Math.floor(seg % 60), 's'],
+  ]
+  return partes.filter(([n]) => n).map(([n, u]) => `${n} ${u}`).join(' ') || '0 s'
+}
+
 // "yyyy-mm-dd hh:mm:ss UTC-3" → dd/mm/yyyy hh:mm:ss, sem converter fuso; formato inesperado sai cru.
 export function formatarUltimaQueda(valor: string | undefined): string | null {
   if (!valor) return null

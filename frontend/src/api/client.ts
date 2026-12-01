@@ -958,6 +958,16 @@ export interface HistoricoSinalDto {
   ultima_queda_causa?: string | null
   /** Última queda registrada pela OLT; `em` no horário da OLT, sem fuso. */
   ultima_queda?: { em: string | null; causa: string | null } | null
+  /** Lido na OLT; horários no relógio da OLT, sem fuso. */
+  identificacao?: {
+    online: boolean
+    last_down_cause: string | null
+    last_down: string | null
+    last_up: string | null
+    last_dying_gasp: string | null
+    online_seg: number | null
+    distancia_m: number | null
+  }
   /** [ISO UTC, dBm] */
   onu: [string, number][]
   olt_rx: [string, number][]

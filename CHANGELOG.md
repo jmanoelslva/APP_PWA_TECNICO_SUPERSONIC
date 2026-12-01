@@ -13,8 +13,13 @@ e este projeto adere ao [Versionamento Semântico](https://semver.org/lang/pt-BR
   estado de cada porta (conectada ou sem cabo), velocidade e duplex. Porta abaixo da velocidade ou sem
   nenhum cabo traz a causa e o que verificar. ONU offline mostra a última leitura. Liberado a todo técnico
   (um comando na OLT); sem o Coletor ou com fabricante sem suporte, o cartão não aparece.
+- **ONU, aba Equipamento:** última subida, última falta de energia e tempo online lidos na OLT pelo Coletor;
+  motivo e hora da última queda usam o Coletor quando o Controllr não informa. Tempo online em dias, horas,
+  minutos e segundos. Distância do Coletor quando o Controllr não informa.
 
 ### Alterado
+
+- **Auditoria:** "Atualizou dados da ONU" deixa de ser registrado (só consulta, sem impacto).
 
 - **ONU, aba Sinal:** um só "Atualizar agora", dentro do cartão Sinal óptico: lê pelo Controllr e pelo
   Coletor de OLTs ao mesmo tempo, e cada cartão (Sinal óptico, Portas LAN, Histórico do sinal) se atualiza

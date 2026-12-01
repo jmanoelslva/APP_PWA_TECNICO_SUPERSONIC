@@ -46,6 +46,7 @@ def test_resumir_so_o_que_a_tela_usa():
     assert r["ultima_queda_causa"] == "OMCC problem"
     assert r["ultima_queda"] == {"em": None, "causa": "OMCC problem"}
     assert coletor.resumir({}, 24)["ultima_queda"] is None
+    assert r["identificacao"]["last_down_cause"] == "OMCC problem" and r["identificacao"]["online"] is False
     assert r["olt_rx"][0][1] == -24.0
     assert r["quedas"][0] == {"caiu_em": "x", "hora_estimada": False, "motivo": "LOS", "codigos": ["1"],
                               "voltou_em": None, "duracao_s": None}
