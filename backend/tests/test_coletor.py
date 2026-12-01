@@ -139,7 +139,7 @@ def test_portas_lan_sem_linhas_vazias_e_suporte_por_fabricante():
     assert r["portas_lan_suportadas"] is True
     assert r["portas_lan"] == [{"porta": 1, "tipo": "GE", "velocidade_mbps": 1000, "duplex": "full", "link": "up"}]
     assert r["portas_lan_em"] == "2026-12-01T12:00:00Z"
-    vazio = coletor.resumir({"olt": {"fabricante": "vsol"}}, 24)
+    vazio = coletor.resumir({"olt": {"fabricante": "intelbras"}}, 24)
     assert vazio["portas_lan_suportadas"] is False and vazio["portas_lan"] is None
 
 
