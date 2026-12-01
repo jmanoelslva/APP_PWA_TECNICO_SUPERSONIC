@@ -1,10 +1,11 @@
+import type { ReactNode } from 'react'
 import type { OnuDto } from '../../api/client'
 import FaixaSinal, { ROTULO } from '../../components/FaixaSinal'
 import { nivelSinalOnu, type NivelSinal } from '../../utils/formatacao'
 import { nivelSinalOlt, TEXTO_SINAL } from './formato'
 
-/** Sinal da ONU e da OLT lado a lado (ONU −24/−22, OLT −27/−25). */
-export default function CardsSinal({ onu }: { onu: OnuDto }) {
+/** Sinal da ONU e da OLT lado a lado (ONU −24/−22, OLT −27/−25); `children` = rodapé (Atualizar agora). */
+export default function CardsSinal({ onu, children }: { onu: OnuDto; children?: ReactNode }) {
   const temOlt = onu.olt_omddm_rx_power != null || onu.olt_omddm_tx_power != null
   return (
     <div className="onu-card">
@@ -29,6 +30,7 @@ export default function CardsSinal({ onu }: { onu: OnuDto }) {
           />
         )}
       </div>
+      {children && <div className="onu-sinal-rodape">{children}</div>}
     </div>
   )
 }

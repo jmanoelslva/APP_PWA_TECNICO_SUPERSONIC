@@ -315,16 +315,17 @@ export default function OnuStatus() {
 
             {aba === 'sinal' && (
               <>
-                <CardsSinal onu={onu} />
-                {!atualizando && tempoDesdeColeta && <p className="onu-ultima-coleta">Dados coletados {tempoDesdeColeta}</p>}
-                <button
-                  className="botao botao-secundario botao-bloco"
-                  onClick={atualizarAgora}
-                  disabled={atualizando}
-                >
-                  <LuRefreshCw size={20} className={atualizando ? 'onu-girando' : ''} />{' '}
-                  {atualizando ? 'Reconectando OLT… (~1 min)' : 'Atualizar agora'}
-                </button>
+                <CardsSinal onu={onu}>
+                  {!atualizando && tempoDesdeColeta && <p className="onu-ultima-coleta">Dados coletados {tempoDesdeColeta}</p>}
+                  <button
+                    className="botao botao-secundario botao-bloco"
+                    onClick={atualizarAgora}
+                    disabled={atualizando}
+                  >
+                    <LuRefreshCw size={20} className={atualizando ? 'onu-girando' : ''} />{' '}
+                    {atualizando ? 'Reconectando OLT… (~1 min)' : 'Atualizar agora'}
+                  </button>
+                </CardsSinal>
                 <CardPortasLan key={onu.sn ?? ''} sn={onu.sn} />
                 <CardHistoricoSinal sn={onu.sn} />
               </>

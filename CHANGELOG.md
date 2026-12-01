@@ -16,6 +16,11 @@ e este projeto adere ao [Versionamento Semântico](https://semver.org/lang/pt-BR
 
 ### Alterado
 
+- **ONU, aba Sinal:** "Atualizar agora" (leitura pelo Controllr) e "Dados coletados há" ficam dentro do
+  cartão Sinal óptico, separados do cartão Portas LAN.
+
+### Alterado
+
 - **Textos do app:** linguagem formal e técnica em avisos, diagnóstico e histórico de quedas ("O Coletor não
   registrou quedas no período", "N quedas em 7 dias", "offline há X", "Este mês", "Tente novamente").
 - **Editar telefone:** permite alterar também a identificação, além do número.
