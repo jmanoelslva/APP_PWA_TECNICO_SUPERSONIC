@@ -8,11 +8,9 @@ import {
   caminhoSvg,
   estatisticas,
   formatarDb,
-  instanteOlt,
-  motivoQueda,
   paraPontos,
   quedaBrusca,
-  textoVolta,
+  unificarQuedas,
 } from '../../utils/historicoSinal'
 
 type Periodo = '24h' | '7d' | '30d'
@@ -31,7 +29,7 @@ const Y_MIN = -30
 const Y_MAX = -14
 const MAX_MARCAS = 9
 // Quedas por página na lista; "Mostrar mais" acrescenta outra página.
-const QUEDAS_POR_PAGINA = 15
+const QUEDAS_POR_PAGINA = 5
 
 const y = (v: number) => ((Y_MAX - v) / (Y_MAX - Y_MIN)) * ALTURA
 
@@ -42,6 +40,7 @@ function rotuloEixo(t: number, periodo: Periodo): string {
 }
 
 const ICONE_MOTIVO = { energia: LuZapOff, sinal: LuUnplug, outro: LuCircleAlert } as const
+const RESUMO_MOTIVO = { energia: 'por falta de energia', sinal: 'sem sinal', outro: 'por outro motivo' } as const
 
 function quando(t: number, segundos = false, agora = Date.now()): string {
   const d = new Date(t)
@@ -129,24 +128,21 @@ export default function CardHistoricoSinal({ sn, rodada = 0 }: { sn: string | nu
     const fim = buscadoEm
     const inicio = fim - HORAS[periodo] * 3_600_000
     const pontos = paraPontos(serie === 'onu' ? atual.onu : atual.olt_rx)
-    const quedas = atual.quedas
-      .map((q) => ({ ...q, t: q.caiu_em ? Date.parse(q.caiu_em) : NaN }))
-      .filter((q) => Number.isFinite(q.t) && q.t >= inicio)
-      .sort((a, b) => b.t - a.t)
+    // Uma lista: quedas do Coletor no período + o que a OLT guarda (sem limite de período).
+    const quedas = unificarQuedas(atual.quedas, atual.identificacao?.historico_olt ?? [], atual.ultima_queda, inicio)
     const x = (t: number) => ((t - inicio) / (fim - inicio)) * LARGURA
-    // Última queda da OLT; some se o coletor já a listou (mesmo minuto ±5).
-    const uq = atual.ultima_queda
-    const tUltima = instanteOlt(uq?.em)
-    const jaListada =
-      tUltima != null && atual.quedas.some((q) => q.caiu_em && Math.abs(Date.parse(q.caiu_em) - tUltima) <= 300_000)
-    const ultima = uq && !jaListada ? { t: tUltima, em: uq.em, motivo: motivoQueda([], uq.causa) } : null
+    const contagem = { energia: 0, sinal: 0, outro: 0 }
+    quedas.forEach((q) => contagem[q.motivo.tipo]++)
     return {
-      ultima,
       d: caminhoSvg(pontos, inicio, fim, LARGURA, ALTURA, Y_MIN, Y_MAX),
       stats: estatisticas(pontos),
       degrau: quedaBrusca(pontos),
       quedas,
-      marcas: quedas.slice(0, MAX_MARCAS).map((q, i) => ({ n: i + 1, x: x(q.t) })),
+      contagem,
+      // Número da marca = posição na lista; só as do período cabem no gráfico.
+      marcas: quedas
+        .map((q, i) => ({ n: i + 1, x: x(q.t), noPeriodo: q.noPeriodo }))
+        .filter((m) => m.noPeriodo && m.n <= MAX_MARCAS),
       eixo: [0, 1, 2, 3].map((i) => rotuloEixo(inicio + ((fim - inicio) * i) / 3, periodo)),
     }
   }, [atual, serie, periodo, buscadoEm])
@@ -154,7 +150,6 @@ export default function CardHistoricoSinal({ sn, rodada = 0 }: { sn: string | nu
   // Sem Coletor, ONU desconhecida ou antes da primeira resposta: nada.
   if (!sn || atual === null || Object.keys(dados).length === 0) return null
 
-  const IconeUltima = grafico?.ultima ? ICONE_MOTIVO[grafico.ultima.motivo.tipo] : null
   const cortes = CORTES[serie]
   const yBom = y(cortes.bom)
   const yCrit = y(cortes.critico)
@@ -258,60 +253,58 @@ export default function CardHistoricoSinal({ sn, rodada = 0 }: { sn: string | nu
         </>
       )}
 
-      {grafico?.ultima && (
-        <div className="onu-historico-quedas">
-          <h3>Última queda registrada na OLT</h3>
-          <ul>
-            <li>
-              <div className="onu-historico-queda">
-                <div className="onu-historico-queda-topo">
-                  <strong>{grafico.ultima.t != null ? quando(grafico.ultima.t, true) : grafico.ultima.em || 'Sem horário'}</strong>
-                  <span>Lida na OLT</span>
-                </div>
-                <p className={`onu-historico-motivo ${grafico.ultima.motivo.tipo}`}>
-                  {IconeUltima && <IconeUltima size={16} aria-hidden />} {grafico.ultima.motivo.titulo}
-                </p>
-                <small>{grafico.ultima.motivo.detalhe}</small>
-              </div>
-            </li>
-          </ul>
-        </div>
-      )}
-
       {grafico && (
         <div className="onu-historico-quedas">
-          <h3>
-            Quedas em {ROTULO[periodo]} ({grafico.quedas.length})
-          </h3>
+          <h3>Quedas ({grafico.quedas.length})</h3>
+          <p className="onu-quedas-nota">Do Coletor em {ROTULO[periodo]} e as últimas que a própria OLT guarda.</p>
           {grafico.quedas.length === 0 ? (
-            <p className="onu-historico-vazio">O Coletor não registrou quedas no período.</p>
+            <p className="onu-historico-vazio">Nenhuma queda registrada.</p>
           ) : (
-            <ul>
-              {grafico.quedas.slice(0, quedasVisiveis).map((q, i) => {
-                const motivo = motivoQueda(q.codigos, q.motivo)
-                const Icone = ICONE_MOTIVO[motivo.tipo]
-                return (
-                  <li key={`${q.caiu_em}-${i}`}>
-                    <span className="onu-historico-num" aria-hidden>
-                      {i + 1}
-                    </span>
-                    <div className="onu-historico-queda">
-                      <div className="onu-historico-queda-topo">
-                        <strong>
-                          {quando(q.t, true)}
-                          {q.hora_estimada ? ' (aprox.)' : ''}
-                        </strong>
-                        <span className={q.voltou_em ? undefined : 'fora'}>{textoVolta(q.duracao_s, !!q.voltou_em)}</span>
+            <>
+              <div className="onu-quedas-resumo">
+                {(['energia', 'sinal', 'outro'] as const)
+                  .filter((tipo) => grafico.contagem[tipo] > 0)
+                  .map((tipo) => {
+                    const Icone = ICONE_MOTIVO[tipo]
+                    return (
+                      <span key={tipo} className={`onu-quedas-chip ${tipo}`}>
+                        <Icone size={15} aria-hidden /> {grafico.contagem[tipo]} {RESUMO_MOTIVO[tipo]}
+                      </span>
+                    )
+                  })}
+              </div>
+              <ol className="onu-quedas-linha">
+                {grafico.quedas.slice(0, quedasVisiveis).map((q, i) => {
+                  const Icone = ICONE_MOTIVO[q.motivo.tipo]
+                  const marcada = q.noPeriodo && i < MAX_MARCAS
+                  return (
+                    <li key={`${q.t}-${i}`} className={q.motivo.tipo}>
+                      <div className="onu-quedas-trilho" aria-hidden>
+                        {marcada ? (
+                          <span className="onu-historico-num">{i + 1}</span>
+                        ) : (
+                          <span className={`onu-quedas-ponto${q.offline ? ' cheio' : ''}`} />
+                        )}
+                        <span className="onu-quedas-fio" />
                       </div>
-                      <p className={`onu-historico-motivo ${motivo.tipo}`}>
-                        <Icone size={16} aria-hidden /> {motivo.titulo}
-                      </p>
-                      <small>{motivo.detalhe}</small>
-                    </div>
-                  </li>
-                )
-              })}
-            </ul>
+                      <div className="onu-historico-queda">
+                        <div className="onu-historico-queda-topo">
+                          <strong>
+                            {quando(q.t, true)}
+                            {q.estimada ? ' (aprox.)' : ''}
+                          </strong>
+                          <span className={q.offline ? 'fora' : undefined}>{q.volta}</span>
+                        </div>
+                        <p className={`onu-historico-motivo ${q.motivo.tipo}`}>
+                          <Icone size={16} aria-hidden /> {q.motivo.titulo}
+                        </p>
+                        <small>{q.antes ? `${q.antes}. ${q.motivo.detalhe}` : q.motivo.detalhe}</small>
+                      </div>
+                    </li>
+                  )
+                })}
+              </ol>
+            </>
           )}
           {grafico.quedas.length > quedasVisiveis && (
             <button

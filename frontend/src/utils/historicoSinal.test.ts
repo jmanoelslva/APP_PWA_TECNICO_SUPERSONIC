@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import {
   caminhoSvg,
+  duracaoCurta,
   estatisticas,
   formatarDb,
   instanteOlt,
@@ -8,6 +9,7 @@ import {
   paraPontos,
   quedaBrusca,
   textoVolta,
+  unificarQuedas,
   type Ponto,
 } from './historicoSinal'
 
@@ -60,8 +62,31 @@ describe('historicoSinal', () => {
   it('formata dB e volta', () => {
     expect(formatarDb(-19.64)).toBe('−19,6')
     expect(textoVolta(720, true)).toBe('Voltou em 12 min')
-    expect(textoVolta(7500, true)).toBe('Voltou em 2 h 05 min')
-    expect(textoVolta(null, false)).toBe('Ainda offline')
+    expect(textoVolta(7500, true)).toBe('Voltou em 2 h 5 min')
+    expect(textoVolta(54, true)).toBe('Voltou em 54 s')
+    expect(textoVolta(null, false)).toBe('Offline agora')
+    expect(duracaoCurta(127_000)).toBe('1 d 11 h')
+  })
+
+  it('unifica quedas do Coletor e da OLT sem repetir', () => {
+    const inicio = new Date(2026, 8, 28).getTime()
+    const olt = [
+      { entrou: '2026-09-29 11:07:57', saiu: '2026-09-29 13:34:12', causa: 'LOS' },
+      { entrou: '2026-09-29 10:27:18', saiu: '2026-09-29 11:07:03', causa: 'dying-gasp' },
+      { entrou: '2026-09-27 22:31:24', saiu: '2026-09-29 10:26:28', causa: 'dying-gasp' },
+    ]
+    // Coletor viu a queda das 11:07 (20 s depois) com a volta.
+    const coletor = [{
+      caiu_em: new Date(2026, 8, 29, 11, 7, 23).toISOString(), hora_estimada: false, motivo: 'ONU caiu: falta de energia',
+      codigos: ['dgi'], voltou_em: new Date(2026, 8, 29, 11, 8, 0).toISOString(), duracao_s: 37,
+    }]
+    const l = unificarQuedas(coletor, olt, { em: '2026-09-29 13:34:12', causa: 'LOS' }, inicio)
+    expect(l).toHaveLength(3)
+    expect(l[0]).toMatchObject({ volta: 'Offline agora', offline: true, antes: 'Estava online havia 2 h 26 min' })
+    expect(l[0].motivo.tipo).toBe('sinal')
+    expect(l[1]).toMatchObject({ volta: 'Voltou em 37 s', antes: 'Estava online havia 39 min 45 s' })
+    expect(l[2]).toMatchObject({ volta: 'Voltou em 50 s', noPeriodo: true })
+    expect(unificarQuedas([], olt, null, new Date(2026, 8, 29, 12).getTime())[2].noPeriodo).toBe(false)
   })
 })
 

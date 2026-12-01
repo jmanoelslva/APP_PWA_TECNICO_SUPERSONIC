@@ -3,7 +3,6 @@ import { Link } from 'react-router-dom'
 import { LuMap, LuPencil, LuUserPlus } from 'react-icons/lu'
 import { buscarCpe, buscarHistoricoSinal, type HistoricoSinalDto, type OnuDto } from '../../api/client'
 import IpComAcesso from '../../components/IpComAcesso'
-import { motivoQueda as rotuloQueda } from '../../utils/historicoSinal'
 import { formatarDuracao, formatarUltimaQueda } from './formato'
 
 /** Cliente, nome, serial, modelo, estado, OLT/CTO etc. da ONU. */
@@ -56,7 +55,6 @@ export default function CardDetalhesOnu({
     }
   }, [onu.cpe_pk, onu.cpe_v4_ip_last])
   return (
-    <>
     <div className="onu-card">
       <div className="onu-linha">
         <span>Cliente</span>
@@ -183,21 +181,5 @@ export default function CardDetalhesOnu({
         <strong>{onu.cpe_dp_port ?? '—'}</strong>
       </div>
     </div>
-    {/* Tabela que a própria OLT guarda (ZTE: 10 últimas), sem limite de período. */}
-    {ident?.historico_olt && ident.historico_olt.length > 0 && (
-      <section className="onu-card" aria-label="Últimas entradas e saídas na OLT">
-        <h2>Últimas entradas e saídas na OLT</h2>
-        {ident.historico_olt.map((h, i) => (
-          <div className="onu-linha" key={i}>
-            <span>{h.saiu ? `Caiu ${formatarUltimaQueda(h.saiu)}` : 'Online'}</span>
-            <strong>
-              {h.saiu ? rotuloQueda([], h.causa).titulo : ''}
-              {h.entrou ? `${h.saiu ? ' · ' : ''}subiu ${formatarUltimaQueda(h.entrou)}` : ''}
-            </strong>
-          </div>
-        ))}
-      </section>
-    )}
-    </>
   )
 }

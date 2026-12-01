@@ -138,13 +138,102 @@ export function instanteOlt(texto: string | null | undefined): number | null {
   return Number.isFinite(t) ? t : null
 }
 
-/** "Voltou em 12 min" / "Voltou em 2 h 05 min" / "Ainda offline". */
+/** Duas maiores unidades: "54 s", "1 min 14 s", "2 h 26 min", "1 d 11 h". */
+export function duracaoCurta(seg: number): string {
+  const s = Math.max(0, Math.round(seg))
+  const partes: [number, string][] = [
+    [Math.floor(s / 86400), 'd'], [Math.floor((s % 86400) / 3600), 'h'],
+    [Math.floor((s % 3600) / 60), 'min'], [s % 60, 's'],
+  ]
+  const i = partes.findIndex(([n]) => n > 0)
+  if (i < 0) return '0 s'
+  return partes.slice(i, i + 2).filter(([n]) => n > 0).map(([n, u]) => `${n} ${u}`).join(' ')
+}
+
+/** "Voltou em 54 s" / "Voltou em 2 h 5 min" / "Offline agora". */
 export function textoVolta(duracaoS: number | null, voltou: boolean): string {
-  if (!voltou) return 'Ainda offline'
+  if (!voltou) return 'Offline agora'
   if (duracaoS == null) return 'Voltou'
-  const minutos = Math.max(1, Math.round(duracaoS / 60))
-  if (minutos < 60) return `Voltou em ${minutos} min`
-  const h = Math.floor(minutos / 60)
-  const m = minutos % 60
-  return `Voltou em ${h} h${m ? ` ${String(m).padStart(2, '0')} min` : ''}`
+  return `Voltou em ${duracaoCurta(duracaoS)}`
+}
+
+export interface QuedaColetorEntrada {
+  caiu_em: string | null
+  hora_estimada: boolean
+  motivo: string | null
+  codigos?: string[]
+  voltou_em: string | null
+  duracao_s: number | null
+}
+
+export interface LinhaOlt {
+  entrou: string | null
+  saiu: string | null
+  causa: string | null
+}
+
+export interface QuedaUnificada {
+  t: number
+  estimada: boolean
+  motivo: MotivoQueda
+  volta: string
+  offline: boolean
+  /** "Estava online havia 2 h 26 min"; só com a tabela da OLT. */
+  antes: string | null
+  noPeriodo: boolean
+}
+
+/** Quedas do Coletor no período + entradas/saídas que a OLT guarda (ZTE: 10) + última queda da OLT.
+ *  A mesma queda (até `janelaMs` de diferença) aparece uma vez, com o dado do Coletor. Mais recente primeiro. */
+export function unificarQuedas(
+  coletor: QuedaColetorEntrada[],
+  olt: LinhaOlt[],
+  ultima: { em: string | null; causa: string | null } | null | undefined,
+  inicio: number,
+  janelaMs = 180_000,
+): QuedaUnificada[] {
+  const lista: QuedaUnificada[] = coletor
+    .map((q) => ({ q, t: q.caiu_em ? Date.parse(q.caiu_em) : NaN }))
+    .filter(({ t }) => Number.isFinite(t) && t >= inicio)
+    .map(({ q, t }) => ({
+      t,
+      estimada: q.hora_estimada,
+      motivo: motivoQueda(q.codigos, q.motivo),
+      volta: textoVolta(q.duracao_s, !!q.voltou_em),
+      offline: !q.voltou_em,
+      antes: null,
+      noPeriodo: true,
+    }))
+  const perto = (t: number) => lista.find((x) => Math.abs(x.t - t) <= janelaMs)
+  // Tabela da OLT (mais recente primeiro): a volta de uma queda é a entrada da linha anterior.
+  const linhas = olt
+    .map((l) => ({ l, entrou: instanteOlt(l.entrou), saiu: instanteOlt(l.saiu) }))
+    .sort((a, b) => (b.entrou ?? b.saiu ?? 0) - (a.entrou ?? a.saiu ?? 0))
+  linhas.forEach(({ l, entrou, saiu }, i) => {
+    if (saiu == null) return
+    const volta = i > 0 ? linhas[i - 1].entrou : null
+    const antes = entrou != null && saiu > entrou ? `Estava online havia ${duracaoCurta((saiu - entrou) / 1000)}` : null
+    const ja = perto(saiu)
+    if (ja) {
+      ja.antes = ja.antes ?? antes
+      return
+    }
+    lista.push({
+      t: saiu,
+      estimada: false,
+      motivo: motivoQueda([], l.causa),
+      volta: textoVolta(volta != null ? (volta - saiu) / 1000 : null, volta != null),
+      offline: volta == null,
+      antes,
+      noPeriodo: saiu >= inicio,
+    })
+  })
+  const tUltima = instanteOlt(ultima?.em)
+  if (ultima && tUltima != null && !perto(tUltima)) {
+    lista.push({
+      t: tUltima, estimada: false, motivo: motivoQueda([], ultima.causa), volta: 'Lida na OLT', offline: false,
+      antes: null, noPeriodo: tUltima >= inicio,
+    })
+  }
+  return lista.sort((a, b) => b.t - a.t)
 }

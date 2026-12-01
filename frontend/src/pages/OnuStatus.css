@@ -798,6 +798,102 @@
   justify-content: center;
 }
 
+/* Quedas unificadas (Coletor + OLT): resumo por causa e linha do tempo. */
+.onu-quedas-nota {
+  margin: -2px 0 10px;
+  font-size: 12px;
+  color: var(--cor-texto-terciario);
+}
+
+.onu-quedas-resumo {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+.onu-quedas-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 32px;
+  padding: 0 10px;
+  border-radius: 999px;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--cor-texto);
+  background: color-mix(in srgb, var(--cor-erro) 10%, var(--cor-superficie));
+}
+
+.onu-quedas-chip.energia {
+  background: color-mix(in srgb, var(--cor-financeiro) 14%, var(--cor-superficie));
+}
+
+.onu-quedas-chip.energia svg {
+  color: var(--cor-financeiro);
+}
+
+.onu-quedas-chip.sinal svg,
+.onu-quedas-chip.outro svg {
+  color: var(--cor-erro);
+}
+
+.onu-quedas-linha {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.onu-quedas-linha li {
+  display: grid;
+  grid-template-columns: 22px minmax(0, 1fr);
+  column-gap: 12px;
+  --cor-queda: var(--cor-erro);
+}
+
+.onu-quedas-linha li.energia {
+  --cor-queda: var(--cor-financeiro);
+}
+
+.onu-quedas-linha .onu-historico-queda {
+  padding-bottom: 14px;
+}
+
+.onu-quedas-trilho {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.onu-quedas-linha .onu-historico-num {
+  background: var(--cor-queda);
+}
+
+.onu-quedas-ponto {
+  width: 12px;
+  height: 12px;
+  margin-top: 5px;
+  border-radius: 999px;
+  box-sizing: border-box;
+  border: 3px solid var(--cor-queda);
+  background: var(--cor-superficie);
+}
+
+.onu-quedas-ponto.cheio {
+  background: var(--cor-queda);
+}
+
+.onu-quedas-fio {
+  flex: 1;
+  width: 2px;
+  margin-top: 4px;
+  background: var(--cor-borda-suave);
+}
+
+.onu-quedas-linha li:last-child .onu-quedas-fio {
+  background: transparent;
+}
+
 .onu-historico-vazio {
   margin: 8px 0 0;
   font-size: 14px;
