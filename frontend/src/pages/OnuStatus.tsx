@@ -55,6 +55,8 @@ export default function OnuStatus() {
   const [erro, setErro] = useState<string | null>(null)
   const [onu, setOnu] = useState<OnuDto | null>(null)
   const [atualizando, setAtualizando] = useState(false)
+  // Cada "Atualizar agora" sobe a rodada: o Coletor lê histórico e portas LAN junto com o Controllr.
+  const [rodadaColetor, setRodadaColetor] = useState(0)
   // Reiniciar/remover (sem doc), com confirmação.
   const [confirmandoAcao, setConfirmandoAcao] = useState<'reiniciar' | 'remover' | null>(null)
   const { pode, bloquear } = usePermissao()
@@ -103,7 +105,8 @@ export default function OnuStatus() {
       return
     }
     setAtualizando(true)
-    toast('Atualizando os dados na OLT. Aguarde cerca de 1 minuto.', 'info')
+    setRodadaColetor((r) => r + 1)
+    toast('Atualizando pelo Controllr e pelo Coletor. Cada cartão se atualiza ao terminar (até 1 minuto).', 'info')
     try {
       await atualizarInfoOnu(onu.pk, {
         olt_pk: onu.olt_pk,
@@ -326,8 +329,8 @@ export default function OnuStatus() {
                     {atualizando ? 'Reconectando OLT… (~1 min)' : 'Atualizar agora'}
                   </button>
                 </CardsSinal>
-                <CardPortasLan key={onu.sn ?? ''} sn={onu.sn} />
-                <CardHistoricoSinal sn={onu.sn} />
+                <CardPortasLan key={onu.sn ?? ''} sn={onu.sn} rodada={rodadaColetor} />
+                <CardHistoricoSinal sn={onu.sn} rodada={rodadaColetor} lerNaOlt={pode('coletor')} />
               </>
             )}
 

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { LuChevronDown, LuCircleAlert, LuRefreshCw, LuTriangleAlert, LuUnplug, LuZapOff } from 'react-icons/lu'
 import { ApiError, buscarHistoricoSinal, lerOnuNoColetor, type HistoricoSinalDto } from '../../api/client'
 import FiltroSegmentado from '../../components/FiltroSegmentado'
@@ -61,36 +61,56 @@ function quandoNaFrase(t: number, agora = Date.now()): string {
   return `em ${dia} às ${hora}`
 }
 
-/** Histórico do Coletor: tendência e quedas, sem valor atual (o atual é o do Controllr). */
-export default function CardHistoricoSinal({ sn }: { sn: string | null | undefined }) {
+/** Histórico do Coletor: tendência e quedas, sem valor atual (o atual é o do Controllr).
+ *  `rodada` sobe a cada "Atualizar agora": com `lerNaOlt`, o Coletor lê a ONU na OLT junto com o Controllr. */
+export default function CardHistoricoSinal({
+  sn,
+  rodada = 0,
+  lerNaOlt = false,
+}: {
+  sn: string | null | undefined
+  rodada?: number
+  lerNaOlt?: boolean
+}) {
   const [periodo, setPeriodo] = useState<Periodo>('7d')
   const [serie, setSerie] = useState<Serie>('onu')
   // undefined = carregando; null = sem o Coletor para esta ONU.
   const [dados, setDados] = useState<Partial<Record<Periodo, HistoricoSinalDto | null>>>({})
   const [buscadoEm, setBuscadoEm] = useState(() => Date.now())
   const [quedasVisiveis, setQuedasVisiveis] = useState(QUEDAS_POR_PAGINA)
-  const [lendo, setLendo] = useState(false)
+  // Leitura na OLT em andamento: rodada pedida ainda não respondida.
+  const [rodadaLida, setRodadaLida] = useState(rodada)
+  const lendo = lerNaOlt && rodada !== rodadaLida
   const { toast } = useToast()
+  // Período da tela na hora da leitura, sem refazer a leitura ao trocar de período.
+  const periodoRef = useRef(periodo)
+  useEffect(() => {
+    periodoRef.current = periodo
+  }, [periodo])
 
   useEffect(() => {
     setQuedasVisiveis(QUEDAS_POR_PAGINA)
   }, [sn, periodo])
 
-  async function lerAgora() {
-    if (!sn) return
-    setLendo(true)
-    try {
-      const r = await lerOnuNoColetor(sn, HORAS[periodo])
-      setBuscadoEm(Date.now())
-      // Os outros períodos ficaram velhos: recarregam ao trocar.
-      setDados({ [periodo]: r })
-      toast('ONU lida na OLT pelo Coletor.', 'sucesso')
-    } catch (excecao) {
-      toast(excecao instanceof ApiError ? excecao.message : 'Não foi possível ler a ONU na OLT.')
-    } finally {
-      setLendo(false)
+  useEffect(() => {
+    if (!sn || !lerNaOlt || rodada === rodadaLida) return
+    let cancelado = false
+    const p = periodoRef.current
+    lerOnuNoColetor(sn, HORAS[p])
+      .then((r) => {
+        if (cancelado) return
+        setBuscadoEm(Date.now())
+        // Os outros períodos ficaram velhos: recarregam ao trocar.
+        setDados({ [p]: r })
+      })
+      .catch((excecao) => {
+        if (!cancelado) toast(`Coletor: ${excecao instanceof ApiError ? excecao.message : 'não foi possível ler a ONU na OLT.'}`)
+      })
+      .finally(() => !cancelado && setRodadaLida(rodada))
+    return () => {
+      cancelado = true
     }
-  }
+  }, [sn, lerNaOlt, rodada, rodadaLida, toast])
 
   useEffect(() => {
     setDados({})
@@ -315,15 +335,11 @@ export default function CardHistoricoSinal({ sn }: { sn: string | null | undefin
         </div>
       )}
 
-      <button
-        type="button"
-        className="botao botao-secundario botao-bloco onu-historico-ler"
-        onClick={lerAgora}
-        disabled={lendo}
-      >
-        <LuRefreshCw size={20} className={lendo ? 'onu-girando' : ''} aria-hidden />{' '}
-        {lendo ? 'Lendo na OLT… (até 1 min)' : 'Ler agora pelo Coletor'}
-      </button>
+      {lendo && (
+        <p className="onu-historico-lendo" role="status">
+          <LuRefreshCw size={14} className="onu-girando" aria-hidden /> Coletor lendo a ONU na OLT…
+        </p>
+      )}
     </section>
   )
 }

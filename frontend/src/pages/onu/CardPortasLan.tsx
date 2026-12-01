@@ -20,20 +20,24 @@ function lidoHa(iso: string | null): string {
 }
 
 /** Portas LAN lidas pelo Coletor ao abrir a ONU. Sem Coletor ou fabricante sem suporte: nada. Trocar de ONU remonta (key). */
-export default function CardPortasLan({ sn }: { sn: string | null | undefined }) {
+export default function CardPortasLan({ sn, rodada = 0 }: { sn: string | null | undefined; rodada?: number }) {
   // undefined = lendo; null = sem dado para mostrar.
   const [dados, setDados] = useState<PortasLanDto | null | undefined>(undefined)
+  // "Atualizar agora" (rodada) relê as portas; a leitura anterior fica na tela até chegar a nova.
+  const [rodadaLida, setRodadaLida] = useState<number | null>(null)
+  const atualizando = dados != null && rodadaLida !== rodada
 
   useEffect(() => {
     if (!sn) return
     let cancelado = false
     lerPortasLan(sn)
       .then((r) => !cancelado && setDados(r))
-      .catch(() => !cancelado && setDados(null))
+      .catch(() => !cancelado && setDados((atual) => (atual === undefined ? null : atual)))
+      .finally(() => !cancelado && setRodadaLida(rodada))
     return () => {
       cancelado = true
     }
-  }, [sn])
+  }, [sn, rodada])
 
   if (!sn || dados === null) return null
   if (dados === undefined) {
@@ -72,9 +76,8 @@ export default function CardPortasLan({ sn }: { sn: string | null | undefined })
       {dados.lida && limitada && (
         <p className="onu-portas-alerta">Causa: porta abaixo da velocidade da ONU. Verificar cabo de rede e porta do roteador do cliente.</p>
       )}
-      <p className="onu-portas-nota">
-        Coletor de OLTs · lido {lidoHa(dados.portas_lan_em)}
-        {!dados.lida && ', antes da ONU cair'}
+      <p className="onu-portas-nota" role="status">
+        {atualizando ? 'Coletor lendo as portas na OLT…' : `Coletor de OLTs · lido ${lidoHa(dados.portas_lan_em)}${dados.lida ? '' : ', antes da ONU cair'}`}
       </p>
     </section>
   )

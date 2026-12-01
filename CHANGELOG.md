@@ -16,8 +16,10 @@ e este projeto adere ao [Versionamento Semântico](https://semver.org/lang/pt-BR
 
 ### Alterado
 
-- **ONU, aba Sinal:** "Atualizar agora" (leitura pelo Controllr) e "Dados coletados há" ficam dentro do
-  cartão Sinal óptico, separados do cartão Portas LAN.
+- **ONU, aba Sinal:** um só "Atualizar agora", dentro do cartão Sinal óptico: lê pelo Controllr e pelo
+  Coletor de OLTs ao mesmo tempo, e cada cartão (Sinal óptico, Portas LAN, Histórico do sinal) se atualiza
+  quando a sua leitura chega. O histórico só é relido na OLT por quem tem acesso ao Coletor; as portas LAN,
+  por todos. Sai o botão "Ler agora pelo Coletor".
 - **Textos do app:** linguagem formal e técnica em avisos, diagnóstico e histórico de quedas ("O Coletor não
   registrou quedas no período", "N quedas em 7 dias", "offline há X", "Este mês", "Tente novamente").
 - **Editar telefone:** permite alterar também a identificação, além do número.
