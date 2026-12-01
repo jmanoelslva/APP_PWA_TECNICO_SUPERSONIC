@@ -825,3 +825,39 @@
 .onu-historico-mais:active {
   transform: scale(0.98);
 }
+
+/* Portas LAN (Coletor de OLTs) */
+.onu-portas .onu-linha span {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.onu-portas-led {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  flex: none;
+  background: var(--cor-borda);
+}
+
+.onu-portas-led.ok {
+  background: var(--cor-sucesso-vivo);
+}
+
+.onu-portas-led.atencao {
+  background: var(--cor-alerta);
+}
+
+.onu-portas-alerta {
+  margin: 10px 0 0;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--cor-texto);
+}
+
+.onu-portas-nota {
+  margin: 10px 0 0;
+  font-size: 12px;
+  color: var(--cor-texto-secundario);
+}

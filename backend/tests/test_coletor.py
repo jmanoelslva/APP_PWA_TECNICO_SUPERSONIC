@@ -126,3 +126,16 @@ def test_mensagem_da_leitura_usa_o_texto_do_coletor_quando_explica():
     assert coletor.mensagem_leitura(404, "nenhuma OLT coletada tem a ONU X") == "O Coletor de OLTs não conhece esta ONU."
     assert coletor.mensagem_leitura(502, "a OLT respondeu erro: x") == "A OLT respondeu erro: x."
     assert coletor.mensagem_leitura(502, "") == "Sem resposta da OLT. Tente novamente."
+
+
+def test_portas_lan_sem_linhas_vazias_e_suporte_por_fabricante():
+    dados = {"olt": {"nome": "OLT-1", "fabricante": "cdata"}, "onu": {"portas_eth_em": "2026-12-01T12:00:00Z", "portas_eth": [
+        {"porta": 1, "tipo": "GE", "velocidade_mbps": 1000, "duplex": "full", "link": "up"},
+        {"porta": 2, "tipo": None, "velocidade_mbps": None, "duplex": None, "link": None},
+    ]}}
+    r = coletor.resumir(dados, 24)
+    assert r["portas_lan_suportadas"] is True
+    assert r["portas_lan"] == [{"porta": 1, "tipo": "GE", "velocidade_mbps": 1000, "duplex": "full", "link": "up"}]
+    assert r["portas_lan_em"] == "2026-12-01T12:00:00Z"
+    vazio = coletor.resumir({"olt": {"fabricante": "vsol"}}, 24)
+    assert vazio["portas_lan_suportadas"] is False and vazio["portas_lan"] is None

@@ -69,14 +69,23 @@ def mensagem_leitura(status: int, detalhe: str) -> str:
 
 async def ler_agora(sn: str, horas: int) -> dict[str, Any]:
     """"Ler agora" do coletor: lê só esta ONU na OLT (espera até 90 s) e devolve a resposta crua."""
+    return await _ler_na_olt("/api/integracao/onu/atualizar", {"sn": sn, "horas": horas}, 100)
+
+
+async def ler_portas(sn: str) -> dict[str, Any]:
+    """Portas LAN da ONU (um comando na OLT; offline devolve a última leitura)."""
+    return await _ler_na_olt("/api/integracao/onu/portas", {"sn": sn}, 55)
+
+
+async def _ler_na_olt(caminho: str, params: dict[str, Any], segundos: float) -> dict[str, Any]:
     if not configurado():
         raise ErroLeitura(400, "Coletor de OLTs não configurado.")
     try:
-        timeout = aiohttp.ClientTimeout(total=100)
+        timeout = aiohttp.ClientTimeout(total=segundos)
         async with aiohttp.ClientSession(timeout=timeout) as http:
             async with http.post(
-                f"{COLETOR_URL}/api/integracao/onu/atualizar",
-                params={"sn": sn, "horas": horas},
+                f"{COLETOR_URL}{caminho}",
+                params=params,
                 headers={"X-Servico-Token": COLETOR_SERVICO_TOKEN},
             ) as resposta:
                 if resposta.status != 200:
@@ -114,6 +123,22 @@ def reduzir(pontos: list[dict[str, Any]], campo: str, horas: int, maximo: int = 
     ]
 
 
+# Fabricantes cujas portas LAN o coletor lê.
+FABRICANTES_PORTAS = {"cdata", "datacom"}
+
+
+def portas_lan(portas: Any) -> list[dict[str, Any]] | None:
+    """Portas LAN do coletor; linha sem tipo nem link (porta que a ONU não informa) sai."""
+    if not isinstance(portas, list):
+        return None
+    return [
+        {"porta": p.get("porta"), "tipo": p.get("tipo"), "velocidade_mbps": p.get("velocidade_mbps"),
+         "duplex": p.get("duplex"), "link": p.get("link")}
+        for p in portas
+        if isinstance(p, dict) and (p.get("link") or p.get("tipo"))
+    ]
+
+
 def resumir(dados: dict[str, Any], horas: int) -> dict[str, Any]:
     """Só o que a tela usa: séries reduzidas, quedas e a PON."""
     sinais = dados.get("sinais") or {}
@@ -129,6 +154,9 @@ def resumir(dados: dict[str, Any], horas: int) -> dict[str, Any]:
             if (onu := dados.get("onu") or {}).get("last_down") or onu.get("last_down_cause")
             else None
         ),
+        "portas_lan_suportadas": (dados.get("olt") or {}).get("fabricante") in FABRICANTES_PORTAS,
+        "portas_lan": portas_lan((dados.get("onu") or {}).get("portas_eth")),
+        "portas_lan_em": (dados.get("onu") or {}).get("portas_eth_em"),
         "onu": reduzir(sinais.get("onu") or [], "rx", horas),
         "olt_rx": reduzir(sinais.get("olt") or [], "rx_olt", horas),
         "quedas": [

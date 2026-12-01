@@ -273,6 +273,24 @@ async def ler_onu_no_coletor(
     return coletor.resumir(dados, horas)
 
 
+@router.post("/portas-lan/atualizar", response_model=None)
+async def ler_portas_lan(
+    sn: str = Query(..., min_length=4, max_length=40),
+    _sessao: TechnicianSession = Depends(get_current_session),
+) -> dict[str, Any]:
+    """Portas LAN pelo Coletor, ao abrir a ONU: um comando na OLT, liberado a todo técnico."""
+    try:
+        dados = await coletor.ler_portas(sn.strip().upper())
+    except coletor.ErroLeitura as erro:
+        raise HTTPException(status_code=erro.status if erro.status in (404, 409) else 400, detail=str(erro)) from None
+    return {
+        "success": True,
+        "portas_lan": coletor.portas_lan(dados.get("portas_eth")),
+        "portas_lan_em": dados.get("portas_eth_em"),
+        "lida": bool(dados.get("lida")),
+    }
+
+
 @router.post("/{onu_pk}/atualizar")
 async def atualizar_info_onu(
     onu_pk: int,

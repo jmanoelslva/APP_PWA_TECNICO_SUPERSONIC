@@ -965,6 +965,30 @@ export interface HistoricoSinalDto {
   pon: PonColetorDto
 }
 
+export interface PortaLanDto {
+  porta: number
+  /** GE/FE (só C-DATA). */
+  tipo: string | null
+  velocidade_mbps: number | null
+  duplex: string | null
+  /** up, down ou disabled */
+  link: string | null
+}
+
+export interface PortasLanDto {
+  success: boolean
+  portas_lan: PortaLanDto[] | null
+  /** ISO UTC da leitura. */
+  portas_lan_em: string | null
+  /** false = ONU offline: veio a última leitura. */
+  lida: boolean
+}
+
+/** Portas LAN pelo Coletor (um comando na OLT). */
+export function lerPortasLan(sn: string): Promise<PortasLanDto> {
+  return post(`onu/portas-lan/atualizar${querystring({ sn })}`)
+}
+
 /** null = sem o Coletor ou ONU que ele não conhece (204). */
 export function buscarHistoricoSinal(sn: string, horas: number): Promise<HistoricoSinalDto | null> {
   return get<HistoricoSinalDto | null>('onu/historico', { sn, horas })
