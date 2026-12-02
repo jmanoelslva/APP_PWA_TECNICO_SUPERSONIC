@@ -26,6 +26,7 @@ ATUALIZAR = "sudo bash /opt/supersonic-tecnico/deploy/install.sh"
 
 # Versões cujo commit da tag não resume a versão.
 TITULOS = {
+    "1.38.0": "Quedas da OLT numa lista só, portas LAN, Wi-Fi do roteador com QR Code e auditoria pelo Controllr",
     "1.37.0": "Última queda lida na OLT, Ler agora pelo Coletor e causa da queda no diagnóstico",
     "1.36.0": "Permissões por perfil, OS atrasada com o tempo de atraso e interface padronizada",
     "1.35.0": "Clientes offline no mapa e cadastro do cliente sem desativados",

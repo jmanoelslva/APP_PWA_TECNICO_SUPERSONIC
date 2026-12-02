@@ -9,8 +9,8 @@ navegador nunca acessa o Controllr direto.
 - **Início:** OS do dia (abertas, atrasadas e concluídas), próxima OS, busca única (cliente, CPF/CNPJ, contrato, PPPoE, serial da ONU ou leitor de código).
 - **Barra do atendimento:** liga Cliente, Conexão, ONU, OS e Financeiro do mesmo cliente, sem empilhar telas.
 - **Cliente:** contratos e conexões habilitados (sem desativados), contato (ligar e WhatsApp) e endereço com CEP e localização pelo GPS.
-- **Conexão:** diagnóstico "Por que está sem internet?", PPPoE, sessão online, Wi-Fi, acesso ao roteador, CTO e porta, histórico e quedas.
-- **ONU:** sinal da ONU e da OLT, credenciais com QR Code do Wi-Fi, renomear, reiniciar, remover e vincular a um cliente.
+- **Conexão:** diagnóstico "Por que está sem internet?", PPPoE, sessão online, Wi-Fi do roteador (com nome da rede, QR Code e envio pelo WhatsApp), acesso ao roteador, CTO e porta, histórico e quedas.
+- **ONU:** sinal da ONU e da OLT, portas LAN, histórico do sinal e quedas (Coletor de OLTs e as guardadas pela OLT), subida, falta de energia e tempo online, credenciais com QR Code do Wi-Fi, renomear, reiniciar, remover e vincular a um cliente.
 - **Registro de ONU nova** nas OLTs ZTE, com o template de WAN escolhido pelo técnico (as VSOL registram sozinhas).
 - **OS:** etapas (responder, iniciar e finalizar), "Antes de finalizar", mensagens prontas para o cliente e anexos com fila sem internet. Fotos obrigatórias por tarefa, com carimbo de OS, data e GPS.
 - **Mapa de CTOs:** CTOs mais próximas, portas livres, rota e cadastro ou edição de CTO pelo GPS.
@@ -40,7 +40,7 @@ Atualização:
 sudo bash /opt/supersonic-tecnico/deploy/install.sh
 ```
 
-O instalador usa o Apache ou o Nginx que já estiver no servidor, cria um usuário de sistema e um serviço systemd para o backend (sem root e sem exposição direta), gera o build do frontend e configura o proxy, sem mexer nos outros sites. Quando a própria versão muda o `install.sh`, rode o comando duas vezes: a primeira execução ainda é o script antigo.
+O instalador usa o Apache ou o Nginx que já estiver no servidor, cria um usuário de sistema e um serviço systemd para o backend (sem root e sem exposição direta), gera o build do frontend e configura o proxy, sem mexer nos outros sites. Antes das perguntas, o instalador baixa a versão nova e recomeça sozinho quando o próprio `install.sh` mudou. Erro em repositório de terceiros no `apt` vira aviso; se a instalação parar no meio, o serviço volta a subir com a versão anterior. O backend é atualizado para a versão mais nova de cada dependência, como o CI instala e testa.
 
 ## Desenvolvimento
 
@@ -55,7 +55,7 @@ uvicorn app.main:app --reload --port 8000
 python -m pytest -q
 ```
 
-As variáveis de ambiente estão em [`backend/.env.example`](backend/.env.example) (Controllr, sessão, anexos, auditoria, avisos de OS e chave do ipify).
+As variáveis de ambiente estão em [`backend/.env.example`](backend/.env.example) (Controllr, sessão, anexos, auditoria, avisos de OS e chave do ipify). Dados do app ficam fora do git, na pasta `config/` da instalação: `permissoes.json` (perfis e permissões) e `wifi_nomes.json` (nome da rede Wi-Fi do roteador por conexão, que o Controllr não guarda).
 
 Frontend:
 

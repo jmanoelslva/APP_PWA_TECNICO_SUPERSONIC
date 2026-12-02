@@ -7,63 +7,58 @@ e este projeto adere ao [Versionamento Semântico](https://semver.org/lang/pt-BR
 
 ## [Não lançado]
 
+## [1.38.0] - 2026-12-02
+
 ### Adicionado
 
-- **Conexão › Roteador:** nome da rede (SSID) guardado no app técnico por conexão (o Controllr não tem esse campo),
-  com QR Code e envio pelo WhatsApp; a troca do nome entra na auditoria.
-- **Portas LAN da ONU** (aba Sinal): lidas pelo Coletor de OLTs ao abrir a ONU (C-DATA, Datacom, ZTE e VSOL), com
-  estado de cada porta (conectada ou sem cabo), velocidade e duplex. Porta abaixo da velocidade ou sem
-  nenhum cabo traz a causa e o que verificar. ONU offline mostra a última leitura. Liberado a todo técnico
-  (um comando na OLT); sem o Coletor ou com fabricante sem suporte, o cartão não aparece.
-- **ONU, aba Equipamento:** última subida, última falta de energia e tempo online lidos na OLT pelo Coletor;
-  motivo e hora da última queda usam o Coletor quando o Controllr não informa. Tempo online em dias, horas,
-  minutos e segundos. Distância do Coletor quando o Controllr não informa.
-- **ONU, Histórico do sinal:** uma só lista "Quedas", com as do Coletor no período e as últimas que a própria
-  OLT guarda (ZTE: 10), sem repetir a mesma queda. Resumo por causa, linha do tempo, "Offline agora", tempo da
-  volta em segundos e quanto tempo a ONU estava online antes de cair. Substitui "Última queda registrada na OLT".
+- **Conexão › Roteador:** nome da rede (SSID) guardado no app por conexão, porque o Controllr não tem esse campo,
+  com QR Code e envio pelo WhatsApp. A troca do nome entra na auditoria.
+- **Portas LAN da ONU** (aba Sinal): lidas pelo Coletor de OLTs ao abrir a ONU (C-DATA, Datacom, ZTE e VSOL): porta
+  conectada ou sem cabo, velocidade e duplex, com a causa e o que verificar quando há problema. ONU offline mostra a
+  última leitura; sem o Coletor ou com fabricante sem suporte, o cartão não aparece.
+- **ONU › Equipamento:** última subida, última falta de energia, tempo online e distância lidos na OLT pelo Coletor.
+- **ONU › Histórico do sinal:** uma lista só de quedas, com as do Coletor no período e as últimas que a própria OLT
+  guarda (ZTE: 10), sem repetir a mesma queda: resumo por causa, linha do tempo, tempo da volta e quanto tempo a ONU
+  estava online antes de cair. Substitui "Última queda registrada na OLT".
 
 ### Alterado
 
+- **ONU › Sinal:** um só "Atualizar agora", que lê pelo Controllr e pelo Coletor ao mesmo tempo; cada cartão se
+  atualiza quando a sua leitura chega. Liberado a todo técnico (a permissão "Coletor de OLTs" vale só para /olt/).
+- **Sessão online:** tempo conectado e consumo em destaque, campos agrupados (Endereços, Concentrador), uma regra de
+  fonte para identificadores, tempo em "d h min s" e volume com vírgula; Porta NAS e Circuit ID iguais numa linha.
+- **Telas padronizadas:** sinal como "−19,7 dBm" em todas as telas; "Down/Up" vira "Offline/Online"; motivo da queda
+  com o mesmo texto da lista; distância e temperatura 0 viram "—"; última queda é a mais recente entre Controllr e
+  Coletor; quedas próximas no gráfico viram um selo ("6–9") e os limites vão para a legenda.
+- **Textos:** "52 clientes offline", "Atualizado" na mesma linha da contagem na Auditoria, títulos "Acesso PPPoE"
+  iguais, linguagem formal em avisos e diagnóstico; dicas dos campos com a mesma fonte e cor e exemplos como "ex.:".
+- **Observação da CPE:** uma linha só (Enter não quebra), com a altura acompanhando o texto e sem alça de
+  redimensionar.
+- **Editar telefone:** permite alterar também a identificação.
 - **Auditoria:** "Atualizou dados da ONU" deixa de ser registrado (só consulta, sem impacto).
-
-- **ONU, aba Sinal:** um só "Atualizar agora", dentro do cartão Sinal óptico: lê pelo Controllr e pelo
-  Coletor de OLTs ao mesmo tempo, e cada cartão (Sinal óptico, Portas LAN, Histórico do sinal) se atualiza
-  quando a sua leitura chega. Liberado a todo técnico; a permissão "Coletor de OLTs" vale só para abrir o
-  coletor em /olt/. Sai o botão "Ler agora pelo Coletor".
-- **Textos do app:** linguagem formal e técnica em avisos, diagnóstico e histórico de quedas ("O Coletor não
-  registrou quedas no período", "N quedas em 7 dias", "offline há X", "Este mês", "Tente novamente").
-- **Editar telefone:** permite alterar também a identificação, além do número.
+- **Instalador:** atualiza o projeto antes das perguntas e recomeça sozinho quando o próprio instalador muda; atualiza
+  todo o backend para a versão mais nova, como o CI instala e testa.
+- **Dependências:** vite-plugin-pwa 2, vitest 5, TypeScript 7, jsdom 31, jest-dom 8, qrcode-generator 2 e
+  @types/node 26; backend com mínimos fastapi 0.165, uvicorn 0.55, cryptography 51 e pywebpush 2.5.
 
 ### Corrigido
 
-- **Anexos da OS:** nome com espaço, acento ou `#` abria o anexo errado ou falhava (nome vai codificado no link).
+- **Anexos da OS:** nome com espaço, acento ou `#` abria o anexo errado ou falhava.
 - **Controllr:** a limpeza do JSON apagava `\/` (barra escapada), cortando URLs e textos com barra.
-- **Fila de anexos sem internet:** cada técnico só envia os próprios anexos; antes, outro técnico que entrasse no
-  mesmo celular enviava os anexos do anterior com a própria sessão. Rascunhos da finalização somem ao sair pelo botão.
-- **Dependências:** cross-spawn crítico (ferramenta de build) corrigido; atualizações menores do npm.
-- **Auditoria:** cliente, PPPoE, OLT, nome, template e senhas anteriores passam a ser lidos no Controllr antes da
-  ação, nunca aceitos do app. Etapa de OS de outro chamado e serial de ONU em outra posição são recusados antes de agir.
-- **QR do Wi-Fi:** nome e senha com acento codificados em UTF-8 (necessário com o qrcode-generator 2).
 - **Lista de quedas:** "Offline agora" só na queda mais recente e só com a ONU fora; nas outras, "Volta não registrada".
-- **Telas padronizadas:** sinal em dBm com vírgula, sinal de menos e uma casa em todas as telas; estado "Down/Up" vira
-  "Offline/Online"; motivo da queda com o mesmo texto da lista; distância e temperatura 0 viram "—"; última queda é a
-  mais recente entre Controllr e Coletor; quedas próximas no gráfico viram um selo ("6–9") e os cortes vão para a
-  legenda; textos alinhados entre Clientes offline, Auditoria, Ferramentas, Credenciais, Conexão e buscas.
-- **Sessão online:** tempo conectado e consumo em destaque, campos em grupos (Endereços, Concentrador), uma regra de
-  fonte para identificadores, tempo em "d h min s" e volume com vírgula; Porta NAS e Circuit ID iguais numa linha.
-- **Placeholders:** mesma fonte (Inter), peso e cor em todos os campos, também nos de fonte monoespaçada; exemplos
-  sempre como "ex.:".
-- **Observação da CPE:** uma linha só; Enter não quebra e texto colado com quebra vira espaço.
-- **Instalador:** erro em repositório de terceiros no apt não para a atualização; em qualquer erro o serviço volta a subir.
-- **Dependências:** glob 14 e minimatch 11 no build (npm audit sem alertas); o instalador atualiza o backend inteiro,
-  como o CI instala e testa.
-- **Dependências:** vite-plugin-pwa 2, vitest 5, TypeScript 7, jsdom 31, jest-dom 8, qrcode-generator 2, @types/node 26;
-  backend com mínimos fastapi 0.165, uvicorn 0.55, cryptography 51 e pywebpush 2.5 (pip-audit limpo).
-- **Auditoria sem cliente:** reiniciar, remover, renomear e atualizar ONU passam a registrar cliente e
-  PPPoE (lidos no Controllr pelo serial antes da ação; na remoção, antes de a ONU sumir). Responder,
-  iniciar e finalizar OS registram o cliente do chamado. Registros antigos de OS mostram o cliente na
-  consulta; os de ONU não, porque o cliente atual da ONU pode não ser o da época.
-- **CI:** react-router 7.18.7 (alertas de segurança do `npm audit`).
+- **QR do Wi-Fi:** nome e senha com acento em UTF-8.
+- **Sessão online:** tempo conectado longo (muitos dias) não é mais cortado em tela estreita.
+- **Instalador:** erro em repositório de terceiros no apt não para mais a atualização, e em qualquer erro o serviço
+  volta a subir com a versão anterior (antes ficava parado).
+
+### Segurança
+
+- **Auditoria com dados do Controllr:** cliente, PPPoE, OLT, nome da ONU, template e senhas anteriores passam a ser lidos no Controllr antes da ação, nunca aceitos do
+  app. Etapa de OS de outro chamado e serial de ONU em outra posição são recusados antes de agir. Reiniciar, remover,
+  renomear e associar ONU e as etapas de OS registram cliente e PPPoE.
+- **Fila de anexos sem internet:** cada técnico só envia os próprios anexos (antes, outro técnico no mesmo celular
+  enviava os do anterior com a própria sessão); rascunhos da finalização somem ao sair pelo botão.
+- **Dependências:** `npm audit` e `pip-audit` sem alertas (cross-spawn, glob, minimatch e react-router corrigidos).
 
 ## [1.37.0] - 2026-11-30
 
@@ -1284,7 +1279,8 @@ aplicativo.
   inferior.
 - Link de Contrato na tela de ONU.
 
-[não lançado]: https://github.com/jmanoelslva/APP_PWA_TECNICO_SUPERSONIC/compare/v1.22.0...HEAD
+[não lançado]: https://github.com/jmanoelslva/APP_PWA_TECNICO_SUPERSONIC/compare/v1.38.0...HEAD
+[1.38.0]: https://github.com/jmanoelslva/APP_PWA_TECNICO_SUPERSONIC/compare/v1.37.0...v1.38.0
 [1.25.0]: https://github.com/jmanoelslva/APP_PWA_TECNICO_SUPERSONIC/compare/v1.24.0...v1.25.0
 [1.24.0]: https://github.com/jmanoelslva/APP_PWA_TECNICO_SUPERSONIC/compare/v1.23.3...v1.24.0
 [1.23.3]: https://github.com/jmanoelslva/APP_PWA_TECNICO_SUPERSONIC/compare/v1.23.2...v1.23.3
