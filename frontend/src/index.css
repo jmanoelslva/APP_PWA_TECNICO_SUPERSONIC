@@ -845,6 +845,9 @@ h3,
 .folha-fundo {
   position: fixed;
   inset: 0;
+  /* Só a área acima do teclado (utils/teclado.ts). */
+  top: var(--teclado-topo, 0px);
+  bottom: var(--teclado, 0px);
   z-index: 100;
   display: flex;
   align-items: flex-end;
@@ -858,7 +861,7 @@ h3,
   box-sizing: border-box;
   width: 100%;
   max-width: 460px;
-  max-height: 88dvh;
+  max-height: min(88dvh, calc(100% - 12px));
   overflow-y: auto;
   overscroll-behavior: contain;
   padding: 12px 24px calc(24px + env(safe-area-inset-bottom, 0px));

@@ -419,42 +419,118 @@
   color: var(--cor-texto);
 }
 
+/* Três traços finos; o nome do passo fica no topo ("1 de 3 · Cliente"). */
 .registrar-passos {
-  display: flex;
-  gap: 6px;
-  list-style: none;
-  margin: 0 0 14px;
-  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 4px;
+  margin: 0 0 12px;
 }
 
-.registrar-passos li {
+.registrar-passos span {
+  height: 3px;
+  border-radius: 2px;
+  background: var(--cor-borda);
+}
+
+.registrar-passos span.feito {
+  background: color-mix(in srgb, var(--cor-onu) 45%, transparent);
+}
+
+.registrar-passos span.atual {
+  background: var(--cor-onu);
+}
+
+/* Folha do Registrar cliente: topo fixo; na busca ocupa a área livre e só a lista rola. */
+.registrar-folha {
+  padding-top: 8px;
+}
+
+.registrar-folha::before {
+  margin-bottom: 4px;
+}
+
+.registrar-folha-busca {
+  height: calc(100% - 12px);
+  overflow: hidden;
+  padding-bottom: 0;
+}
+
+.registrar-topo {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin: 0 -8px 2px -16px;
+}
+
+.registrar-topo h2 {
   flex: 1;
-  padding-top: 6px;
-  border-top: 3px solid var(--cor-borda);
+  margin: 0;
+}
+
+.registrar-fechar {
+  width: 44px;
+  height: 44px;
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: none;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--cor-texto);
+  cursor: pointer;
+}
+
+.registrar-passo {
+  font-size: 13px;
+  color: var(--cor-texto-secundario);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.registrar-grupo {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  padding: 8px 10px;
+  background: var(--cor-superficie);
+  border-bottom: 1px solid var(--cor-borda-suave);
   font-size: 12px;
+  font-weight: 600;
+  color: var(--cor-texto-secundario);
+}
+
+.registrar-seta {
+  margin-left: auto;
   color: var(--cor-texto-terciario);
 }
 
-.registrar-passos li.feito {
-  border-top-color: color-mix(in srgb, var(--cor-onu) 45%, transparent);
+.registrar-dica {
+  flex: none;
+  margin: 0 -24px;
+  padding: 10px 24px;
+  border-top: 1px solid var(--cor-borda-suave);
+  background: var(--cor-fundo);
+  font-size: 13px;
+  color: var(--cor-texto-secundario);
 }
 
-.registrar-passos li.atual {
-  border-top-color: var(--cor-onu);
+.registrar-dica strong {
   color: var(--cor-texto);
-  font-weight: 600;
 }
 
 .registrar-sugestao {
-  display: flex;
+  display: inline-flex;
+  align-self: flex-start;
   align-items: center;
   gap: 8px;
-  width: 100%;
-  min-height: 48px;
+  max-width: 100%;
+  min-height: 44px;
   margin-top: 8px;
-  padding: 8px 12px;
-  border: 1.5px dashed var(--cor-borda);
-  border-radius: 12px;
+  padding: 6px 14px;
+  border: 1px solid var(--cor-borda);
+  border-radius: 22px;
   background: transparent;
   color: var(--cor-texto-secundario);
   font: inherit;
@@ -476,6 +552,15 @@
 .registrar-lista {
   margin-top: 8px;
   max-height: 50vh;
+}
+
+.registrar-folha-busca .registrar-lista {
+  flex: 1;
+  min-height: 0;
+  max-height: none;
+  margin: 8px -24px 0;
+  padding: 0 14px calc(12px + env(safe-area-inset-bottom, 0px));
+  border-top: 1px solid var(--cor-borda-suave);
 }
 
 .onu-modal-lista.registrar-lista li button {

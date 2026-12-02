@@ -7,6 +7,22 @@ e este projeto adere ao [Versionamento Semântico](https://semver.org/lang/pt-BR
 
 ## [Não lançado]
 
+## [1.40.0] - 2026-12-02
+
+### Mudado
+
+- **Registrar cliente na ONU:** novo layout. Topo em uma linha (fechar, título e "1 de 3 · Cliente"), ONU em uma
+  linha e passos em traços finos. Na busca, a folha ocupa a tela e só a lista rola, em grupos (Conexões e Clientes,
+  com contagem). O atalho do PPPoE da ONU ficou menor, e o botão Cancelar saiu (o "X" fecha).
+- **Teclado:** "Buscar" no teclado fecha o teclado para mostrar a lista inteira; com o campo em foco, um aviso
+  mostra quantos resultados há.
+
+### Corrigido
+
+- **Folhas atrás do teclado:** no Android, as janelas que sobem de baixo (Registrar cliente, CTO, Financeiro,
+  Cliente, OS, Permissões, ações da ONU) e a tela Editar endereço ficavam em parte atrás do teclado. Agora ocupam só
+  a área acima dele e rolam por dentro.
+
 ## [1.39.1] - 2026-12-02
 
 ### Corrigido
@@ -1321,7 +1337,8 @@ aplicativo.
   inferior.
 - Link de Contrato na tela de ONU.
 
-[não lançado]: https://github.com/jmanoelslva/APP_PWA_TECNICO_SUPERSONIC/compare/v1.39.1...HEAD
+[não lançado]: https://github.com/jmanoelslva/APP_PWA_TECNICO_SUPERSONIC/compare/v1.40.0...HEAD
+[1.40.0]: https://github.com/jmanoelslva/APP_PWA_TECNICO_SUPERSONIC/compare/v1.39.1...v1.40.0
 [1.39.1]: https://github.com/jmanoelslva/APP_PWA_TECNICO_SUPERSONIC/compare/v1.39.0...v1.39.1
 [1.39.0]: https://github.com/jmanoelslva/APP_PWA_TECNICO_SUPERSONIC/compare/v1.38.0...v1.39.0
 [1.38.0]: https://github.com/jmanoelslva/APP_PWA_TECNICO_SUPERSONIC/compare/v1.37.0...v1.38.0

@@ -7,6 +7,7 @@ import ErrorBoundary from './components/ErrorBoundary.tsx'
 import { iniciarTema } from './utils/tema.ts'
 import { iniciarFilaAnexos } from './utils/filaAnexos.ts'
 import { iniciarArrastarFolhas } from './utils/arrastarFolhas.ts'
+import { iniciarTeclado } from './utils/teclado.ts'
 import { iniciarAtualizacaoApp } from './utils/atualizacaoApp.ts'
 import { iniciarSemMenuContexto } from './utils/menuContexto.ts'
 import { iniciarLocalizacaoAuditoria } from './utils/localizacaoAuditoria.ts'
@@ -19,6 +20,8 @@ iniciarTema()
 iniciarFilaAnexos()
 // Janelas que sobem de baixo fecham ao arrastar para baixo.
 iniciarArrastarFolhas()
+// Folhas acima do teclado (ver utils/teclado.ts).
+iniciarTeclado()
 // Versão nova sem fechar e abrir o app (ver utils/atualizacaoApp.ts).
 iniciarAtualizacaoApp()
 // Localização do técnico nas ações de campo (auditoria).

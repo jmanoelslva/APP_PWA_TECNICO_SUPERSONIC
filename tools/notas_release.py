@@ -26,6 +26,7 @@ ATUALIZAR = "sudo bash /opt/supersonic-tecnico/deploy/install.sh"
 
 # Versões cujo commit da tag não resume a versão.
 TITULOS = {
+    "1.40.0": "Registrar cliente na ONU com novo layout e janelas acima do teclado",
     "1.39.1": "Atalho Conexão após associar ONU ao cliente",
     "1.39.0": "Excluir CTO com permissão própria, conexão única com o Controllr e varreduras recebem 404",
     "1.38.0": "Quedas da OLT numa lista só, portas LAN, Wi-Fi do roteador com QR Code e auditoria pelo Controllr",

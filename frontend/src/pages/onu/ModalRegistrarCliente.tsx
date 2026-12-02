@@ -1,5 +1,5 @@
-import { useEffect, useState } from 'react'
-import { LuCable, LuUser, LuWifi } from 'react-icons/lu'
+import { useEffect, useRef, useState } from 'react'
+import { LuCable, LuChevronRight, LuUser, LuWifi, LuX } from 'react-icons/lu'
 import {
   ApiError,
   associarClienteOnu,
@@ -50,6 +50,9 @@ export default function ModalRegistrarCliente({
   // Direto na confirmação: Voltar volta à busca.
   const [direto, setDireto] = useState(false)
   const [associando, setAssociando] = useState(false)
+  // Campo com foco = teclado aberto: mostra a dica "toque em Buscar".
+  const [digitando, setDigitando] = useState(false)
+  const listaRef = useRef<HTMLUListElement>(null)
   const { toast } = useToast()
 
   const pppoeDaOnu = onu.wancfg_pppoe_username?.trim()
@@ -90,6 +93,11 @@ export default function ModalRegistrarCliente({
       clearTimeout(temporizador)
     }
   }, [busca])
+
+  // Busca nova começa do primeiro resultado.
+  useEffect(() => {
+    if (listaRef.current) listaRef.current.scrollTop = 0
+  }, [clientes, conexoes])
 
   function escolherCliente(resultado: BuscaClienteResultado) {
     setSelecionado(resultado)
@@ -172,8 +180,19 @@ export default function ModalRegistrarCliente({
 
   return (
     <div className="onu-modal-fundo folha-fundo" onClick={onFechar}>
-      <div className="onu-modal folha" onClick={(e) => e.stopPropagation()}>
-        <h2>Registrar cliente nesta ONU</h2>
+      <div
+        className={`onu-modal folha registrar-folha${passo === 1 ? ' registrar-folha-busca' : ''}`}
+        onClick={(e) => e.stopPropagation()}
+      >
+        <div className="registrar-topo">
+          <button type="button" className="registrar-fechar" aria-label="Fechar" onClick={onFechar}>
+            <LuX size={22} aria-hidden />
+          </button>
+          <h2>Registrar cliente</h2>
+          <span className="registrar-passo">
+            {passo} de 3 · {['Cliente', 'Conexão', 'Confirmar'][passo - 1]}
+          </span>
+        </div>
         <div className="registrar-onu-resumo">
           <LuCable size={16} aria-hidden />
           <span className="registrar-onu-serial">{onu.sn ?? '—'}</span>
@@ -181,13 +200,11 @@ export default function ModalRegistrarCliente({
             <span className="registrar-onu-local">{[onu.olt_name, posicao].filter(Boolean).join(' · ')}</span>
           )}
         </div>
-        <ol className="registrar-passos" aria-label={`Passo ${passo} de 3`}>
-          {['Cliente', 'Conexão', 'Confirmar'].map((nome, i) => (
-            <li key={nome} className={i + 1 === passo ? 'atual' : i + 1 < passo ? 'feito' : undefined}>
-              {nome}
-            </li>
+        <div className="registrar-passos" aria-hidden>
+          {[1, 2, 3].map((n) => (
+            <span key={n} className={n === passo ? 'atual' : n < passo ? 'feito' : undefined} />
           ))}
-        </ol>
+        </div>
 
         {passo === 1 && (
           <>
@@ -204,19 +221,28 @@ export default function ModalRegistrarCliente({
               autoCorrect="off"
               spellCheck={false}
               autoFocus
+              onFocus={() => setDigitando(true)}
+              onBlur={() => setDigitando(false)}
+              // "Buscar" do teclado fecha o teclado: a lista inteira aparece.
+              onKeyDown={(e) => {
+                if (e.key === 'Enter') e.currentTarget.blur()
+              }}
             />
             {pppoeDaOnu && busca.trim() !== pppoeDaOnu && (
               <button type="button" className="registrar-sugestao" onClick={() => setBusca(pppoeDaOnu)}>
                 <LuWifi size={16} aria-hidden />
                 <span>
-                  PPPoE configurado nesta ONU: <strong>{pppoeDaOnu}</strong>
+                  PPPoE da ONU: <strong>{pppoeDaOnu}</strong>
                 </span>
               </button>
             )}
-            <ul className="onu-modal-lista registrar-lista">
+            <ul ref={listaRef} className="onu-modal-lista registrar-lista" aria-label="Resultados">
               {buscando && <li className="onu-combobox-vazio">Buscando…</li>}
               {!buscando && jaBuscou && clientes.length === 0 && conexoes.length === 0 && (
                 <li className="onu-combobox-vazio">Nada encontrado. Confira o nome, CPF, contrato ou PPPoE.</li>
+              )}
+              {!buscando && conexoes.length > 0 && (
+                <li className="registrar-grupo">Conexões (PPPoE) · {conexoes.length}</li>
               )}
               {!buscando &&
                 conexoes.map((cpe) => (
@@ -231,9 +257,11 @@ export default function ModalRegistrarCliente({
                             .join(' · ')}
                         </small>
                       </span>
+                      <LuChevronRight size={18} aria-hidden className="registrar-seta" />
                     </button>
                   </li>
                 ))}
+              {!buscando && clientes.length > 0 && <li className="registrar-grupo">Clientes · {clientes.length}</li>}
               {!buscando &&
                 clientes.map((resultado) => (
                   <li key={resultado.client_pk}>
@@ -250,13 +278,17 @@ export default function ModalRegistrarCliente({
                             .join(' · ')}
                         </small>
                       </span>
+                      <LuChevronRight size={18} aria-hidden className="registrar-seta" />
                     </button>
                   </li>
                 ))}
             </ul>
-            <div className="onu-modal-acoes">
-              <button className="botao botao-secundario" onClick={onFechar}>Cancelar</button>
-            </div>
+            {digitando && !buscando && clientes.length + conexoes.length > 0 && (
+              <p className="registrar-dica">
+                {clientes.length + conexoes.length === 1 ? '1 resultado' : `${clientes.length + conexoes.length} resultados`} · toque em{' '}
+                <strong>Buscar</strong> para ver a lista inteira
+              </p>
+            )}
           </>
         )}
 
@@ -285,6 +317,7 @@ export default function ModalRegistrarCliente({
                             .join(' · ')}
                         </small>
                       </span>
+                      <LuChevronRight size={18} aria-hidden className="registrar-seta" />
                     </button>
                   </li>
                 ))}
