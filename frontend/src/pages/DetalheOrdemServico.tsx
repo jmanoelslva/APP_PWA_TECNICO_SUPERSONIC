@@ -1373,7 +1373,7 @@ function DetalheOrdemServicoConteudo() {
                     salvarRascunhoFinalizacao(osAtual.op_pk, e.target.value)
                   }
                 }}
-                placeholder="Ex: Trocado cabo de rede, sinal normalizado."
+                placeholder="ex.: Trocado cabo de rede, sinal normalizado."
                 rows={3}
               />
               {acaoConfirmando.etapa === 'finalizar' && !acaoConfirmando.desfazer && observacaoEtapa.trim() && (

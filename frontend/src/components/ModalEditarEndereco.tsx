@@ -188,7 +188,7 @@ export default function ModalEditarEndereco({ endereco, abaInicial = 'endereco',
         {aba === 'endereco' && (
         <>
         <label>Identificação</label>
-        <input {...campo('address_identification')} placeholder="Ex: Endereço padrão" />
+        <input {...campo('address_identification')} placeholder="ex.: Endereço padrão" />
 
         <label>Logradouro</label>
         <input {...campo('address')} placeholder="Rua, avenida…" />
@@ -238,7 +238,7 @@ export default function ModalEditarEndereco({ endereco, abaInicial = 'endereco',
           onChange={(e) =>
             setForm((atual) => ({ ...atual, address_completation: e.target.value.replace(/\s*\n\s*/g, ' ') }))
           }
-          placeholder="Ex: casa azul, ao lado da padaria"
+          placeholder="ex.: casa azul, ao lado da padaria"
         />
         </>
         )}

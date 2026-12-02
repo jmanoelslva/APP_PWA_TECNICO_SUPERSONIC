@@ -36,7 +36,10 @@ export default function CardObservacao({
         <textarea
           className="conexao-input conexao-textarea"
           value={obs}
-          onChange={(e) => setObs(e.target.value)}
+          // Uma linha só: Enter não quebra e texto colado com quebra vira espaço; a caixa só dobra pela largura.
+          onKeyDown={(e) => e.key === 'Enter' && e.preventDefault()}
+          onChange={(e) => setObs(e.target.value.replace(/\s*[\r\n]+\s*/g, ' '))}
+          enterKeyHint="done"
           placeholder="Sem observação"
           rows={3}
         />

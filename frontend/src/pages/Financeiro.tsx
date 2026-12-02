@@ -252,7 +252,7 @@ function ModalObservacao({
         )}
 
         <label>Descrição</label>
-        <textarea value={texto} onChange={(e) => setTexto(e.target.value)} placeholder="Ex: cliente combinou pagar em 3 dias" rows={3} />
+        <textarea value={texto} onChange={(e) => setTexto(e.target.value)} placeholder="ex.: cliente combinou pagar em 3 dias" rows={3} />
 
         <div className="financeiro-modal-acoes">
           <button className="botao botao-secundario" onClick={onFechar}>Cancelar</button>

@@ -226,6 +226,18 @@ textarea {
   font-family: inherit;
 }
 
+/* Dica do campo igual em todas as telas: Inter, peso normal e cor discreta (o valor digitado mantém a
+   fonte do campo, ex.: monoespaçada para IP e usuário). opacity: 1 tira o esmaecido extra do Firefox. */
+input::placeholder,
+textarea::placeholder {
+  font-family: 'Inter', system-ui, 'Segoe UI', Roboto, sans-serif;
+  font-weight: 400;
+  font-style: normal;
+  letter-spacing: normal;
+  color: var(--cor-texto-terciario);
+  opacity: 1;
+}
+
 /* 16px evita o zoom do iPhone ao focar. */
 input,
 select,

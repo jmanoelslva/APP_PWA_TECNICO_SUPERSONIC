@@ -556,10 +556,10 @@ function ModalEditarTelefone({
         <h2>Editar telefone</h2>
 
         <label>Identificação</label>
-        <input value={identificacao} onChange={(e) => setIdentificacao(e.target.value)} placeholder="Ex: Celular, WhatsApp" />
+        <input value={identificacao} onChange={(e) => setIdentificacao(e.target.value)} placeholder="ex.: Celular, WhatsApp" />
 
         <label>Número</label>
-        <input type="tel" inputMode="tel" autoComplete="off" value={numero} onChange={(e) => setNumero(e.target.value)} placeholder="Ex: 11912345678" />
+        <input type="tel" inputMode="tel" autoComplete="off" value={numero} onChange={(e) => setNumero(e.target.value)} placeholder="ex.: 11912345678" />
 
         <div className="detalhe-cliente-modal-acoes">
           <button className="botao botao-secundario" onClick={onFechar}>Cancelar</button>
@@ -614,10 +614,10 @@ function ModalAdicionarTelefone({
         <h2>Adicionar telefone</h2>
 
         <label>Identificação</label>
-        <input value={identificacao} onChange={(e) => setIdentificacao(e.target.value)} placeholder="Ex: Celular, WhatsApp" />
+        <input value={identificacao} onChange={(e) => setIdentificacao(e.target.value)} placeholder="ex.: Celular, WhatsApp" />
 
         <label>Número</label>
-        <input type="tel" inputMode="tel" autoComplete="off" value={numero} onChange={(e) => setNumero(e.target.value)} placeholder="Ex: 11912345678" />
+        <input type="tel" inputMode="tel" autoComplete="off" value={numero} onChange={(e) => setNumero(e.target.value)} placeholder="ex.: 11912345678" />
 
         <div className="detalhe-cliente-modal-acoes">
           <button className="botao botao-secundario" onClick={onFechar}>Cancelar</button>

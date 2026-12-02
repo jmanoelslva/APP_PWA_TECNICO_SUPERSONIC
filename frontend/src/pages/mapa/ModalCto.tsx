@@ -181,7 +181,7 @@ export default function ModalCto({
             className="campo modal-cto-descricao"
             rows={2}
             maxLength={200}
-            placeholder="Ex.: poste em frente à praça"
+            placeholder="ex.: poste em frente à praça"
             value={descricao}
             onChange={(e) => setDescricao(e.target.value.replace(/\n/g, ' '))}
           />

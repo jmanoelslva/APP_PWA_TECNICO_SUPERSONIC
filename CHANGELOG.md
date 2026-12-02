@@ -51,6 +51,9 @@ e este projeto adere ao [Versionamento Semântico](https://semver.org/lang/pt-BR
   legenda; textos alinhados entre Clientes offline, Auditoria, Ferramentas, Credenciais, Conexão e buscas.
 - **Sessão online:** tempo conectado e consumo em destaque, campos em grupos (Endereços, Concentrador), uma regra de
   fonte para identificadores, tempo em "d h min s" e volume com vírgula; Porta NAS e Circuit ID iguais numa linha.
+- **Placeholders:** mesma fonte (Inter), peso e cor em todos os campos, também nos de fonte monoespaçada; exemplos
+  sempre como "ex.:".
+- **Observação da CPE:** uma linha só; Enter não quebra e texto colado com quebra vira espaço.
 - **Instalador:** erro em repositório de terceiros no apt não para a atualização; em qualquer erro o serviço volta a subir.
 - **Dependências:** glob 14 e minimatch 11 no build (npm audit sem alertas); o instalador atualiza o backend inteiro,
   como o CI instala e testa.
