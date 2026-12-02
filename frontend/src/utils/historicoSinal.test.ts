@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
+  agruparMarcas,
   caminhoSvg,
   duracaoCurta,
   estatisticas,
@@ -121,5 +122,13 @@ describe('traduzirCausa', () => {
   it('Unknown vira Desconhecido', () => {
     expect(motivoQueda([], 'Unknown').titulo).toBe('Desconhecido')
     expect(motivoQueda([], 'ONU caiu: unknown').titulo).toBe('Desconhecido')
+  })
+})
+
+describe('agruparMarcas', () => {
+  it('junta marcas encavaladas num selo com o intervalo', () => {
+    const g = agruparMarcas([{ n: 9, x: 236 }, { n: 8, x: 248 }, { n: 7, x: 252 }, { n: 5, x: 276 }, { n: 2, x: 296 }, { n: 1, x: 300 }])
+    expect(g.map((x) => x.rotulo)).toEqual(['7–9', '5', '1–2'])
+    expect(g[0].xs).toEqual([236, 248, 252])
   })
 })

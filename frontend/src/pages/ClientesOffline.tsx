@@ -304,7 +304,7 @@ export default function ClientesOffline() {
         {cpes.length > 0 && (
           <>
             <p className="clientes-offline-total">
-              {total} cliente(s) offline
+              {total} {total === 1 ? 'cliente offline' : 'clientes offline'}
               {atualizadoEm != null && (
                 <span>
                   {' · '}

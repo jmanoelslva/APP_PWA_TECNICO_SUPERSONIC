@@ -16,7 +16,7 @@ export default function CardsCredenciais({ onu }: { onu: OnuDto }) {
     <>
       {onu.wancfg_pppoe_username && (
         <div className="onu-card">
-          <h2>Acesso PPPoE (ONU)</h2>
+          <h2>Acesso PPPoE</h2>
           <div className="onu-campo">
             <span>Usuário</span>
             <div className="onu-campo-valor">

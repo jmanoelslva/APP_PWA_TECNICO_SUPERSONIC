@@ -1,5 +1,5 @@
-# Mínimos atualizados em 02/12/2026 (testados; pip-audit sem vulnerabilidades). O install.sh roda
-# "pip install -r", que só atualiza o que estiver abaixo destes mínimos.
+# Mínimos testados em 02/12/2026 (pip-audit sem vulnerabilidades). O CI e o install.sh instalam a
+# versão mais nova de tudo (--upgrade --upgrade-strategy eager); o CI testa antes de cada publicação.
 fastapi>=0.165
 starlette>=1.10
 uvicorn[standard]>=0.55

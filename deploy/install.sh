@@ -311,7 +311,9 @@ if [ ! -d "$INSTALL_DIR/backend/.venv" ]; then
   sudo -H -u "$SERVICE_USER" "$PYTHON_BIN" -m venv "$INSTALL_DIR/backend/.venv"
 fi
 sudo -H -u "$SERVICE_USER" "$INSTALL_DIR/backend/.venv/bin/pip" install --quiet --upgrade pip
-sudo -H -u "$SERVICE_USER" "$INSTALL_DIR/backend/.venv/bin/pip" install --quiet -r "$INSTALL_DIR/backend/requirements.txt"
+# Tudo na versão mais nova, como o CI instala e testa (requirements só tem mínimos).
+sudo -H -u "$SERVICE_USER" "$INSTALL_DIR/backend/.venv/bin/pip" install --quiet --upgrade --upgrade-strategy eager \
+  -r "$INSTALL_DIR/backend/requirements.txt"
 ok "Dependências Python instaladas."
 
 # --------------------------------------------------------------------------

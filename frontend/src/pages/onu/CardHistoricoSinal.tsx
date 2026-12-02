@@ -10,6 +10,7 @@ import {
   formatarDb,
   paraPontos,
   quedaBrusca,
+  agruparMarcas,
   unificarQuedas,
 } from '../../utils/historicoSinal'
 
@@ -142,9 +143,11 @@ export default function CardHistoricoSinal({ sn, rodada = 0 }: { sn: string | nu
       quedas,
       contagem,
       // Número da marca = posição na lista; só as do período cabem no gráfico.
-      marcas: quedas
-        .map((q, i) => ({ n: i + 1, x: x(q.t), noPeriodo: q.noPeriodo }))
-        .filter((m) => m.noPeriodo && m.n <= MAX_MARCAS),
+      marcas: agruparMarcas(
+        quedas
+          .map((q, i) => ({ n: i + 1, x: x(q.t), noPeriodo: q.noPeriodo }))
+          .filter((m) => m.noPeriodo && m.n <= MAX_MARCAS),
+      ),
       eixo: [0, 1, 2, 3].map((i) => rotuloEixo(inicio + ((fim - inicio) * i) / 3, periodo)),
     }
   }, [atual, serie, periodo, buscadoEm])
@@ -216,21 +219,22 @@ export default function CardHistoricoSinal({ sn, rodada = 0 }: { sn: string | nu
             <rect x="0" y={yCrit} width={LARGURA} height={ALTURA - yCrit} className="faixa-critica" />
             <line x1="0" x2={LARGURA} y1={yBom} y2={yBom} className="corte-bom" />
             <line x1="0" x2={LARGURA} y1={yCrit} y2={yCrit} className="corte-critico" />
-            <text x={LARGURA - 4} y={yBom - 4} textAnchor="end" className="texto-bom">
-              {formatarDb(cortes.bom)}
-            </text>
-            <text x={LARGURA - 4} y={yCrit + 12} textAnchor="end" className="texto-critico">
-              {formatarDb(cortes.critico)}
-            </text>
-            {grafico.marcas.map((m) => (
-              <g key={m.n} className="marca-queda">
-                <line x1={m.x} x2={m.x} y1="22" y2={ALTURA} />
-                <circle cx={m.x} cy="11" r="9" />
-                <text x={m.x} y="15" textAnchor="middle">
-                  {m.n}
-                </text>
-              </g>
-            ))}
+            {grafico.marcas.map((g) => {
+              // Selo com o número (ou "6–9"); largura pelo texto, dentro do gráfico.
+              const largura = Math.max(18, g.rotulo.length * 7 + 8)
+              const cx = Math.min(Math.max(g.x, largura / 2), LARGURA - largura / 2)
+              return (
+                <g key={g.rotulo} className="marca-queda">
+                  {g.xs.map((xq) => (
+                    <line key={xq} x1={xq} x2={xq} y1="22" y2={ALTURA} />
+                  ))}
+                  <rect x={cx - largura / 2} y="2" width={largura} height="18" rx="9" />
+                  <text x={cx} y="15" textAnchor="middle">
+                    {g.rotulo}
+                  </text>
+                </g>
+              )
+            })}
             <path d={grafico.d} className="linha" />
           </svg>
           <div className="onu-historico-eixo" aria-hidden>
@@ -238,6 +242,11 @@ export default function CardHistoricoSinal({ sn, rodada = 0 }: { sn: string | nu
               <span key={i}>{r}</span>
             ))}
           </div>
+          {/* Cortes fora do SVG: o texto não cresce nem é cortado em tela larga. */}
+          <p className="onu-historico-legenda">
+            <span className="bom">Bom acima de {formatarDb(cortes.bom)}</span>
+            <span className="critico">crítico abaixo de {formatarDb(cortes.critico)}</span>
+          </p>
           <div className="onu-historico-stats">
             <div>
               <span>Média</span>

@@ -1,4 +1,4 @@
-import type { NivelSinal } from '../utils/formatacao'
+import { formatarDbm, type NivelSinal } from '../utils/formatacao'
 import './FaixaSinal.css'
 
 // Escala da barra (dBm): abaixo de -30 ou acima de -8 o marcador fica na ponta.
@@ -41,14 +41,14 @@ export default function FaixaSinal({
     <div className={`faixa-sinal${compacta ? ' faixa-sinal-compacta' : ''}`}>
       <div className="faixa-sinal-topo">
         <strong className="faixa-sinal-valor">
-          {rx.toLocaleString('pt-BR')} <small>dBm</small>
+          {formatarDbm(rx)} <small>dBm</small>
         </strong>
         {!compacta && <span className={`faixa-sinal-selo faixa-sinal-selo-${nivel}`}>{ROTULO[nivel]}</span>}
       </div>
       <div
         className="faixa-sinal-barra"
         role="img"
-        aria-label={`Sinal ${rx.toLocaleString('pt-BR')} dBm, ${ROTULO[nivel].toLowerCase()}`}
+        aria-label={`Sinal ${formatarDbm(rx)} dBm, ${ROTULO[nivel].toLowerCase()}`}
       >
         <span className="faixa-sinal-trecho faixa-sinal-critica" style={{ width: `${critico}%` }} />
         <span className="faixa-sinal-trecho faixa-sinal-alerta" style={{ width: `${bom - critico}%` }} />

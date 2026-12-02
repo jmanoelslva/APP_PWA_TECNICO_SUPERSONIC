@@ -19,7 +19,7 @@ describe('FaixaSinal', () => {
   it('mostra valor e selo do nível', () => {
     render(<FaixaSinal rx={-23.5} nivel="alerta" corteCritico={-24} corteBom={-22} />)
     expect(screen.getByText('Limite')).toBeTruthy()
-    expect(screen.getByRole('img').getAttribute('aria-label')).toBe('Sinal -23,5 dBm, limite')
+    expect(screen.getByRole('img').getAttribute('aria-label')).toBe('Sinal −23,5 dBm, limite')
   })
 
   it('não aparece sem leitura', () => {

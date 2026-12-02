@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react'
 import type { OnuDto } from '../../api/client'
 import FaixaSinal, { ROTULO } from '../../components/FaixaSinal'
-import { nivelSinalOnu, type NivelSinal } from '../../utils/formatacao'
+import { formatarDbm, nivelSinalOnu, type NivelSinal } from '../../utils/formatacao'
 import { nivelSinalOlt, TEXTO_SINAL } from './formato'
 
 /** Sinal da ONU e da OLT lado a lado (ONU −24/−22, OLT −27/−25); `children` = rodapé (Atualizar agora). */
@@ -68,7 +68,7 @@ function ColunaSinal({
         <p className="onu-sinal-sem">{TEXTO_SINAL.desconhecida}</p>
       )}
       <p className="onu-sinal-tx">
-        TX <strong>{tx != null ? `${tx.toLocaleString('pt-BR')} dBm` : '—'}</strong>
+        TX <strong>{tx != null ? `${formatarDbm(tx)} dBm` : '—'}</strong>
       </p>
     </section>
   )

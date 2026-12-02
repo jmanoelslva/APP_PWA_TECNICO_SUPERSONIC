@@ -1,7 +1,7 @@
 import type { OnuDto } from '../../api/client'
 import FaixaSinal from '../../components/FaixaSinal'
 import Skeleton from '../../components/Skeleton'
-import { nivelSinalOnu } from '../../utils/formatacao'
+import { estadoOnu, nivelSinalOnu } from '../../utils/formatacao'
 
 /** ONU do cliente pelo PPPoE (cpe_pk é ambíguo em onu/list). */
 export default function CardOnuResumo({
@@ -28,7 +28,7 @@ export default function CardOnuResumo({
       </div>
       <div className="conexao-linha">
         <span>Estado</span>
-        <strong>{onu.state ?? '—'}</strong>
+        <strong>{estadoOnu(onu.state)}</strong>
       </div>
       {onu.omddm_rx_power != null ? (
         <FaixaSinal rx={onu.omddm_rx_power} nivel={nivelSinalOnu(onu.omddm_rx_power)} corteCritico={-24} corteBom={-22} />

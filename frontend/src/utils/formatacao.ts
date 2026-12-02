@@ -130,6 +130,25 @@ export function nivelSinalOnu(rx: number | null | undefined): NivelSinal {
   return 'critica'
 }
 
+/** Sinal em dBm: "−19,7" (uma casa, vírgula, sinal de menos tipográfico), igual em todas as telas. */
+export function formatarDbm(v: number | null | undefined): string {
+  return v == null ? '—' : v.toFixed(1).replace('.', ',').replace('-', '−')
+}
+
+/** Estado cru do Controllr ("Up", "Down") em português; outros valores passam como vieram. */
+export function estadoOnu(state: string | null | undefined): string {
+  const s = (state ?? '').trim()
+  if (!s) return '—'
+  if (/^(up|online|working)$/i.test(s)) return 'Online'
+  if (/^(down|offline|off-line)$/i.test(s)) return 'Offline'
+  return s
+}
+
+/** Medida que a OLT devolve como 0 quando não leu (ONU offline): "—". */
+export function medidaOuTraco(v: number | null | undefined, unidade: string): string {
+  return v == null || v === 0 ? '—' : `${v.toLocaleString('pt-BR')} ${unidade}`
+}
+
 /** "1.234,56", sem R$. */
 export function formatarMoeda(valor: number | string | null | undefined): string {
   if (valor == null || valor === '') return '—'

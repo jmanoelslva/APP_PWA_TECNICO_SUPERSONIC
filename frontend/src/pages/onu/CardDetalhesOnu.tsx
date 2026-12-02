@@ -3,6 +3,8 @@ import { Link } from 'react-router-dom'
 import { LuMap, LuPencil, LuUserPlus } from 'react-icons/lu'
 import { buscarCpe, buscarHistoricoSinal, type HistoricoSinalDto, type OnuDto } from '../../api/client'
 import IpComAcesso from '../../components/IpComAcesso'
+import { estadoOnu, medidaOuTraco } from '../../utils/formatacao'
+import { instanteOlt, motivoQueda as rotuloQueda } from '../../utils/historicoSinal'
 import { formatarDuracao, formatarUltimaQueda } from './formato'
 
 /** Cliente, nome, serial, modelo, estado, OLT/CTO etc. da ONU. */
@@ -36,8 +38,14 @@ export default function CardDetalhesOnu({
       ativo = false
     }
   }, [onu.sn])
-  const motivoQueda = onu.last_down_reason || ident?.last_down_cause
-  const ultimaQueda = formatarUltimaQueda(onu.last_down_time) ?? formatarUltimaQueda(ident?.last_down ?? undefined)
+  // Última queda: a mais recente entre Controllr e Coletor, com o motivo da mesma fonte e o texto da lista de quedas.
+  const coletorMaisNovo =
+    (instanteOlt(ident?.last_down) ?? 0) > (instanteOlt(onu.last_down_time) ?? 0) + 60_000
+  const motivoCru = coletorMaisNovo ? ident?.last_down_cause : onu.last_down_reason || ident?.last_down_cause
+  const motivoQueda = motivoCru ? rotuloQueda([], motivoCru).titulo : null
+  const ultimaQueda = coletorMaisNovo
+    ? formatarUltimaQueda(ident?.last_down ?? undefined)
+    : formatarUltimaQueda(onu.last_down_time) ?? formatarUltimaQueda(ident?.last_down ?? undefined)
   const ultimaSubida = formatarUltimaQueda(ident?.last_up ?? undefined)
   const faltaEnergia = formatarUltimaQueda(ident?.last_dying_gasp ?? undefined)
   const tempoOnline = ident?.online ? formatarDuracao(ident.online_seg) : null
@@ -107,7 +115,7 @@ export default function CardDetalhesOnu({
       </div>
       <div className="onu-linha">
         <span>Estado</span>
-        <strong>{onu.state ?? '—'}</strong>
+        <strong>{estadoOnu(onu.state)}</strong>
       </div>
       {motivoQueda && (
         <div className="onu-linha">
@@ -144,16 +152,14 @@ export default function CardDetalhesOnu({
             oficial só faz sentido como km para alcance de GPON). */}
         <span>Distância</span>
         <strong>
-          {onu.distance != null
-            ? `${onu.distance} km`
-            : ident?.distancia_m != null
-              ? `${(ident.distancia_m / 1000).toFixed(3)} km`
-              : '—'}
+          {onu.distance
+            ? medidaOuTraco(onu.distance, 'km')
+            : medidaOuTraco(ident?.distancia_m != null ? ident.distancia_m / 1000 : null, 'km')}
         </strong>
       </div>
       <div className="onu-linha">
         <span>Temperatura</span>
-        <strong>{onu.omddm_temperature != null ? `${onu.omddm_temperature} °C` : '—'}</strong>
+        <strong>{medidaOuTraco(onu.omddm_temperature, '°C')}</strong>
       </div>
       <div className="onu-linha">
         <span>IP</span>

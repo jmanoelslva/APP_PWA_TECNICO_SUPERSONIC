@@ -309,7 +309,15 @@ export default function Auditoria() {
             />
           </div>
           <div className="auditoria-resumo">
-            <span>{dias ? plural(totalEventos) : ''}</span>
+            <span>
+              {dias ? plural(totalEventos) : ''}
+              {dias && !erro && atualizadoEm != null && (
+                <>
+                  {' · '}
+                  <LidoHa momento={atualizadoEm} prefixo="Atualizado" />
+                </>
+              )}
+            </span>
             <span className="auditoria-resumo-acoes">
               {comFiltro && (
                 <button type="button" className="auditoria-limpar" onClick={limparFiltros}>
@@ -325,11 +333,6 @@ export default function Auditoria() {
           </div>
         </div>
 
-        {!erro && dias && dias.length > 0 && (
-          <p className="lista-atualizada">
-            <LidoHa momento={atualizadoEm} prefixo="Atualizado" />
-          </p>
-        )}
         {erro && <EstadoErro mensagem={erro} onTentarDeNovo={() => setRecarga((n) => n + 1)} />}
         {!erro && carregando && !dias && (
           <div className="auditoria-item">

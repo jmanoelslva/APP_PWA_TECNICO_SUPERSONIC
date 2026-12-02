@@ -148,7 +148,7 @@ export default function Ferramentas() {
               </span>
               <span className="ferramentas-item-texto">
                 <strong>Auditoria</strong>
-                <span>Quem alterou ONU e Wi-Fi, e quando</span>
+                <span>Quem fez cada ação no app, e quando</span>
               </span>
               <LuChevronRight size={20} className="ferramentas-item-seta" />
             </Link>

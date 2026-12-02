@@ -430,9 +430,15 @@ export function buscarHistoricoSessoesCpe(
 
 export function atualizarWifiCpe(
   cpePk: number,
-  dados: { wifi_encryption_type?: number; wifi_encryption_password?: string },
+  // nome_rede: guardado no app (o Controllr não tem o campo); "" apaga.
+  dados: { wifi_encryption_type?: number; wifi_encryption_password?: string; nome_rede?: string },
 ): Promise<{ success: boolean; results: unknown }> {
   return put(`cpe/${cpePk}/wifi`, dados)
+}
+
+/** Nome da rede do roteador guardado no app (QR Code e WhatsApp). */
+export function buscarNomeWifiCpe(cpePk: number): Promise<{ success: boolean; nome_rede: string | null }> {
+  return get(`cpe/${cpePk}/wifi-nome`)
 }
 
 export interface DetalhesCpePayload {

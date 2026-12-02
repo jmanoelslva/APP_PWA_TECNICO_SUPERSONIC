@@ -32,11 +32,14 @@ import EstadoErro from '../components/EstadoErro'
 import { useToast } from '../components/Toast/useToast'
 import { CORES, comAlpha } from '../utils/cores'
 import {
+  estadoOnu,
   formatarCep,
   formatarData,
+  formatarDbm,
   formatarDocumento,
   formatarStatusContrato,
   formatarTelefone,
+  medidaOuTraco,
   nivelSinalOnu,
   quandoFoi,
   TEXTO_SINAL_ONU,
@@ -244,10 +247,10 @@ function DetalheClienteConteudo() {
 
                       {resumo && !resumo.carregando && (
                         <p className="detalhe-cliente-lido">
-                          {resumo.online === true ? 'Online agora' : resumo.online === false ? 'Sem sessão agora' : 'Sessão não consultada'}
+                          {resumo.online === true ? 'Online agora' : resumo.online === false ? 'Sem sessão' : 'Sessão não consultada'}
                           {/* Offline: quando caiu (último accounting), como na tela Clientes Offline. */}
                           {resumo.online === false && quandoFoi(resumo.cpe?.date_acct) && (
-                            <> — offline {quandoFoi(resumo.cpe?.date_acct)}</>
+                            <> · offline {quandoFoi(resumo.cpe?.date_acct).replace(' · ', ' (')})</>
                           )}
                           {' · '}
                           <LidoHa momento={resumo.lidoEm} />
@@ -274,20 +277,20 @@ function DetalheClienteConteudo() {
                             <div>
                               <span>Sinal ONU</span>
                               <span className={`detalhe-cliente-sinal-badge ${sinal}`}>
-                                {resumo.onu.omddm_rx_power != null ? `${resumo.onu.omddm_rx_power} dBm` : TEXTO_SINAL_ONU[sinal]}
+                                {resumo.onu.omddm_rx_power != null ? `${formatarDbm(resumo.onu.omddm_rx_power)} dBm` : TEXTO_SINAL_ONU[sinal]}
                               </span>
                             </div>
                           )}
                           {resumo.onu?.distance != null && (
                             <div>
                               <span>Distância</span>
-                              <strong>{resumo.onu.distance} km</strong>
+                              <strong>{medidaOuTraco(resumo.onu.distance, 'km')}</strong>
                             </div>
                           )}
                           {resumo.onu?.state && (
                             <div>
                               <span>Estado ONU</span>
-                              <strong>{resumo.onu.state}</strong>
+                              <strong>{estadoOnu(resumo.onu.state)}</strong>
                             </div>
                           )}
                         </div>

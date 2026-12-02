@@ -17,7 +17,7 @@ function numero(texto: string): number | null {
 }
 
 function db(n: number): string {
-  return n.toLocaleString('pt-BR', { minimumFractionDigits: 1, maximumFractionDigits: 2 })
+  return n.toLocaleString('pt-BR', { minimumFractionDigits: 1, maximumFractionDigits: 2 }).replace('-', '−')
 }
 
 /** Calculadora de potência óptica: sinal esperado na ONU pelo caminho da fibra. */

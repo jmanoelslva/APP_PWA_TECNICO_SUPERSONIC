@@ -68,6 +68,12 @@ IPIFY_API_KEY = os.environ.get("IPIFY_API_KEY", "")
 COLETOR_URL = os.environ.get("COLETOR_URL", "").rstrip("/")
 COLETOR_SERVICO_TOKEN = os.environ.get("COLETOR_SERVICO_TOKEN", "")
 
+# Nome da rede Wi-Fi do roteador por conexão (o Controllr não tem esse campo); ver wifi_nomes.py.
+WIFI_NOMES_PATH = os.environ.get(
+    "WIFI_NOMES_PATH",
+    os.path.join(os.path.dirname(PERMISSOES_PATH), "wifi_nomes.json"),
+)
+
 # KMZ/KML do projeto da rede (ver routers/mapa.py), fora da pasta do deploy.
 MAPA_PROJETO_PATH = os.environ.get("MAPA_PROJETO_PATH", "/opt/supersonic-tecnico/config/projeto.kmz")
 

@@ -10,7 +10,7 @@ export default function CardPppoe({ cpe }: { cpe: CpeDto }) {
 
   return (
     <div className="conexao-card">
-      <h2>Acesso PPPoE (login do cliente)</h2>
+      <h2>Acesso PPPoE</h2>
       <div className="conexao-campo">
         <span>Usuário</span>
         <div className="conexao-campo-valor">

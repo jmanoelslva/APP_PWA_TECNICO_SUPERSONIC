@@ -100,7 +100,7 @@ export default function BuscaOnu({
             enterKeyHint="search"
             id="onu-busca-input"
             type="text"
-            placeholder="Serial ou usuário PPPoE"
+            placeholder="ex.: ZTEGC0A1B2C3 ou maria.silva"
             value={busca}
             onChange={(e) => {
               setBusca(e.target.value)

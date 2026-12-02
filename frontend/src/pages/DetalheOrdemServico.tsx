@@ -49,6 +49,7 @@ import {
   extrairTelefones,
   formatarCep,
   formatarDataHora,
+  formatarDbm,
   formatarStatusContrato,
   formatarTelefone,
   linkLigar,
@@ -947,7 +948,7 @@ function DetalheOrdemServicoConteudo() {
                       ) : (
                         <span className={`detalhe-ordem-sinal ${nivelSinalOnu(onuOs?.omddm_rx_power)}`}>
                           {onuOs?.omddm_rx_power != null
-                            ? `${onuOs.omddm_rx_power} dBm`
+                            ? `${formatarDbm(onuOs.omddm_rx_power)} dBm`
                             : TEXTO_SINAL_ONU[nivelSinalOnu(onuOs?.omddm_rx_power)]}
                         </span>
                       )}

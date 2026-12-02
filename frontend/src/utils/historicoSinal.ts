@@ -138,6 +138,32 @@ export function instanteOlt(texto: string | null | undefined): number | null {
   return Number.isFinite(t) ? t : null
 }
 
+export interface GrupoMarcas {
+  /** Centro do selo no eixo x do gráfico. */
+  x: number
+  /** Posição de cada queda (linha tracejada). */
+  xs: number[]
+  /** "5" ou "6–9" (números da lista). */
+  rotulo: string
+}
+
+/** Marcas a menos de `distancia` uma da outra viram um selo só ("6–9"), sem círculos encavalados. */
+export function agruparMarcas(marcas: { n: number; x: number }[], distancia = 20): GrupoMarcas[] {
+  const ordenadas = [...marcas].sort((a, b) => a.x - b.x)
+  const grupos: { n: number; x: number }[][] = []
+  for (const m of ordenadas) {
+    const ultimo = grupos[grupos.length - 1]
+    if (ultimo && m.x - ultimo[ultimo.length - 1].x < distancia) ultimo.push(m)
+    else grupos.push([m])
+  }
+  return grupos.map((g) => {
+    const ns = g.map((m) => m.n)
+    const min = Math.min(...ns)
+    const max = Math.max(...ns)
+    return { x: (g[0].x + g[g.length - 1].x) / 2, xs: g.map((m) => m.x), rotulo: min === max ? `${min}` : `${min}–${max}` }
+  })
+}
+
 /** Duas maiores unidades: "54 s", "1 min 14 s", "2 h 26 min", "1 d 11 h". */
 export function duracaoCurta(seg: number): string {
   const s = Math.max(0, Math.round(seg))

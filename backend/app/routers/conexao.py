@@ -2,11 +2,12 @@ from typing import Any
 from urllib.parse import urlencode
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
-from .. import contexto_auditoria as contexto
+from .. import contexto_auditoria as contexto, wifi_nomes
 from ..audit import registrar_auditoria
-from ..deps import AuthContext, get_auth_context
+from ..deps import AuthContext, get_auth_context, get_current_session
+from ..sessions import TechnicianSession
 from .permissoes import exigir
 from ..http_errors import detalhe_erro
 from ..where import OPER_EQ, OPER_GTE, OPER_ILIKE, OPER_IN, OPER_IS_NOT, OPER_LTE, corpo, where_and, where_eq
@@ -158,6 +159,14 @@ def _alteracoes_cpe(antes: dict[str, Any] | None, enviado: dict[str, Any]) -> li
 class WifiCpePayload(BaseModel):
     wifi_encryption_type: int | None = None
     wifi_encryption_password: str | None = None
+    # Nome da rede (SSID): guardado no app, não no Controllr. None = não altera; "" apaga.
+    nome_rede: str | None = Field(default=None, max_length=wifi_nomes.TAMANHO_MAXIMO)
+
+
+@router.get("/{cpe_pk}/wifi-nome")
+async def nome_wifi_cpe(cpe_pk: int, _sessao: TechnicianSession = Depends(get_current_session)) -> dict[str, Any]:
+    """Nome da rede do roteador guardado no app (para o QR Code e o envio pelo WhatsApp)."""
+    return {"success": True, "nome_rede": wifi_nomes.obter(cpe_pk)}
 
 
 @router.put("/{cpe_pk}/wifi")
@@ -174,15 +183,21 @@ async def atualizar_wifi_cpe(
     resposta = await ctx.controllr.cpe_update(urlencode(campos))
     if not resposta.success:
         raise HTTPException(status_code=400, detail=detalhe_erro("Não foi possível atualizar o Wi-Fi.", resposta))
+    nome_anterior = wifi_nomes.obter(cpe_pk)
+    nome_alterado = payload.nome_rede is not None and payload.nome_rede.strip() != (nome_anterior or "")
+    if nome_alterado:
+        wifi_nomes.gravar(cpe_pk, payload.nome_rede)
     # Senha anterior e nova na auditoria; sem mudança, sem registro; sem "antes", registra.
     a = antes or {}
     senha_alterada = payload.wifi_encryption_password is not None and \
         payload.wifi_encryption_password != _texto(a.get("cpe_wifi_encryption_password"))
     tipo_alterado = payload.wifi_encryption_type is not None and \
         _texto(payload.wifi_encryption_type) != _texto(a.get("cpe_wifi_encryption_type"))
-    if antes is None or senha_alterada or tipo_alterado:
+    if antes is None or senha_alterada or tipo_alterado or nome_alterado:
         registrar_auditoria(request, ctx.session, "cpe.editar_wifi",
-                            _alvo_cpe(cpe_pk, antes, wifi_tipo_anterior=a.get("cpe_wifi_encryption_type"),
+                            _alvo_cpe(cpe_pk, antes, nome_rede_anterior=nome_anterior if nome_alterado else None,
+                                      nome_rede=payload.nome_rede.strip() if nome_alterado else None,
+                                      wifi_tipo_anterior=a.get("cpe_wifi_encryption_type"),
                                       senha_wifi_alterada=senha_alterada if antes else None,
                                       senha_wifi_anterior=a.get("cpe_wifi_encryption_password"),
                                       wifi_tipo=payload.wifi_encryption_type,

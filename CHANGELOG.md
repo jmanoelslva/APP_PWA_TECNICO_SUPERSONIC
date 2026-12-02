@@ -9,6 +9,8 @@ e este projeto adere ao [Versionamento Semântico](https://semver.org/lang/pt-BR
 
 ### Adicionado
 
+- **Conexão › Roteador:** nome da rede (SSID) guardado no app técnico por conexão (o Controllr não tem esse campo),
+  com QR Code e envio pelo WhatsApp; a troca do nome entra na auditoria.
 - **Portas LAN da ONU** (aba Sinal): lidas pelo Coletor de OLTs ao abrir a ONU (C-DATA, Datacom, ZTE e VSOL), com
   estado de cada porta (conectada ou sem cabo), velocidade e duplex. Porta abaixo da velocidade ou sem
   nenhum cabo traz a causa e o que verificar. ONU offline mostra a última leitura. Liberado a todo técnico
@@ -43,6 +45,12 @@ e este projeto adere ao [Versionamento Semântico](https://semver.org/lang/pt-BR
   ação, nunca aceitos do app. Etapa de OS de outro chamado e serial de ONU em outra posição são recusados antes de agir.
 - **QR do Wi-Fi:** nome e senha com acento codificados em UTF-8 (necessário com o qrcode-generator 2).
 - **Lista de quedas:** "Offline agora" só na queda mais recente e só com a ONU fora; nas outras, "Volta não registrada".
+- **Telas padronizadas:** sinal em dBm com vírgula, sinal de menos e uma casa em todas as telas; estado "Down/Up" vira
+  "Offline/Online"; motivo da queda com o mesmo texto da lista; distância e temperatura 0 viram "—"; última queda é a
+  mais recente entre Controllr e Coletor; quedas próximas no gráfico viram um selo ("6–9") e os cortes vão para a
+  legenda; textos alinhados entre Clientes offline, Auditoria, Ferramentas, Credenciais, Conexão e buscas.
+- **Dependências:** glob 14 e minimatch 11 no build (npm audit sem alertas); o instalador atualiza o backend inteiro,
+  como o CI instala e testa.
 - **Dependências:** vite-plugin-pwa 2, vitest 5, TypeScript 7, jsdom 31, jest-dom 8, qrcode-generator 2, @types/node 26;
   backend com mínimos fastapi 0.165, uvicorn 0.55, cryptography 51 e pywebpush 2.5 (pip-audit limpo).
 - **Auditoria sem cliente:** reiniciar, remover, renomear e atualizar ONU passam a registrar cliente e

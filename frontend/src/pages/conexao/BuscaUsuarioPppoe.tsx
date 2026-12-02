@@ -56,7 +56,7 @@ export default function BuscaUsuarioPppoe({
           enterKeyHint="search"
           id="conexao-usuario-input"
           type="text"
-          placeholder="Usuário PPPoE"
+          placeholder="ex.: maria.silva"
           value={busca}
           onChange={(e) => setBusca(e.target.value)}
           onFocus={() => setListaAberta(true)}
