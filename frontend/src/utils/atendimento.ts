@@ -61,8 +61,9 @@ export function mesmoAtendimento(atual: Atendimento | null, novo: DadosAtendimen
 
 /** Mesmo atendimento completa; outro cliente começa do zero. */
 export function juntarAtendimento(atual: Atendimento | null, novo: DadosAtendimento, agora = Date.now()): Atendimento {
-  const base = mesmoAtendimento(atual, novo) ? atual : null
-  const limpo = Object.fromEntries(Object.entries(novo).filter(([, v]) => v != null && v !== '')) as DadosAtendimento
+  // pk 0 é "sem vínculo" no Controllr (ONU sem cliente): conta como ausente.
+  const limpo = Object.fromEntries(Object.entries(novo).filter(([, v]) => v != null && v !== '' && v !== 0)) as DadosAtendimento
+  const base = mesmoAtendimento(atual, limpo) ? atual : null
   return { ...(base ?? {}), ...limpo, em: agora }
 }
 
@@ -95,11 +96,11 @@ export function osDoCliente<T extends ComChamado>(ordens: T[], clientPk: number)
 export function destinosAtendimento(a: Atendimento | null): Partial<Record<TelaAtendimento, string>> {
   if (!a) return {}
   const d: Partial<Record<TelaAtendimento, string>> = {}
-  if (a.clientPk != null) d.cliente = `/clientes/${a.clientPk}`
-  if (a.cpePk != null) d.conexao = `/conexao?cpe_pk=${a.cpePk}`
+  if (a.clientPk) d.cliente = `/clientes/${a.clientPk}`
+  if (a.cpePk) d.conexao = `/conexao?cpe_pk=${a.cpePk}`
   if (a.pppoe) d.onu = `/onu?username=${encodeURIComponent(a.pppoe)}`
-  if (a.ticketPk != null) d.os = `/os/${a.ticketPk}`
+  if (a.ticketPk) d.os = `/os/${a.ticketPk}`
   else if (a.cliente) d.os = `/suporte?busca=${encodeURIComponent(a.cliente)}`
-  if (a.clientPk != null) d.financeiro = `/financeiro?client_pk=${a.clientPk}`
+  if (a.clientPk) d.financeiro = `/financeiro?client_pk=${a.clientPk}`
   return d
 }

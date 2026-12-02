@@ -53,7 +53,7 @@ export default function CardDetalhesOnu({
   const [portaRoteador, setPortaRoteador] = useState<number | undefined>()
   useEffect(() => {
     setPortaRoteador(undefined)
-    if (onu.cpe_pk == null || !onu.cpe_v4_ip_last) return
+    if (!onu.cpe_pk || !onu.cpe_v4_ip_last) return
     let ativo = true
     buscarCpe({ cpe_pk: onu.cpe_pk })
       .then((r) => ativo && setPortaRoteador(r.results[0]?.access_port))

@@ -7,6 +7,16 @@ e este projeto adere ao [Versionamento Semântico](https://semver.org/lang/pt-BR
 
 ## [Não lançado]
 
+## [1.39.1] - 2026-12-02
+
+### Corrigido
+
+- **Conexão após associar ONU:** o atalho "Conexão" da barra do atendimento abria com o erro "Informe client_pk,
+  contract_pk, cpe_pk, username ou dp_pk". A ONU sem vínculo vem com conexão 0, e a tela não atualizava esse valor
+  depois de associar. Agora usa a conexão escolhida, e pk 0 não gera atalho.
+- **Conexão com pk 0 ou inválido no endereço:** a tela abre vazia, sem o erro do servidor.
+- **Detalhes da ONU:** não consulta a conexão quando a ONU não tem vínculo.
+
 ## [1.39.0] - 2026-12-02
 
 ### Adicionado
@@ -1311,7 +1321,8 @@ aplicativo.
   inferior.
 - Link de Contrato na tela de ONU.
 
-[não lançado]: https://github.com/jmanoelslva/APP_PWA_TECNICO_SUPERSONIC/compare/v1.38.0...HEAD
+[não lançado]: https://github.com/jmanoelslva/APP_PWA_TECNICO_SUPERSONIC/compare/v1.39.1...HEAD
+[1.39.1]: https://github.com/jmanoelslva/APP_PWA_TECNICO_SUPERSONIC/compare/v1.39.0...v1.39.1
 [1.39.0]: https://github.com/jmanoelslva/APP_PWA_TECNICO_SUPERSONIC/compare/v1.38.0...v1.39.0
 [1.38.0]: https://github.com/jmanoelslva/APP_PWA_TECNICO_SUPERSONIC/compare/v1.37.0...v1.38.0
 [1.25.0]: https://github.com/jmanoelslva/APP_PWA_TECNICO_SUPERSONIC/compare/v1.24.0...v1.25.0

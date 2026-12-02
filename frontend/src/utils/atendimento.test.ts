@@ -28,6 +28,13 @@ describe('juntarAtendimento', () => {
   })
 })
 
+describe('juntarAtendimento com pk 0', () => {
+  it('ONU sem vínculo não apaga a conexão já conhecida', () => {
+    const a = juntarAtendimento({ clientPk: 5, cpePk: 70, pppoe: 'ana', em: 1 }, { clientPk: 0, cpePk: 0, pppoe: 'ana' }, 2)
+    expect(a).toEqual({ clientPk: 5, cpePk: 70, pppoe: 'ana', em: 2 })
+  })
+})
+
 describe('destinosAtendimento', () => {
   it('monta os caminhos que tem dado para montar', () => {
     expect(destinosAtendimento({ clientPk: 5, cliente: 'Ana Ribeiro', cpePk: 70, pppoe: 'ana@x', em: 1 })).toEqual({
@@ -37,6 +44,9 @@ describe('destinosAtendimento', () => {
       os: '/suporte?busca=Ana%20Ribeiro',
       financeiro: '/financeiro?client_pk=5',
     })
+  })
+  it('pk 0 (ONU sem vínculo) não gera caminho', () => {
+    expect(destinosAtendimento({ clientPk: 0, cpePk: 0, em: 1 })).toEqual({})
   })
   it('com OS no atendimento, OS abre ela', () => {
     expect(destinosAtendimento({ ticketPk: 9, em: 1 }).os).toBe('/os/9')

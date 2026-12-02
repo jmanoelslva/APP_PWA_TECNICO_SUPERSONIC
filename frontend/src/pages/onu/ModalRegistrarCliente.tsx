@@ -36,7 +36,7 @@ export default function ModalRegistrarCliente({
 }: {
   onu: OnuDto
   onFechar: () => void
-  onAssociado: (clientPk: number, clientNome: string | undefined) => void
+  onAssociado: (clientPk: number, clientNome: string | undefined, cpePk: number) => void
 }) {
   // "Voltar" do celular fecha a janela.
   useFecharComVoltar(true, onFechar)
@@ -158,7 +158,7 @@ export default function ModalRegistrarCliente({
         wancfg_pppoe_svcname: onu.wancfg_pppoe_svcname,
         wancfg_local_ip: onu.wancfg_local_ip,
       })
-      onAssociado(selecionado.client_pk, selecionado.cliente.client_complete_name)
+      onAssociado(selecionado.client_pk, selecionado.cliente.client_complete_name, cpeEscolhida.cpe_pk)
     } catch (excecao) {
       toast(excecao instanceof ApiError ? excecao.message : 'Não foi possível associar esta ONU ao cliente.')
     } finally {

@@ -49,8 +49,10 @@ const CHAVE_ABA = 'supersonic-tecnico-aba-conexao'
 
 export default function Conexao() {
   const [params, setParams] = useSearchParams()
-  const cpePkParam = params.get('cpe_pk')
-  const contractPkParam = params.get('contract_pk')
+  // pk 0 ou inválido: conta como ausente (ONU sem vínculo, caminho antigo).
+  const pkValido = (v: string | null) => (Number(v) > 0 ? v : null)
+  const cpePkParam = pkValido(params.get('cpe_pk'))
+  const contractPkParam = pkValido(params.get('contract_pk'))
   const usernameParam = params.get('username')
   // cpe_pk tem prioridade.
   const temParametroInicial = !!cpePkParam || !!usernameParam || !!contractPkParam

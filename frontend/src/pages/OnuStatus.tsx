@@ -411,10 +411,10 @@ export default function OnuStatus() {
               setRegistrandoCliente(false)
               setRecemRegistrada(null)
             }}
-            onAssociado={(clientPk, clientNome) => {
+            onAssociado={(clientPk, clientNome, cpePk) => {
               setRegistrandoCliente(false)
               setRecemRegistrada(null)
-              setOnu((atual) => (atual ? { ...atual, client_pk: clientPk, client_name: clientNome } : atual))
+              setOnu((atual) => (atual ? { ...atual, client_pk: clientPk, client_name: clientNome, cpe_pk: cpePk } : atual))
               toast('ONU associada ao cliente com sucesso.', 'sucesso')
             }}
           />
