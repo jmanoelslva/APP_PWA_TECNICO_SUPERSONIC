@@ -27,10 +27,9 @@
 
 set -euo pipefail
 
-# O script se atualiza com "git pull" no meio da execução (passo 5). O bash
-# lê o arquivo aos poucos, então o corpo todo fica dentro de { ... } para ser
-# lido inteiro antes de começar — senão a versão nova poderia ser executada
-# pela metade, a partir da posição em que a antiga estava.
+# O script se atualiza com "git pull" (passo 2b) e recomeça se o próprio instalador mudou. O bash lê o
+# arquivo aos poucos, então o corpo todo fica dentro de { ... } para ser lido inteiro antes de começar —
+# senão a versão nova poderia ser executada pela metade, a partir da posição em que a antiga estava.
 {
 
 # --------------------------------------------------------------------------
@@ -133,6 +132,28 @@ fi
 
 if ! command -v apt-get >/dev/null 2>&1; then
   err "Este instalador é só para Debian/Ubuntu (precisa de apt-get)."
+fi
+
+# --------------------------------------------------------------------------
+# 2b. Instalador sempre na versão do repositório
+# --------------------------------------------------------------------------
+# O git pull do passo 5 traria um install.sh novo que só valeria na execução seguinte. Atualiza aqui e, se o
+# próprio instalador mudou, recomeça com a versão nova — antes das perguntas, então a entrada segue intacta.
+# INSTALADOR_REINICIADO evita recomeçar em laço.
+if [ -z "${INSTALADOR_REINICIADO:-}" ] && [ -d "$INSTALL_DIR/.git" ] && command -v git >/dev/null 2>&1; then
+  git_pre() { git -c safe.directory="$INSTALL_DIR" -C "$INSTALL_DIR" "$@"; }
+  info "Buscando a versão mais recente do projeto..."
+  [ -z "$(git_pre status --porcelain --untracked-files=no)" ] || git_pre checkout -- .
+  # Rodando o arquivo do repositório (o normal), o pull troca esse arquivo: compara antes e depois.
+  # Rodando uma cópia de outro lugar, compara a cópia com a do repositório.
+  antes="$(git_pre hash-object deploy/install.sh 2>/dev/null || true)"
+  git_pre pull --ff-only --quiet || warn "Não foi possível atualizar o projeto agora; seguindo com o instalador atual."
+  depois="$(git_pre hash-object deploy/install.sh 2>/dev/null || true)"
+  if [ "$antes" != "$depois" ] || ! cmp -s "$0" "$INSTALL_DIR/deploy/install.sh"; then
+    info "Instalador atualizado no repositório; recomeçando com a versão nova..."
+    trap - ERR
+    exec env INSTALADOR_REINICIADO=1 bash "$INSTALL_DIR/deploy/install.sh" "$@"
+  fi
 fi
 
 # --------------------------------------------------------------------------
