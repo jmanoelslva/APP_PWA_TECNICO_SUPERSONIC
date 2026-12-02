@@ -9,6 +9,7 @@ export type AcaoPermissao =
   | 'onu_reiniciar'
   | 'cto_cadastrar'
   | 'cto_editar'
+  | 'cto_excluir'
   | 'fin_ver'
   | 'fin_liberar'
   | 'os_desfazer'
@@ -23,6 +24,7 @@ export const NOME_ACAO: Record<AcaoPermissao, string> = {
   onu_reiniciar: 'Reiniciar e renomear ONU',
   cto_cadastrar: 'Cadastrar CTO',
   cto_editar: 'Editar CTO',
+  cto_excluir: 'Excluir CTO',
   fin_ver: 'Ver Financeiro',
   fin_liberar: 'Liberação de confiança',
   os_desfazer: 'Desfazer etapa da OS',
@@ -36,6 +38,7 @@ export const DESCRICAO_ACAO: Partial<Record<AcaoPermissao, string>> = {
   onu_remover: 'Remove a ONU da OLT; o cliente fica sem conexão',
   onu_associar: 'Vincular a ONU a um contrato',
   cto_editar: 'Posição, cor e capacidade',
+  cto_excluir: 'Só CTO sem conexão gravada nas portas',
   fin_ver: 'Faturas do cliente',
   fin_liberar: 'Libera a internet de cliente em atraso',
   os_desfazer: 'Resposta, início ou finalização',

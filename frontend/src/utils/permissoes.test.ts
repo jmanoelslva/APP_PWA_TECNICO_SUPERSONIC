@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import type { EstadoPermissoes, TecnicoPermissao } from '../api/client'
 import { agruparAcoes, filtrarTecnicos, liberadas, quandoCurto } from './permissoes'
 
-const tudo = { coletor: false, auditoria: false, onu_remover: true, onu_associar: true, onu_reiniciar: true, cto_cadastrar: true, cto_editar: true, fin_ver: true, fin_liberar: true, os_desfazer: true, tela_offline: true, tela_mapa: true }
+const tudo = { coletor: false, auditoria: false, onu_remover: true, onu_associar: true, onu_reiniciar: true, cto_cadastrar: true, cto_editar: true, cto_excluir: false, fin_ver: true, fin_liberar: true, os_desfazer: true, tela_offline: true, tela_mapa: true }
 const tec = (usuario: string, nome: string | null, perfil: string | null): TecnicoPermissao => ({
   usuario, nome, perfil, admin: perfil === null, nunca_entrou: false, excecoes: {}, acoes: tudo,
 })

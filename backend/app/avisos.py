@@ -54,11 +54,22 @@ def _login(usuario: str) -> str:
 # ------------------------------------------------------------------ inscrições
 
 
+class EndpointDeOutroTecnico(Exception):
+    """Endpoint já inscrito por outro técnico com chaves diferentes."""
+
+
 def inscrever(usuario: str, inscricao: dict[str, Any]) -> None:
-    """Um celular (endpoint) fica só com o último técnico que ativou."""
+    """Um celular (endpoint) fica só com o último técnico que ativou. Troca de técnico só com as mesmas chaves (mesmo
+    navegador); chaves diferentes = outro aparelho tentando tomar o endpoint."""
     endpoint = inscricao["endpoint"]
     with _lock:
         todas: dict[str, list[dict[str, Any]]] = _ler("inscricoes.json", {})
+        for login, lista in todas.items():
+            if login == _login(usuario):
+                continue
+            for i in lista:
+                if i["endpoint"] == endpoint and i.get("keys") != inscricao.get("keys"):
+                    raise EndpointDeOutroTecnico()
         for login in list(todas):
             todas[login] = [i for i in todas[login] if i["endpoint"] != endpoint]
             if not todas[login]:

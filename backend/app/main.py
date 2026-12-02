@@ -7,6 +7,7 @@ from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 
 from . import sessions, vigia_os
+from .brbyteapi import sessao_http
 from .config import APP_VERSION, CORS_ALLOW_ORIGINS
 from .routers import (
     auditoria,
@@ -52,9 +53,18 @@ async def ciclo_de_vida(_app: FastAPI) -> AsyncIterator[None]:
             tarefa.cancel()
             with contextlib.suppress(asyncio.CancelledError):
                 await tarefa
+        await sessao_http.fechar()
 
 
-app = FastAPI(title="SUPERSONIC Técnico API", version=APP_VERSION, lifespan=ciclo_de_vida)
+# Sem /docs, /redoc e /openapi.json: o app não usa e o mapa das rotas não fica público.
+app = FastAPI(
+    title="SUPERSONIC Técnico API",
+    version=APP_VERSION,
+    lifespan=ciclo_de_vida,
+    docs_url=None,
+    redoc_url=None,
+    openapi_url=None,
+)
 
 app.add_middleware(
     CORSMiddleware,

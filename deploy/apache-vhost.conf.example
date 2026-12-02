@@ -57,6 +57,10 @@
     # sistema (mesmo ajuste feito no vhost do app cliente).
     Alias /icons /var/www/supersonic-tecnico/dist/icons
 
+    # Varredura de arquivos sensíveis (.env, .git, .php, wp-*): 404 em vez do
+    # index.html do SPA, para o robô não tomar o 200 como arquivo encontrado.
+    RedirectMatch 404 "^/(?!\.well-known/)\.|\.(php\d?|aspx?|jsp|cgi|env|bak|old|orig|save|swp|sql|ini|log|sh|ya?ml|toml|pem|key)$|^/(wp-|wordpress|cgi-bin|phpmyadmin|pma|xampp|vendor|server-status|actuator)"
+
     <Directory /var/www/supersonic-tecnico/dist>
         Options -Indexes
         AllowOverride None

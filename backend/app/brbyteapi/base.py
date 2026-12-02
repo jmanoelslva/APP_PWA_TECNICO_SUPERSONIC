@@ -1,10 +1,11 @@
 import json
 import re as regex
-from aiohttp import ClientResponse, ClientSession, ClientTimeout, FormData
+from aiohttp import ClientResponse, ClientTimeout, FormData
 from pydantic import GetCoreSchemaHandler
 from pydantic_core import core_schema
 from typing import Any
 
+from . import sessao_http
 from .response import Response
 
 class BrByteAPIBase():
@@ -81,6 +82,5 @@ class BrByteAPIBase():
             
     async def call_api_post(self, api_path: str, data: str | FormData | None = None) -> Response[dict[str, Any]]:
         url = f"{self.server_url}{api_path}"
-        async with ClientSession() as session:
-            async with session.post(url=url, data=data, headers=self.headers, timeout=self.timeout) as response:
-                return await self.__process_and_sanitize_response(response)
+        async with sessao_http.obter().post(url=url, data=data, headers=self.headers, timeout=self.timeout) as response:
+            return await self.__process_and_sanitize_response(response)

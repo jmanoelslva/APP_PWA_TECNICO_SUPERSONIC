@@ -19,6 +19,7 @@ logger = logging.getLogger(__name__)
 
 # Dados de ONU para registros antigos (só onu_pk/olt_pk), em cache por 10 min. Só vale a linha cujo pk confere.
 _VALIDADE_S = 600
+_MAX_CACHE = 2000
 BUSCAS_POR_CONSULTA = 60
 _cache: dict[tuple[str, int], tuple[float, dict[str, Any] | None]] = {}
 
@@ -42,7 +43,14 @@ async def _onu_por(ctx: AuthContext, campo: str, valor: int) -> dict[str, Any] |
                     break
     except Exception:
         logger.exception("Auditoria: não foi possível buscar %s=%s no Controllr", campo, valor)
-    _cache[chave] = (time.monotonic(), achada)
+    agora = time.monotonic()
+    if len(_cache) >= _MAX_CACHE:
+        # Tira as vencidas; se ainda cheio, esvazia.
+        for k in [k for k, (t, _) in _cache.items() if agora - t >= _VALIDADE_S]:
+            del _cache[k]
+        if len(_cache) >= _MAX_CACHE:
+            _cache.clear()
+    _cache[chave] = (agora, achada)
     return achada
 
 
@@ -99,8 +107,8 @@ async def acesso(session: TechnicianSession = Depends(get_current_session)) -> d
 async def listar(
     tecnico: str | None = Query(default=None, max_length=64),
     acao: str | None = Query(default=None, max_length=64),
-    de: str | None = Query(default=None, description="AAAA-MM-DD"),
-    ate: str | None = Query(default=None, description="AAAA-MM-DD"),
+    de: str | None = Query(default=None, max_length=32, description="AAAA-MM-DD"),
+    ate: str | None = Query(default=None, max_length=32, description="AAAA-MM-DD"),
     limite: int = Query(default=200, ge=1, le=1000),
     busca: str | None = Query(default=None, max_length=80),
     ctx: AuthContext = Depends(get_auth_context),

@@ -126,11 +126,13 @@ def _etapa_marcada(
 
 
 _DATA = re.compile(r"^\d{4}-\d{2}-\d{2}$")
+_PAGINA_RESUMO = 200
+_TETO_RESUMO = 1000
 
 
 @router.get("/resumo-dia")
 async def resumo_do_dia(
-    data: str = Query(description="Dia no formato AAAA-MM-DD (data do celular do técnico)"),
+    data: str = Query(max_length=32, description="Dia no formato AAAA-MM-DD (data do celular do técnico)"),
     ctx: AuthContext = Depends(get_auth_context),
 ) -> dict[str, Any]:
     """Agendadas e concluídas do dia (finalizada ou fechada; cancelada não conta)."""
@@ -142,16 +144,25 @@ async def resumo_do_dia(
         {"field": "op_date_sched", "oper": OPER_LTE, "value": f"{data} 23:59:59"},
     ]
     where = where_and(faixa, {"field": "op_deleted", "oper": _OPER_IGUAL_OU_NULO, "value": False})
-    resposta = await ctx.controllr.call_api_post(
-        "/support_ctl/os/list", corpo(where, start=0, limit=200, sort="op_date_sched", dir="ASC")
-    )
-    if not resposta.success:
-        raise HTTPException(status_code=400, detail=detalhe_erro("Não foi possível carregar o resumo do dia.", resposta))
+    # O Controllr não filtra pelo técnico: lê o dia inteiro em páginas, até o teto.
+    todas: list[dict[str, Any]] = []
+    start = 0
+    while True:
+        resposta = await ctx.controllr.call_api_post(
+            "/support_ctl/os/list",
+            corpo(where, start=start, limit=_PAGINA_RESUMO, sort="op_date_sched", dir="ASC"),
+        )
+        if not resposta.success:
+            raise HTTPException(status_code=400, detail=detalhe_erro("Não foi possível carregar o resumo do dia.", resposta))
+        todas.extend(resposta.results)
+        start += _PAGINA_RESUMO
+        if len(resposta.results) < _PAGINA_RESUMO or start >= min(resposta.total, _TETO_RESUMO):
+            break
 
     login = ctx.session.username.strip().lower()
     ordens = [
         o
-        for o in resposta.results
+        for o in todas
         if str(o.get("staff_username") or "").strip().lower() == login and not o.get("op_date_cancel")
     ]
     ultimo = await _ultimos_eventos(ctx, ordens) or {}

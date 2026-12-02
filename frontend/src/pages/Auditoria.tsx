@@ -54,6 +54,7 @@ const ACOES: { valor: string; rotulo: string; icone: IconType; cor: string }[] =
   { valor: 'cpe.editar_observacao', rotulo: 'Alterou observação da conexão', icone: LuStickyNote, cor: CORES.conexao },
   { valor: 'cto.criar', rotulo: 'Cadastrou CTO', icone: LuMapPinPlus, cor: CORES.conexao },
   { valor: 'cto.editar', rotulo: 'Editou CTO', icone: LuNetwork, cor: CORES.conexao },
+  { valor: 'cto.excluir', rotulo: 'Excluiu CTO', icone: LuTrash2, cor: CORES.erro },
   { valor: 'endereco.criar', rotulo: 'Criou endereço', icone: LuMapPinPlus, cor: CORES.endereco },
   { valor: 'endereco.editar', rotulo: 'Editou endereço', icone: LuMapPin, cor: CORES.endereco },
   { valor: 'endereco.excluir', rotulo: 'Excluiu endereço', icone: LuMapPinOff, cor: CORES.erro },
@@ -74,7 +75,7 @@ const ACOES: { valor: string; rotulo: string; icone: IconType; cor: string }[] =
 ]
 const POR_ACAO = Object.fromEntries(ACOES.map((a) => [a.valor, a]))
 // Ações que apagam algo: borda vermelha no cartão.
-const GRAVES = new Set(['onu.remover', 'endereco.excluir', 'os.cancelar'])
+const GRAVES = new Set(['onu.remover', 'endereco.excluir', 'os.cancelar', 'cto.excluir'])
 
 // O backend filtra pelo prefixo da ação ("onu." pega todas da ONU).
 const GRUPOS_ACAO: { grupo: string; opcoes: { valor: string; rotulo: string }[] }[] = [
@@ -107,6 +108,7 @@ const GRUPOS_ACAO: { grupo: string; opcoes: { valor: string; rotulo: string }[] 
       { valor: 'cto.', rotulo: 'Tudo da CTO' },
       { valor: 'cto.criar', rotulo: 'Cadastros' },
       { valor: 'cto.editar', rotulo: 'Edições (posição, cor, capacidade)' },
+      { valor: 'cto.excluir', rotulo: 'Exclusões' },
     ],
   },
   {

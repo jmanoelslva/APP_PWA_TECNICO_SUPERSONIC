@@ -43,7 +43,7 @@ async def buscar_cpe(
     client_pk: int | None = Query(default=None),
     contract_pk: int | None = Query(default=None),
     cpe_pk: int | None = Query(default=None),
-    username: str | None = Query(default=None, description="Usuário PPPoE do CPE — mesma busca que sai da tela do cliente"),
+    username: str | None = Query(default=None, max_length=120, description="Usuário PPPoE do CPE — mesma busca que sai da tela do cliente"),
     dp_pk: int | None = Query(default=None, description="CTO — conexões cadastradas nela (portas ocupadas)"),
     ctx: AuthContext = Depends(get_auth_context),
 ) -> dict[str, Any]:
@@ -94,9 +94,9 @@ async def sessao_online_cpe(cpe_pk: int, ctx: AuthContext = Depends(get_auth_con
 @router.get("/{cpe_pk}/historico-sessoes")
 async def historico_sessoes_cpe(
     cpe_pk: int,
-    username: str | None = Query(default=None, description="Filtra pelo usuário PPPoE (contém, mesmo comportamento do painel)"),
-    data_inicio: str | None = Query(default=None, description="'YYYY-MM-DD HH:MM:SS' — início do período (inclusive)"),
-    data_fim: str | None = Query(default=None, description="'YYYY-MM-DD HH:MM:SS' — fim do período (inclusive)"),
+    username: str | None = Query(default=None, max_length=120, description="Filtra pelo usuário PPPoE (contém, mesmo comportamento do painel)"),
+    data_inicio: str | None = Query(default=None, max_length=32, description="'YYYY-MM-DD HH:MM:SS' — início do período (inclusive)"),
+    data_fim: str | None = Query(default=None, max_length=32, description="'YYYY-MM-DD HH:MM:SS' — fim do período (inclusive)"),
     page: int = Query(default=1, ge=1),
     limit: int = Query(default=15, ge=1, le=100),
     ctx: AuthContext = Depends(get_auth_context),

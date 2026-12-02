@@ -61,8 +61,8 @@ def pppoe_igual(onu: Any, username: str) -> bool:
 
 @router.get("/busca")
 async def buscar_onu(
-    serial: str | None = Query(default=None, description="Serial da ONU, impresso no equipamento"),
-    username: str | None = Query(default=None, description="Usuário PPPoE do CPE do cliente — filtro confiável para localizar a ONU dele"),
+    serial: str | None = Query(default=None, max_length=64, description="Serial da ONU, impresso no equipamento"),
+    username: str | None = Query(default=None, max_length=120, description="Usuário PPPoE do CPE do cliente — filtro confiável para localizar a ONU dele"),
     cpe_pk: int | None = Query(default=None),
     olt_pk: int | None = Query(default=None),
     ctx: AuthContext = Depends(get_auth_context),
@@ -296,7 +296,7 @@ async def ler_portas_lan(
 async def atualizar_info_onu(
     onu_pk: int,
     olt_pk: int = Query(...),
-    onu_serial: str = Query(...),
+    onu_serial: str = Query(..., max_length=64),
     slot_id: int = Query(...),
     port_id: int = Query(...),
     onu_id: int = Query(...),

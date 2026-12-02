@@ -2,9 +2,10 @@ import logging
 import time
 from dataclasses import dataclass
 
-from aiohttp import ClientSession, ClientTimeout
+from aiohttp import ClientTimeout
 from fastapi import Cookie, Depends, HTTPException
 
+from .brbyteapi import sessao_http
 from .brbyteapi.controllr import AsyncControllr
 from .config import CONTROLLR_LIVENESS_CHECK_SECONDS, CONTROLLR_URL, SESSION_COOKIE_NAME
 from .sessions import TechnicianSession, delete_session, get_session
@@ -16,18 +17,17 @@ async def encerrar_sessao_controllr(username: str, cookie: str) -> None:
     """Encerra no Controllr a sessão do /login; sem isso ela fica ativa até o lease expirar."""
     try:
         timeout = ClientTimeout(10)
-        async with ClientSession() as http:
-            async with http.post(
-                f"{CONTROLLR_URL}/session/logout",
-                headers={"Cookie": cookie},
-                timeout=timeout,
-            ) as resposta:
-                if resposta.status >= 400:
-                    corpo = await resposta.text()
-                    logger.warning(
-                        "Falha ao encerrar sessão de %s no Controllr: HTTP %s — %s",
-                        username, resposta.status, corpo[:300],
-                    )
+        async with sessao_http.obter().post(
+            f"{CONTROLLR_URL}/session/logout",
+            headers={"Cookie": cookie},
+            timeout=timeout,
+        ) as resposta:
+            if resposta.status >= 400:
+                corpo = await resposta.text()
+                logger.warning(
+                    "Falha ao encerrar sessão de %s no Controllr: HTTP %s — %s",
+                    username, resposta.status, corpo[:300],
+                )
     except Exception:
         logger.exception("Erro ao chamar /session/logout no Controllr para %s", username)
 
@@ -36,21 +36,20 @@ async def _controllr_sessao_viva(cookie: str) -> bool:
     """Sessão ainda aceita? /web_auth/acl_perm/list funciona para qualquer cargo (/sys/message/count dá 403 a técnico)."""
     try:
         timeout = ClientTimeout(10)
-        async with ClientSession() as http:
-            async with http.post(
-                f"{CONTROLLR_URL}/web_auth/acl_perm/list",
-                headers={"Cookie": cookie},
-                timeout=timeout,
-            ) as resposta:
-                if resposta.status >= 400:
-                    logger.warning("Liveness Controllr: HTTP %s", resposta.status)
-                    return False
-                try:
-                    corpo = await resposta.json(content_type=None)
-                except Exception:
-                    logger.warning("Liveness Controllr: resposta sem JSON válido")
-                    return False
-                return bool(corpo.get("success", False))
+        async with sessao_http.obter().post(
+            f"{CONTROLLR_URL}/web_auth/acl_perm/list",
+            headers={"Cookie": cookie},
+            timeout=timeout,
+        ) as resposta:
+            if resposta.status >= 400:
+                logger.warning("Liveness Controllr: HTTP %s", resposta.status)
+                return False
+            try:
+                corpo = await resposta.json(content_type=None)
+            except Exception:
+                logger.warning("Liveness Controllr: resposta sem JSON válido")
+                return False
+            return bool(corpo.get("success", False))
     except Exception:
         logger.exception("Falha ao checar liveness da sessão do técnico no Controllr")
         # Falha de rede não desloga.

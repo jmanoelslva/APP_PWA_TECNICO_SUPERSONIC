@@ -17,7 +17,7 @@ router = APIRouter(prefix="/ferramentas", tags=["ferramentas"])
 @router.get("/meu-ip")
 async def meu_ip(
     request: Request,
-    ip: str | None = Query(default=None),
+    ip: str | None = Query(default=None, max_length=64),
     _sessao: TechnicianSession = Depends(get_current_session),
 ) -> dict[str, Any]:
     if not IPIFY_API_KEY:
@@ -31,10 +31,12 @@ async def meu_ip(
                 "https://geo.ipify.org/api/v2/country,city",
                 params={"apiKey": IPIFY_API_KEY, "ipAddress": ip_consultado},
             ) as resposta:
-                dados = await resposta.json()
                 if resposta.status != 200:
                     raise HTTPException(status_code=502, detail="Não foi possível consultar a geolocalização do IP.")
-    except aiohttp.ClientError:
+                dados = await resposta.json(content_type=None)
+                if not isinstance(dados, dict):
+                    raise HTTPException(status_code=502, detail="Não foi possível consultar a geolocalização do IP.")
+    except (aiohttp.ClientError, TimeoutError, ValueError):
         raise HTTPException(status_code=502, detail="Não foi possível consultar a geolocalização do IP.")
 
     return {

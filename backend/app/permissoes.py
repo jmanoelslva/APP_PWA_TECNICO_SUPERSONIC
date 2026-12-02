@@ -26,6 +26,7 @@ ACOES: list[tuple[str, str, str]] = [
     ("onu_reiniciar", "Reiniciar e renomear ONU", "ONU"),
     ("cto_cadastrar", "Cadastrar CTO", "CTO"),
     ("cto_editar", "Editar CTO", "CTO"),
+    ("cto_excluir", "Excluir CTO", "CTO"),
     ("fin_ver", "Ver Financeiro", "Financeiro"),
     ("fin_liberar", "Liberação de confiança", "Financeiro"),
     ("os_desfazer", "Desfazer etapa da OS", "OS"),
@@ -34,8 +35,8 @@ ACOES: list[tuple[str, str, str]] = [
 ]
 CHAVES = [a[0] for a in ACOES]
 NOME = {a[0]: a[1] for a in ACOES}
-# Acesso a ferramentas sensíveis começa fechado; o resto começa liberado (nada muda até o admin bloquear).
-FECHADAS = {"coletor", "auditoria"}
+# Ferramentas sensíveis e excluir CTO começam fechados; o resto começa liberado (nada muda até o admin bloquear).
+FECHADAS = {"coletor", "auditoria", "cto_excluir"}
 LIBERA_TODOS = {"*", "todos"}
 HISTORICO_MAX = 300
 PERFIL_INICIAL = "completo"

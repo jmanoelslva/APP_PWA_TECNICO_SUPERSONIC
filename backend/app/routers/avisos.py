@@ -58,7 +58,10 @@ async def inscrever(inscricao: Inscricao, sessao: TechnicianSession = Depends(ge
     if not _endpoint_valido(inscricao.endpoint):
         raise HTTPException(status_code=400, detail="Endereço de notificação não reconhecido.")
     dados = inscricao.model_dump(exclude={"confirmar"})
-    avisos.inscrever(sessao.username, dados)
+    try:
+        avisos.inscrever(sessao.username, dados)
+    except avisos.EndpointDeOutroTecnico:
+        raise HTTPException(status_code=409, detail="Este endereço de notificação pertence a outro aparelho.")
     if inscricao.confirmar:
         # O técnico vê na hora que funciona neste celular.
         await avisos.enviar(dados, {"titulo": "Avisos de OS ativados",

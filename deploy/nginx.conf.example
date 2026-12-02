@@ -52,6 +52,12 @@ server {
     # igual — não remova esta linha, o instalador do técnico a mantém.
     include /opt/coletor-olt/config/web/nginx-*.conf;
 
+    # Varredura de arquivos sensíveis (.env, .git, .php, wp-*): 404 em vez do
+    # index.html do SPA, para o robô não tomar o 200 como arquivo encontrado.
+    location ~ "^/(?!\.well-known/)\.|\.(php\d?|aspx?|jsp|cgi|env|bak|old|orig|save|swp|sql|ini|log|sh|ya?ml|toml|pem|key)$|^/(wp-|wordpress|cgi-bin|phpmyadmin|pma|xampp|vendor|server-status|actuator)" {
+        return 404;
+    }
+
     # SPA: qualquer rota que não bata em um arquivo real cai no
     # index.html (o roteamento de fato acontece no react-router-dom, no
     # navegador) — sem isso, recarregar a página numa rota interna (ex:
@@ -92,8 +98,13 @@ server {
 
     # Arquivos com hash no nome (ex: index-D4VyL3qq.js) — o nome muda
     # sempre que o conteúdo muda, então "immutable" por 1 ano é seguro.
+    # add_header numa location anula os herdados: os de segurança se repetem aqui e em /api/.
     location /assets/ {
         add_header Cache-Control "public, max-age=31536000, immutable" always;
+        add_header X-Content-Type-Options "nosniff" always;
+        add_header X-Frame-Options "DENY" always;
+        add_header Referrer-Policy "strict-origin-when-cross-origin" always;
+        add_header Strict-Transport-Security "max-age=31536000; includeSubDomains" always;
     }
 
     # Reverse proxy para o backend PRÓPRIO (FastAPI local) — não para o
@@ -107,6 +118,11 @@ server {
         proxy_set_header X-Real-IP $remote_addr;
         proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
         proxy_set_header X-Forwarded-Proto $scheme;
+
+        add_header X-Content-Type-Options "nosniff" always;
+        add_header X-Frame-Options "DENY" always;
+        add_header Referrer-Policy "strict-origin-when-cross-origin" always;
+        add_header Strict-Transport-Security "max-age=31536000; includeSubDomains" always;
 
         # "Atualizar agora" na tela de ONU reconecta a OLT e espera ela
         # recarregar antes de reler (~45s de espera de propósito, ver

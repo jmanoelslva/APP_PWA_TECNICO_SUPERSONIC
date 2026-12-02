@@ -13,7 +13,7 @@ navegador nunca acessa o Controllr direto.
 - **ONU:** sinal da ONU e da OLT, portas LAN, histórico do sinal e quedas (Coletor de OLTs e as guardadas pela OLT), subida, falta de energia e tempo online, credenciais com QR Code do Wi-Fi, renomear, reiniciar, remover e vincular a um cliente.
 - **Registro de ONU nova** nas OLTs ZTE, com o template de WAN escolhido pelo técnico (as VSOL registram sozinhas).
 - **OS:** etapas (responder, iniciar e finalizar), "Antes de finalizar", mensagens prontas para o cliente e anexos com fila sem internet. Fotos obrigatórias por tarefa, com carimbo de OS, data e GPS.
-- **Mapa de CTOs:** CTOs mais próximas, portas livres, rota e cadastro ou edição de CTO pelo GPS.
+- **Mapa de CTOs:** CTOs mais próximas, portas livres, rota e cadastro, edição ou exclusão de CTO (com permissão).
 - **Outras telas:** Clientes offline (lista e mapa), Financeiro (conforme a permissão no Controllr), chamados de suporte, Ferramentas (Meu IP e potência óptica) e Auditoria.
 - **Avisos de OS nova** no celular (Web Push).
 

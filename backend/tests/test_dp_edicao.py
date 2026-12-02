@@ -117,3 +117,59 @@ def test_descricao_grava_e_vazia_volta_a_asterisco(cliente, monkeypatch):
     assert cliente.post("/dp/802/editar", json={"descricao": ""}).status_code == 400
     cliente.post("/dp/criar", json={"setor_pk": 16, "hub": 2, "numero": 7, "limite": 8, "cor": "#FF0000", "lat": -9.6, "lng": -36.6})
     assert enviados["create"]["dp_desc"] == "*"
+
+
+def controllr_exclusao(monkeypatch, *, conexoes=(), delete_ok=True, status=200):
+    from app.brbyteapi.controllr import AsyncControllr
+
+    excluidas = []
+    falso_controllr(monkeypatch)
+
+    async def cpe_list(self, body, model_return=False, model_extended=False):
+        assert "aaa_cpe.dp_pk" in parse_qs(body)["where"][0]
+        return SimpleNamespace(success=True, results=list(conexoes), total=len(conexoes))
+
+    async def dp_delete(self, dp_pk):
+        excluidas.append(dp_pk)
+        return SimpleNamespace(success=delete_ok, status=status, errors=[] if delete_ok else [{"msg": "Access Denied"}])
+
+    monkeypatch.setattr(AsyncControllr, "cpe_list", cpe_list)
+    monkeypatch.setattr(AsyncControllr, "dp_delete", dp_delete)
+    return excluidas
+
+
+def test_excluir_cto_comeca_bloqueado(cliente, monkeypatch):
+    excluidas = controllr_exclusao(monkeypatch)
+    r = cliente.post("/dp/802/excluir")
+    assert r.status_code == 403 and "Excluir CTO" in r.json()["detail"]
+    assert excluidas == []
+
+
+def test_excluir_cto_com_conexao_recusa(cliente, monkeypatch):
+    from app import config
+
+    monkeypatch.setattr(config, "ADMIN_USUARIOS", {"joao"})
+    excluidas = controllr_exclusao(monkeypatch, conexoes=[{"cpe_pk": 1}, {"cpe_pk": 2}])
+    r = cliente.post("/dp/802/excluir")
+    assert r.status_code == 409 and "2 conexões gravadas" in r.json()["detail"]
+    assert excluidas == []
+
+
+def test_excluir_cto_vazia_grava_auditoria(cliente, monkeypatch, tmp_path):
+    from app import config
+
+    monkeypatch.setattr(config, "ADMIN_USUARIOS", {"joao"})
+    excluidas = controllr_exclusao(monkeypatch)
+    assert cliente.post("/dp/802/excluir").json() == {"success": True}
+    assert excluidas == [802]
+    log = "".join(f.read_text(encoding="utf-8") for f in tmp_path.glob("auditoria-*.jsonl"))
+    assert "cto.excluir" in log and "VSJ-CTO-1.3" in log
+
+
+def test_excluir_sem_acl_no_controllr(cliente, monkeypatch):
+    from app import config
+
+    monkeypatch.setattr(config, "ADMIN_USUARIOS", {"joao"})
+    controllr_exclusao(monkeypatch, delete_ok=False, status=403)
+    r = cliente.post("/dp/802/excluir")
+    assert r.status_code == 403 and "excluir CTO" in r.json()["detail"]

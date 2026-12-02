@@ -122,3 +122,41 @@ def test_so_aceita_servicos_de_push(cliente, endpoint):
     r = cliente.post("/avisos/inscricao", json={**CELULAR, "endpoint": endpoint})
     assert r.status_code == 400
     assert avisos.inscricoes_de("anderson") == []
+
+
+def test_endpoint_de_outro_aparelho_e_recusado(dados):
+    avisos.inscrever("anderson", CELULAR)
+    outro = {**CELULAR, "keys": {"p256dh": "outra", "auth": "outra"}}
+    with pytest.raises(avisos.EndpointDeOutroTecnico):
+        avisos.inscrever("maria", outro)
+    assert len(avisos.inscricoes_de("anderson")) == 1 and avisos.inscricoes_de("maria") == []
+    # O próprio técnico pode renovar as chaves.
+    avisos.inscrever("anderson", outro)
+    assert avisos.inscricoes_de("anderson")[0]["keys"]["auth"] == "outra"
+
+
+def test_rota_recusa_endpoint_de_outro_aparelho(cliente):
+    avisos.inscrever("maria", {**CELULAR, "keys": {"p256dh": "outra", "auth": "outra"}})
+    assert cliente.post("/avisos/inscricao", json=CELULAR).status_code == 409
+
+
+def test_aviso_que_falhou_volta_no_proximo_ciclo(dados, monkeypatch):
+    tentativas = []
+
+    async def falha(**kwargs):
+        tentativas.append(1)
+        raise avisos.WebPushException("erro", response=SimpleNamespace(status=500))
+
+    monkeypatch.setattr(avisos, "webpush_async", lambda **k: falha(**k))
+    avisos.inscrever("anderson", CELULAR)
+    asyncio.run(vigia_os.verificar([]))
+    assert asyncio.run(vigia_os.verificar([os_(1, "anderson")])) == 0
+    assert asyncio.run(vigia_os.verificar([os_(1, "anderson")])) == 0
+    assert len(tentativas) == 2  # tentou de novo
+
+    async def ok(**kwargs):
+        tentativas.append(1)
+
+    monkeypatch.setattr(avisos, "webpush_async", lambda **k: ok(**k))
+    assert asyncio.run(vigia_os.verificar([os_(1, "anderson")])) == 1
+    assert asyncio.run(vigia_os.verificar([os_(1, "anderson")])) == 0

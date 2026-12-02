@@ -7,6 +7,38 @@ e este projeto adere ao [Versionamento Semântico](https://semver.org/lang/pt-BR
 
 ## [Não lançado]
 
+## [1.39.0] - 2026-12-02
+
+### Adicionado
+
+- **Excluir CTO:** botão na edição da CTO (Mapa de CTOs), com deslizar para confirmar. Só exclui CTO sem conexão
+  gravada nas portas; com conexão, pede para liberar as portas antes. Registra na Auditoria ("Excluiu CTO").
+- **Permissão "Excluir CTO":** nova ação na tela Permissões, começa bloqueada em todos os perfis. Sem ela, o botão
+  não aparece e o servidor recusa.
+
+### Segurança
+
+- **Mapa da API fechado:** o backend não publica mais `/docs`, `/redoc` e `/openapi.json`. O app não usa essas
+  páginas.
+- **Varreduras recebem 404:** pedidos a arquivos sensíveis (`.env`, `.git`, `.php`, `wp-*` e afins) não caem mais no
+  index.html com 200; o vhost responde 404. `/.well-known` segue liberado para o certificado.
+- **Avisos de OS:** um aparelho não toma mais o endereço de notificação de outro técnico (chaves diferentes = 409).
+- **Parâmetros com tamanho máximo:** busca, datas, serial, PPPoE e IP recusam textos longos (422).
+- **Exemplo do nginx:** `/assets/` e `/api/` repetem os cabeçalhos de segurança, que o `add_header` local anulava.
+
+### Corrigido
+
+- **Conexão com o Controllr:** uma só conexão HTTP reaproveitada pelo backend, sem cookie guardado entre técnicos.
+- **Meu IP:** tempo esgotado na consulta de geolocalização responde 502, não erro interno.
+- **Sessões gravadas:** uma entrada malformada é descartada e não impede o serviço de subir.
+- **Resumo do dia:** lê todas as páginas de OS do dia (até 1000), não só as 200 primeiras.
+- **Memória:** limite de chaves no bloqueio de login e no cache da auditoria.
+- **Avisos de OS:** aviso que falhou em todos os aparelhos volta no ciclo seguinte, em vez de ser dado como visto.
+
+### Alterado
+
+- **Dependências:** vite 8.4.1, @vitejs/plugin-react 6.3.1 e @testing-library/user-event 14.6.14.
+
 ## [1.38.0] - 2026-12-02
 
 ### Adicionado
@@ -1280,6 +1312,7 @@ aplicativo.
 - Link de Contrato na tela de ONU.
 
 [não lançado]: https://github.com/jmanoelslva/APP_PWA_TECNICO_SUPERSONIC/compare/v1.38.0...HEAD
+[1.39.0]: https://github.com/jmanoelslva/APP_PWA_TECNICO_SUPERSONIC/compare/v1.38.0...v1.39.0
 [1.38.0]: https://github.com/jmanoelslva/APP_PWA_TECNICO_SUPERSONIC/compare/v1.37.0...v1.38.0
 [1.25.0]: https://github.com/jmanoelslva/APP_PWA_TECNICO_SUPERSONIC/compare/v1.24.0...v1.25.0
 [1.24.0]: https://github.com/jmanoelslva/APP_PWA_TECNICO_SUPERSONIC/compare/v1.23.3...v1.24.0

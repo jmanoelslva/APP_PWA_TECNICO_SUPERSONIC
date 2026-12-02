@@ -63,10 +63,10 @@ async def _itens_contrato(ctx: AuthContext, contract_pk: int) -> list[dict[str, 
 
 @router.get("/busca")
 async def buscar_clientes(
-    doc: str | None = Query(default=None, description="CPF/CNPJ do cliente"),
+    doc: str | None = Query(default=None, max_length=32, description="CPF/CNPJ do cliente"),
     # Texto, não int: o número pode ter zeros à esquerda ("026906").
-    contrato: str | None = Query(default=None, description="Número do contrato"),
-    nome: str | None = Query(default=None, description="Nome/razão social (busca parcial)"),
+    contrato: str | None = Query(default=None, max_length=32, description="Número do contrato"),
+    nome: str | None = Query(default=None, max_length=120, description="Nome/razão social (busca parcial)"),
     ctx: AuthContext = Depends(get_auth_context),
 ) -> dict[str, Any]:
     if not doc and not contrato and not nome:

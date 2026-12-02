@@ -510,6 +510,11 @@ export function editarDp(
   return post(`dp/${dpPk}/editar`, dados)
 }
 
+/** Exclui a CTO; o servidor recusa (409) se houver conexão gravada nas portas. */
+export function excluirDp(dpPk: number): Promise<{ success: boolean }> {
+  return post(`dp/${dpPk}/excluir`, {})
+}
+
 export function criarDp(dados: {
   setor_pk: number
   hub: number

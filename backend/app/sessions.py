@@ -92,18 +92,27 @@ def carregar() -> None:
         return
     agora = time.time()
     _sessions.clear()
+    if not isinstance(dados, dict):
+        logger.warning("Sessões gravadas em formato inesperado: todos entram de novo")
+        return
     for s in dados.get("sessoes", []):
-        if agora - float(s["criada"]) > SESSION_COOKIE_MAX_AGE_SECONDS:
-            continue
-        _sessions[s["id"]] = TechnicianSession(
-            session_id=s["id"],
-            username=s["usuario"],
-            controllr_cookie=s["cookie"],
-            created_at=float(s["criada"]),
-            nome=s.get("nome"),
-        )
+        # Entrada malformada é descartada sem impedir a subida do serviço.
+        try:
+            if agora - float(s["criada"]) > SESSION_COOKIE_MAX_AGE_SECONDS:
+                continue
+            _sessions[str(s["id"])] = TechnicianSession(
+                session_id=str(s["id"]),
+                username=str(s["usuario"]),
+                controllr_cookie=str(s["cookie"]),
+                created_at=float(s["criada"]),
+                nome=s.get("nome"),
+            )
+        except (KeyError, TypeError, ValueError):
+            logger.warning("Sessão gravada malformada descartada")
     _extras.clear()
-    _extras.update({str(k): str(v) for k, v in dados.get("extras", {}).items()})
+    extras = dados.get("extras", {})
+    if isinstance(extras, dict):
+        _extras.update({str(k): str(v) for k, v in extras.items()})
     logger.info("Sessões relidas após reinício: %d", len(_sessions))
 
 

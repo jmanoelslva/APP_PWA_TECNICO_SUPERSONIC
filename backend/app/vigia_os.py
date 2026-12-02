@@ -78,19 +78,27 @@ async def verificar(ordens: list[dict[str, Any]]) -> int:
             novas_por_tecnico[chave.split(":", 1)[1]].append(os_)
 
     enviados = 0
+    # OS cujo aviso não chegou a nenhum celular: ficam fora das vistas e voltam no próximo ciclo.
+    pendentes: set[str] = set()
     for tecnico, novas in novas_por_tecnico.items():
         if not avisos.inscricoes_de(tecnico):
             continue
         if len(novas) > _MAX_AVISOS_SEPARADOS:
             aviso = {"titulo": "Novas OS", "corpo": f"{len(novas)} OS novas para você.", "url": "/suporte",
                      "tag": "os-varias"}
-            enviados += await avisos.enviar_para(tecnico, aviso)
+            foram = await avisos.enviar_para(tecnico, aviso)
+            enviados += foram
+            if not foram:
+                pendentes.update(c for c in (_chave(o) for o in novas) if c)
         else:
             for os_ in novas:
-                enviados += await avisos.enviar_para(tecnico, avisos.texto_os(os_))
+                foram = await avisos.enviar_para(tecnico, avisos.texto_os(os_))
+                enviados += foram
+                if not foram and (chave := _chave(os_)):
+                    pendentes.add(chave)
 
     # Só as que continuam em aberto: OS fechada sai da lista e do arquivo.
-    avisos.gravar_vistas(set(atuais))
+    avisos.gravar_vistas(set(atuais) - pendentes)
     return enviados
 
 

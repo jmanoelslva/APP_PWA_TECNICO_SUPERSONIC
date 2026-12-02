@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react'
-import { LuCheck, LuLocateFixed, LuX } from 'react-icons/lu'
-import { ApiError, criarDp, editarDp, listarSetoresDp, type DpDto, type SetorDpDto } from '../../api/client'
+import { LuCheck, LuLocateFixed, LuTrash2, LuX } from 'react-icons/lu'
+import { ApiError, criarDp, editarDp, excluirDp, listarSetoresDp, type DpDto, type SetorDpDto } from '../../api/client'
+import { usePermissao } from '../../auth/usePermissao'
+import DeslizarParaConfirmar from '../../components/DeslizarParaConfirmar'
 import FiltroSegmentado from '../../components/FiltroSegmentado'
 import { useToast } from '../../components/Toast/useToast'
 import { useFecharComVoltar } from '../../hooks/useFecharComVoltar'
@@ -52,6 +54,9 @@ export default function ModalCto({
   const [hub, setHub] = useState('')
   const [numero, setNumero] = useState('')
   const [descricao, setDescricao] = useState(dp?.descricao ?? '')
+  const { pode } = usePermissao()
+  const [confirmarExclusao, setConfirmarExclusao] = useState(false)
+  const [excluindo, setExcluindo] = useState(false)
 
   useEffect(() => {
     if (!nova) return
@@ -133,6 +138,21 @@ export default function ModalCto({
       toast(excecao instanceof ApiError ? excecao.message : 'Não foi possível salvar a CTO.')
     } finally {
       setSalvando(false)
+    }
+  }
+
+  async function excluir() {
+    if (!dp) return
+    setExcluindo(true)
+    try {
+      await excluirDp(dp.pk)
+      toast(`${dp.name} excluída.`, 'sucesso')
+      onSalvo()
+    } catch (excecao) {
+      toast(excecao instanceof ApiError ? excecao.message : 'Não foi possível excluir a CTO.')
+      setConfirmarExclusao(false)
+    } finally {
+      setExcluindo(false)
     }
   }
 
@@ -252,6 +272,39 @@ export default function ModalCto({
         >
           {salvando ? 'Salvando…' : nova ? 'Cadastrar CTO' : 'Salvar'}
         </button>
+
+        {/* Sem permissão o botão nem aparece: excluir começa bloqueado para todos. */}
+        {!nova && pode('cto_excluir') &&
+          (confirmarExclusao ? (
+            <div className="modal-cto-exclusao">
+              <p className="modal-cto-nota">
+                Excluir {dp?.name} do Controllr. Só é possível sem conexão gravada nas portas.
+              </p>
+              <DeslizarParaConfirmar
+                texto={excluindo ? 'Aguarde…' : 'Deslize para excluir'}
+                cor={CORES.erro}
+                desabilitado={excluindo || salvando}
+                onConfirmar={() => void excluir()}
+              />
+              <button
+                type="button"
+                className="botao botao-secundario botao-largo"
+                onClick={() => setConfirmarExclusao(false)}
+                disabled={excluindo}
+              >
+                Cancelar
+              </button>
+            </div>
+          ) : (
+            <button
+              type="button"
+              className="botao botao-perigo botao-largo"
+              onClick={() => setConfirmarExclusao(true)}
+              disabled={salvando}
+            >
+              <LuTrash2 size={18} /> Excluir CTO
+            </button>
+          ))}
       </div>
     </div>
   )

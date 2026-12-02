@@ -295,3 +295,35 @@ async def criar_dp(payload: NovaDp, request: Request, ctx: AuthContext = Depends
         ],
     })
     return {"success": True, "nome": nomes["dp_name"]}
+
+
+SEM_ACL_EXCLUIR = "Seu usuário não tem liberação no Controllr para excluir CTO. Peça ao escritório."
+
+
+@router.post("/{dp_pk}/excluir")
+async def excluir_dp(dp_pk: int, request: Request, ctx: AuthContext = Depends(exigir("cto_excluir"))) -> dict[str, Any]:
+    """Exclui a CTO só sem conexão gravada nela (qualquer situação); portas ocupadas precisam ser liberadas antes."""
+    atual = await _registro_cru(ctx, dp_pk)
+    conexoes = await ctx.controllr.cpe_list(corpo(where_eq("aaa_cpe.dp_pk", dp_pk), limit=1))
+    if not conexoes.success:
+        raise HTTPException(status_code=400, detail=detalhe_erro("Não foi possível conferir as conexões da CTO.", conexoes))
+    if conexoes.results:
+        quantas = max(conexoes.total, len(conexoes.results))
+        texto = "1 conexão gravada" if quantas == 1 else f"{quantas} conexões gravadas"
+        raise HTTPException(status_code=409, detail=f"A CTO tem {texto}. Libere as portas antes de excluir.")
+
+    resposta = await ctx.controllr.dp_delete(dp_pk)
+    if _sem_permissao(resposta):
+        raise HTTPException(status_code=403, detail=SEM_ACL_EXCLUIR)
+    if not resposta.success:
+        raise HTTPException(status_code=400, detail=detalhe_erro("Não foi possível excluir a CTO.", resposta))
+    registrar_auditoria(request, ctx.session, "cto.excluir", {
+        "dp_pk": dp_pk,
+        "cto": atual.get("dp_name"),
+        "alteracoes": [
+            {"rotulo": "CTO", "antes": atual.get("dp_name"), "depois": "Excluída"},
+            *([{"rotulo": "Posição", "antes": f"{atual.get('dp_lat')}, {atual.get('dp_lng')}"}]
+              if _coordenada(atual.get("dp_lat")) else []),
+        ],
+    })
+    return {"success": True}

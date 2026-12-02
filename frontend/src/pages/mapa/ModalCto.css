@@ -118,3 +118,9 @@
 .modal-cto-salvar {
   margin-top: 6px;
 }
+
+.modal-cto-exclusao {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}

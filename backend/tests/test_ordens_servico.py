@@ -114,3 +114,29 @@ def test_resumo_do_dia_conta_finalizadas_e_fechadas_do_tecnico(monkeypatch):
     where = parse_qs(enviados[0][1])["where"][0]
     assert "2026-10-26 00:00:00" in where and "op_date_close" not in where
     assert invalida.status_code == 400
+
+
+def test_resumo_do_dia_le_todas_as_paginas(monkeypatch):
+    from app.deps import get_current_session
+    from app.main import app
+    from app.routers import ordens_servico
+
+    monkeypatch.setattr(ordens_servico, "_PAGINA_RESUMO", 2)
+    ordens = [{"op_pk": pk, "ticket_pk": pk * 10, "staff_username": "maria" if pk < 5 else "anderson"}
+              for pk in range(1, 6)]
+    paginas = []
+
+    async def post(self, caminho, body=None):
+        if caminho != "/support_ctl/os/list":
+            return SimpleNamespace(success=True, results=[], total=0, errors=None)
+        inicio = int(parse_qs(body)["start"][0])
+        paginas.append(inicio)
+        return SimpleNamespace(success=True, results=ordens[inicio:inicio + 2], total=len(ordens), errors=None)
+
+    monkeypatch.setattr(AsyncControllr, "call_api_post", post)
+    app.dependency_overrides[get_current_session] = lambda: TechnicianSession("s", "Anderson", "c", 1, 0)
+    try:
+        r = TestClient(app).get("/os/resumo-dia", params={"data": "2026-10-26"}).json()
+    finally:
+        app.dependency_overrides.clear()
+    assert paginas == [0, 2, 4] and r["total"] == 1
