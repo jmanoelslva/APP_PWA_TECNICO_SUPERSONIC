@@ -79,7 +79,8 @@
 /* Tempo e consumo: o que o técnico olha primeiro. */
 .conexao-sessao-destaque {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  /* Tela estreita: a caixa desce de linha em vez de cortar o valor. */
+  grid-template-columns: repeat(auto-fit, minmax(100px, 1fr));
   gap: 8px;
   margin: 4px 0 6px;
 }
@@ -104,9 +105,8 @@
   font-weight: 800;
   color: var(--cor-texto);
   font-variant-numeric: tabular-nums;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  /* Valor sempre inteiro ("12 d 23 h"): quebra entre as unidades, nunca reticências. */
+  overflow-wrap: anywhere;
 }
 
 .conexao-sessao-grupo {
@@ -249,10 +249,14 @@
   width: 100%;
 }
 
+/* Altura acompanha o texto (CardObservacao ajusta); sem alça de redimensionar. */
 .conexao-textarea {
   height: auto;
-  padding: 8px 10px;
-  resize: vertical;
+  min-height: 48px;
+  padding: 12px;
+  resize: none;
+  overflow: hidden;
+  line-height: 1.4;
   font-family: inherit;
 }
 

@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useLayoutEffect, useRef, useState } from 'react'
 import { LuSave } from 'react-icons/lu'
 import { ApiError, atualizarDetalhesCpe, type CpeDto } from '../../api/client'
 import { useToast } from '../../components/Toast/useToast'
@@ -15,6 +15,20 @@ export default function CardObservacao({
   const { toast } = useToast()
   const [obs, setObs] = useState(cpe.obs ?? '')
   const [salvando, setSalvando] = useState(false)
+  const caixa = useRef<HTMLTextAreaElement>(null)
+
+  // Altura = texto: cresce e encolhe ao digitar e ao mudar a largura da tela.
+  useLayoutEffect(() => {
+    const el = caixa.current
+    if (!el) return
+    const ajustar = () => {
+      el.style.height = 'auto'
+      el.style.height = `${el.scrollHeight + el.offsetHeight - el.clientHeight}px`
+    }
+    ajustar()
+    window.addEventListener('resize', ajustar)
+    return () => window.removeEventListener('resize', ajustar)
+  }, [obs])
 
   async function salvar() {
     if (!cpe.pk) return
@@ -34,6 +48,7 @@ export default function CardObservacao({
     <CartaoConexao titulo="Observação do CPE">
       <div className="conexao-campo">
         <textarea
+          ref={caixa}
           className="conexao-input conexao-textarea"
           value={obs}
           // Uma linha só: Enter não quebra e texto colado com quebra vira espaço; a caixa só dobra pela largura.
@@ -41,7 +56,7 @@ export default function CardObservacao({
           onChange={(e) => setObs(e.target.value.replace(/\s*[\r\n]+\s*/g, ' '))}
           enterKeyHint="done"
           placeholder="Sem observação"
-          rows={3}
+          rows={1}
         />
       </div>
       <button aria-busy={salvando}
