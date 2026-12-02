@@ -317,8 +317,9 @@ async def atualizar_info_onu(
     return {"success": True, "results": resposta.results}
 
 
-async def _cliente_da_onu(ctx: AuthContext, serial: str | None) -> dict[str, Any]:
-    """Cliente e PPPoE da ONU pelo serial, lidos antes da ação (remover apaga a ONU). Falha não bloqueia."""
+async def _contexto_onu(ctx: AuthContext, serial: str | None, olt_pk: int, porta: int, onu_id: int) -> dict[str, Any]:
+    """OLT, nome, cliente e PPPoE da ONU lidos no Controllr antes da ação (remover apaga a ONU); a auditoria não
+    usa o que o app manda. Serial em outra posição: 409. Falha de leitura não bloqueia."""
     serial = (serial or "").strip().upper()
     if not serial:
         return {}
@@ -329,17 +330,19 @@ async def _cliente_da_onu(ctx: AuthContext, serial: str | None) -> dict[str, Any
         return {}
     for onu in resposta.results if resposta.success else []:
         d = onu.model_dump(mode="json")
-        if str(d.get("sn") or "").strip().upper() == serial:
-            alvo = {"cliente": d.get("client_name"), "pppoe": d.get("wancfg_pppoe_username")}
-            return {k: v for k, v in alvo.items() if v not in (None, "")}
+        if str(d.get("sn") or "").strip().upper() != serial:
+            continue
+        if not (_mesmo_pk(d.get("olt_pk"), olt_pk) and _mesmo_pk(d.get("pon"), porta) and _mesmo_pk(d.get("id"), onu_id)):
+            raise HTTPException(status_code=409, detail="O serial informado não é o da ONU nesta posição. Atualize a tela.")
+        alvo = {"olt_nome": d.get("olt_name"), "nome": d.get("name"), "cliente": d.get("client_name"),
+                "pppoe": d.get("wancfg_pppoe_username")}
+        return {k: v for k, v in alvo.items() if v not in (None, "")}
     return {}
 
 
-def _alvo_onu(onu_pk: int, olt_pk: int, porta: int, onu_id: int, olt_nome: str | None,
-              onu_serial: str | None, **extra: Any) -> dict[str, Any]:
+def _alvo_onu(onu_pk: int, olt_pk: int, porta: int, onu_id: int, onu_serial: str | None, **extra: Any) -> dict[str, Any]:
     """Alvo da auditoria com o que o técnico reconhece (OLT, PON, número, serial)."""
-    alvo = {"onu_pk": onu_pk, "olt_pk": olt_pk, "olt_nome": olt_nome, "porta": porta, "onu_id": onu_id,
-            "serial": onu_serial, **extra}
+    alvo = {"onu_pk": onu_pk, "olt_pk": olt_pk, "porta": porta, "onu_id": onu_id, "serial": onu_serial, **extra}
     return {k: v for k, v in alvo.items() if v not in (None, "")}
 
 
@@ -353,11 +356,10 @@ async def reiniciar_onu(
     port_id: int = Query(...),
     onu_id: int = Query(...),
     frame_id: int = Query(default=1),
-    olt_nome: str | None = Query(default=None, max_length=128),
     onu_serial: str | None = Query(default=None, max_length=64),
     ctx: AuthContext = Depends(exigir("onu_reiniciar")),
 ) -> dict[str, Any]:
-    cliente = await _cliente_da_onu(ctx, onu_serial)
+    antes = await _contexto_onu(ctx, onu_serial, olt_pk, port_id, onu_id)
     resposta = await ctx.controllr.call_api_post(
         "/fiber_ctl/onu/apply_reboot",
         urlencode({"olt_pk": olt_pk, "frame_id": frame_id, "slot_id": slot_id, "port_id": port_id, "onu_id": onu_id}),
@@ -365,7 +367,7 @@ async def reiniciar_onu(
     if not resposta.success:
         raise HTTPException(status_code=400, detail=detalhe_erro("Não foi possível reiniciar a ONU.", resposta))
     registrar_auditoria(request, ctx.session, "onu.reiniciar",
-                        _alvo_onu(onu_pk, olt_pk, port_id, onu_id, olt_nome, onu_serial, **cliente))
+                        _alvo_onu(onu_pk, olt_pk, port_id, onu_id, onu_serial, **antes))
     return {"success": True, "results": resposta.results}
 
 
@@ -378,11 +380,10 @@ async def remover_onu(
     port_id: int = Query(...),
     onu_id: int = Query(...),
     frame_id: int = Query(default=1),
-    olt_nome: str | None = Query(default=None, max_length=128),
     onu_serial: str | None = Query(default=None, max_length=64),
     ctx: AuthContext = Depends(exigir("onu_remover")),
 ) -> dict[str, Any]:
-    cliente = await _cliente_da_onu(ctx, onu_serial)
+    antes = await _contexto_onu(ctx, onu_serial, olt_pk, port_id, onu_id)
     resposta = await ctx.controllr.call_api_post(
         "/fiber_ctl/onu/delete",
         urlencode({"olt_pk": olt_pk, "frame_id": frame_id, "slot_id": slot_id, "port_id": port_id, "onu_id": onu_id}),
@@ -390,7 +391,7 @@ async def remover_onu(
     if not resposta.success:
         raise HTTPException(status_code=400, detail=detalhe_erro("Não foi possível remover a ONU.", resposta))
     registrar_auditoria(request, ctx.session, "onu.remover",
-                        _alvo_onu(onu_pk, olt_pk, port_id, onu_id, olt_nome, onu_serial, **cliente))
+                        _alvo_onu(onu_pk, olt_pk, port_id, onu_id, onu_serial, **antes))
     return {"success": True, "results": resposta.results}
 
 
@@ -404,12 +405,10 @@ async def renomear_onu(
     port_id: int = Query(...),
     onu_id: int = Query(...),
     frame_id: int = Query(default=1),
-    olt_nome: str | None = Query(default=None, max_length=128),
     onu_serial: str | None = Query(default=None, max_length=64),
-    nome_anterior: str | None = Query(default=None, max_length=64),
     ctx: AuthContext = Depends(exigir("onu_reiniciar")),
 ) -> dict[str, Any]:
-    cliente = await _cliente_da_onu(ctx, onu_serial)
+    antes = await _contexto_onu(ctx, onu_serial, olt_pk, port_id, onu_id)
     # Mesmos identificadores + onu_name ("Descrição" no painel).
     resposta = await ctx.controllr.call_api_post(
         "/fiber_ctl/onu/apply_rename",
@@ -418,8 +417,8 @@ async def renomear_onu(
     if not resposta.success:
         raise HTTPException(status_code=400, detail=detalhe_erro("Não foi possível renomear a ONU.", resposta))
     registrar_auditoria(request, ctx.session, "onu.renomear",
-                        _alvo_onu(onu_pk, olt_pk, port_id, onu_id, olt_nome, onu_serial,
-                                  onu_name=onu_name, nome_anterior=nome_anterior, **cliente))
+                        _alvo_onu(onu_pk, olt_pk, port_id, onu_id, onu_serial, onu_name=onu_name,
+                                  nome_anterior=antes.pop("nome", None), **antes))
     return {"success": True, "results": resposta.results}
 
 
@@ -428,14 +427,6 @@ def _mesmo_pk(valor: Any, esperado: int) -> bool:
         return int(valor) == esperado
     except (TypeError, ValueError):
         return False
-
-
-class ContextoAuditoriaAssociacao(BaseModel):
-    """Como a ONU estava na tela antes de associar — só vai para a auditoria."""
-
-    olt_nome: str | None = Field(default=None, max_length=128)
-    cliente_anterior: str | None = Field(default=None, max_length=128)
-    pppoe_anterior: str | None = Field(default=None, max_length=64)
 
 
 class AssociarClientePayload(BaseModel):
@@ -462,7 +453,6 @@ class AssociarClientePayload(BaseModel):
     wancfg_pon_profile: str | None = None
     wancfg_pppoe_svcname: str | None = None
     wancfg_local_ip: str | None = None
-    auditoria: ContextoAuditoriaAssociacao | None = None
 
 
 async def _aplicar_wan(
@@ -525,14 +515,14 @@ def _nome_template(templates: list[dict[str, Any]], pk: int | None) -> str | Non
 async def associar_cliente_onu(
     onu_pk: int, payload: AssociarClientePayload, request: Request, ctx: AuthContext = Depends(get_auth_context)
 ) -> dict[str, Any]:
+    antes = await _contexto_onu(ctx, payload.onu_serial, payload.olt_pk, payload.port_id, payload.onu_id)
     resposta, cpe, templates = await _aplicar_wan(ctx, payload, "Não foi possível associar a ONU a este cliente.")
-    antes = payload.auditoria or ContextoAuditoriaAssociacao()
     registrar_auditoria(request, ctx.session, "onu.associar_cliente",
-                        _alvo_onu(onu_pk, payload.olt_pk, payload.port_id, payload.onu_id, antes.olt_nome,
-                                  payload.onu_serial, cpe_pk=payload.cpe_pk,
+                        _alvo_onu(onu_pk, payload.olt_pk, payload.port_id, payload.onu_id, payload.onu_serial,
+                                  olt_nome=antes.get("olt_nome"), cpe_pk=payload.cpe_pk,
                                   template=_nome_template(templates, payload.wan_tpl_pk),
                                   cliente=cpe.get("client_complete_name"), pppoe=cpe.get("cpe_username"),
-                                  cliente_anterior=antes.cliente_anterior, pppoe_anterior=antes.pppoe_anterior))
+                                  cliente_anterior=antes.get("cliente"), pppoe_anterior=antes.get("pppoe")))
     return {"success": True, "results": resposta.results}
 
 
@@ -540,8 +530,6 @@ class TemplatePayload(BaseModel):
     olt_pk: int
     onu_serial: str = Field(min_length=4, max_length=64)
     wan_tpl_pk: int
-    # Só para a auditoria: o template que a tela mostrava antes.
-    template_anterior: str | None = Field(default=None, max_length=128)
 
 
 # Campos de WAN que apply_wan recebe com o nome de onu/list (CONTROLLR_API_NOTES 5.1).
@@ -590,7 +578,8 @@ async def alterar_template_onu(
         raise HTTPException(status_code=400, detail=detalhe_erro("Não foi possível aplicar o template na ONU.", resposta))
     registrar_auditoria(request, ctx.session, "onu.template",
                         _alvo_onu(onu.get("onu_pk") or 0, payload.olt_pk, onu.get("port_id"), onu.get("onu_id"),
-                                  onu.get("olt_name"), serial, cliente=onu.get("client_name") or None,
+                                  serial, olt_nome=onu.get("olt_name"), cliente=onu.get("client_name") or None,
                                   template=_nome_template(templates, payload.wan_tpl_pk),
-                                  template_anterior=payload.template_anterior))
+                                  template_anterior=next((t["nome"] for t in templates
+                                                         if _mesmo_pk(onu.get("wan_tpl_pk"), t["pk"])), None)))
     return {"success": True, "results": resposta.results}

@@ -2,7 +2,7 @@ from typing import Any
 from urllib.parse import urlencode
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request
-from pydantic import BaseModel, Field
+from pydantic import BaseModel
 
 from .. import contexto_auditoria as contexto
 from ..audit import registrar_auditoria
@@ -131,23 +131,15 @@ async def historico_sessoes_cpe(
     return {"success": True, "results": resposta.results, "total": resposta.total}
 
 
-class ContextoAuditoriaCpe(BaseModel):
-    """Estado da tela antes de salvar, só para a auditoria. Senhas gravadas por decisão do provedor."""
-
-    cliente: str | None = Field(default=None, max_length=128)
-    pppoe: str | None = Field(default=None, max_length=64)
-    wifi_tipo_anterior: int | None = None
-    senha_wifi_alterada: bool | None = None
-    senha_wifi_anterior: str | None = Field(default=None, max_length=128)
-    login_anterior: str | None = Field(default=None, max_length=64)
-    porta_anterior: int | None = None
-    senha_acesso_alterada: bool | None = None
-    senha_acesso_anterior: str | None = Field(default=None, max_length=128)
-
-
-def _alvo_cpe(cpe_pk: int, contexto: ContextoAuditoriaCpe | None, **depois: Any) -> dict[str, Any]:
-    alvo = {"cpe_pk": cpe_pk, **(contexto.model_dump() if contexto else {}), **depois}
+def _alvo_cpe(cpe_pk: int, antes: dict[str, Any] | None, **campos: Any) -> dict[str, Any]:
+    """Cliente e PPPoE lidos no Controllr antes de salvar; senhas gravadas por decisão do provedor."""
+    a = antes or {}
+    alvo = {"cpe_pk": cpe_pk, "cliente": a.get("client_complete_name"), "pppoe": a.get("cpe_username"), **campos}
     return {k: v for k, v in alvo.items() if v not in (None, "")}
+
+
+def _texto(v: Any) -> str:
+    return "" if v is None else str(v)
 
 
 CAMPOS_CTO = {"dp_name": "CTO", "cpe_dp_port": "Porta da CTO", "cpe_obs": "Observação"}
@@ -166,7 +158,6 @@ def _alteracoes_cpe(antes: dict[str, Any] | None, enviado: dict[str, Any]) -> li
 class WifiCpePayload(BaseModel):
     wifi_encryption_type: int | None = None
     wifi_encryption_password: str | None = None
-    auditoria: ContextoAuditoriaCpe | None = None
 
 
 @router.put("/{cpe_pk}/wifi")
@@ -179,29 +170,24 @@ async def atualizar_wifi_cpe(
         campos["cpe_wifi_encryption_type"] = payload.wifi_encryption_type
     if payload.wifi_encryption_password is not None:
         campos["cpe_wifi_encryption_password"] = payload.wifi_encryption_password
+    antes = await contexto.cpe(ctx, cpe_pk)
     resposta = await ctx.controllr.cpe_update(urlencode(campos))
     if not resposta.success:
         raise HTTPException(status_code=400, detail=detalhe_erro("Não foi possível atualizar o Wi-Fi.", resposta))
-    # Senha anterior e nova na auditoria; sem mudança, sem registro.
-    a = payload.auditoria
-    sem_mudanca = (
-        a is not None
-        and a.senha_wifi_alterada is False
-        and payload.wifi_encryption_type == a.wifi_tipo_anterior
-    )
-    if not sem_mudanca:
+    # Senha anterior e nova na auditoria; sem mudança, sem registro; sem "antes", registra.
+    a = antes or {}
+    senha_alterada = payload.wifi_encryption_password is not None and \
+        payload.wifi_encryption_password != _texto(a.get("cpe_wifi_encryption_password"))
+    tipo_alterado = payload.wifi_encryption_type is not None and \
+        _texto(payload.wifi_encryption_type) != _texto(a.get("cpe_wifi_encryption_type"))
+    if antes is None or senha_alterada or tipo_alterado:
         registrar_auditoria(request, ctx.session, "cpe.editar_wifi",
-                            _alvo_cpe(cpe_pk, a, wifi_tipo=payload.wifi_encryption_type,
+                            _alvo_cpe(cpe_pk, antes, wifi_tipo_anterior=a.get("cpe_wifi_encryption_type"),
+                                      senha_wifi_alterada=senha_alterada if antes else None,
+                                      senha_wifi_anterior=a.get("cpe_wifi_encryption_password"),
+                                      wifi_tipo=payload.wifi_encryption_type,
                                       wifi_senha=payload.wifi_encryption_password))
     return {"success": True, "results": resposta.results}
-
-
-def _acesso_sem_mudanca(payload: "CpeDetalhesPayload") -> bool:
-    """Sem mudança, sem registro. Sem contexto da tela, registra."""
-    a = payload.auditoria
-    if a is None or a.senha_acesso_alterada is not False:
-        return False
-    return (payload.cpe_access_login or "") == (a.login_anterior or "") and payload.cpe_access_port == a.porta_anterior
 
 
 class CpeDetalhesPayload(BaseModel):
@@ -212,18 +198,18 @@ class CpeDetalhesPayload(BaseModel):
     cpe_access_login: str | None = None
     cpe_access_password: str | None = None
     cpe_access_port: int | None = None
-    auditoria: ContextoAuditoriaCpe | None = None
 
 
 @router.put("/{cpe_pk}/detalhes")
 async def atualizar_detalhes_cpe(
     cpe_pk: int, payload: CpeDetalhesPayload, request: Request, ctx: AuthContext = Depends(get_auth_context)
 ) -> dict[str, Any]:
-    campos: dict[str, Any] = {"cpe_pk": cpe_pk, **payload.model_dump(exclude_none=True, exclude={"auditoria"})}
+    campos: dict[str, Any] = {"cpe_pk": cpe_pk, **payload.model_dump(exclude_none=True)}
     muda_cto = payload.dp_pk is not None or payload.cpe_dp_port is not None
     muda_obs = payload.cpe_obs is not None
-    # CTO e observação: o "antes" vem do Controllr (a tela não manda contexto).
-    antes = await contexto.cpe(ctx, cpe_pk) if muda_cto or muda_obs else None
+    muda_acesso = any(v is not None for v in (payload.cpe_access_login, payload.cpe_access_password, payload.cpe_access_port))
+    # O "antes" vem do Controllr, nunca da tela.
+    antes = await contexto.cpe(ctx, cpe_pk) if muda_cto or muda_obs or muda_acesso else None
     resposta = await ctx.controllr.cpe_update(urlencode(campos))
     if not resposta.success:
         raise HTTPException(status_code=400, detail=detalhe_erro("Não foi possível atualizar o CPE.", resposta))
@@ -244,20 +230,25 @@ async def atualizar_detalhes_cpe(
             registrar_auditoria(request, ctx.session, "cpe.editar_cto" if muda_cto else "cpe.editar_observacao", {
                 k: v for k, v in {
                     "cpe_pk": cpe_pk,
-                    "cliente": base.get("client_complete_name") or (payload.auditoria.cliente if payload.auditoria else None),
-                    "pppoe": base.get("cpe_username") or (payload.auditoria.pppoe if payload.auditoria else None),
+                    "cliente": base.get("client_complete_name"),
+                    "pppoe": base.get("cpe_username"),
                     "alteracoes": lista,
                 }.items() if v not in (None, "", [])
             })
-    if (
-        payload.cpe_access_login is not None or payload.cpe_access_password is not None or payload.cpe_access_port is not None
-    ) and not _acesso_sem_mudanca(payload):
-        registrar_auditoria(
-            request,
-            ctx.session,
-            "cpe.editar_acesso_roteador",
-            _alvo_cpe(cpe_pk, payload.auditoria,
-                      cpe_access_login=payload.cpe_access_login, cpe_access_port=payload.cpe_access_port,
-                      cpe_access_password=payload.cpe_access_password),
+    if muda_acesso:
+        a = antes or {}
+        senha_alterada = payload.cpe_access_password is not None and \
+            payload.cpe_access_password != _texto(a.get("cpe_access_password"))
+        mudou = (
+            senha_alterada
+            or (payload.cpe_access_login is not None and payload.cpe_access_login != _texto(a.get("cpe_access_login")))
+            or (payload.cpe_access_port is not None and _texto(payload.cpe_access_port) != _texto(a.get("cpe_access_port")))
         )
+        # Sem mudança, sem registro; sem "antes", registra.
+        if antes is None or mudou:
+            registrar_auditoria(request, ctx.session, "cpe.editar_acesso_roteador", _alvo_cpe(
+                cpe_pk, antes, login_anterior=a.get("cpe_access_login"), porta_anterior=a.get("cpe_access_port"),
+                senha_acesso_alterada=senha_alterada if antes else None, senha_acesso_anterior=a.get("cpe_access_password"),
+                cpe_access_login=payload.cpe_access_login, cpe_access_port=payload.cpe_access_port,
+                cpe_access_password=payload.cpe_access_password))
     return {"success": True, "results": resposta.results}

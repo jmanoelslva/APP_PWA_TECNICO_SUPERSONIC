@@ -19,7 +19,8 @@ export default function ModalQrWifi({
   useFecharComVoltar(aberto, onFechar)
   const svg = useMemo(() => {
     if (!aberto) return ''
-    qrcode.stringToBytes = qrcode.stringToBytesFuncs['UTF-8']
+    // UTF-8 para nome/senha com acento (o padrão da biblioteca corta em 8 bits).
+    qrcode.stringToBytes = (texto: string) => Array.from(new TextEncoder().encode(texto))
     const qr = qrcode(0, 'M')
     qr.addData(textoQrWifi(rede, senha))
     qr.make()

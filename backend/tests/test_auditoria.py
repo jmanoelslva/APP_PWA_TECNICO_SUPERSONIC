@@ -178,7 +178,7 @@ def test_termo_libera_todos(pasta, monkeypatch, termo):
 def test_alvo_da_onu_com_nome_da_olt():
     from app.routers.onu import _alvo_onu
 
-    assert _alvo_onu(55, 3, 2, 12, "OLT-FLX", "ZTEG00000001", onu_name="CLIENTE", nome_anterior=None) == {
+    assert _alvo_onu(55, 3, 2, 12, "ZTEG00000001", olt_nome="OLT-FLX", onu_name="CLIENTE", nome_anterior=None) == {
         "onu_pk": 55, "olt_pk": 3, "olt_nome": "OLT-FLX", "porta": 2, "onu_id": 12,
         "serial": "ZTEG00000001", "onu_name": "CLIENTE"}
 
@@ -262,7 +262,8 @@ def test_salvar_de_novo_sem_mudanca_nao_duplica_registro(pasta, monkeypatch):
     from app.main import app
 
     linha = {"cpe_pk": 9, "dp_name": "CTO-07", "cpe_dp_port": 5, "cpe_obs": "",
-             "client_complete_name": "Maria da Silva", "cpe_username": "maria.silva"}
+             "client_complete_name": "Maria da Silva", "cpe_username": "maria.silva",
+             "cpe_access_login": "admin", "cpe_access_password": "x", "cpe_access_port": 80}
 
     async def falso_post(self, caminho, body):
         return SimpleNamespace(success=True, results=[linha])
@@ -273,9 +274,8 @@ def test_salvar_de_novo_sem_mudanca_nao_duplica_registro(pasta, monkeypatch):
     monkeypatch.setattr(AsyncControllr, "call_api_post", falso_post)
     monkeypatch.setattr(AsyncControllr, "cpe_update", falso_update)
     app.dependency_overrides[get_current_session] = lambda: sessao("joao")
-    mesmo_acesso = {"cpe_access_login": "admin", "cpe_access_password": "x", "cpe_access_port": 80,
-                    "auditoria": {"login_anterior": "admin", "porta_anterior": 80, "senha_acesso_alterada": False}}
-    so_senha = {**mesmo_acesso, "auditoria": {**mesmo_acesso["auditoria"], "senha_acesso_alterada": True}}
+    mesmo_acesso = {"cpe_access_login": "admin", "cpe_access_password": "x", "cpe_access_port": 80}
+    so_senha = {**mesmo_acesso, "cpe_access_password": "nova"}
     try:
         c = TestClient(app)
         # CTO e porta iguais às do Controllr: nada mudou.
@@ -339,29 +339,33 @@ def test_wifi_e_acesso_gravam_antes_e_depois_sem_senha(pasta, monkeypatch):
     from app.main import app
 
     enviados = []
+    # Estado anterior lido no Controllr; o que o app mandar como "auditoria" é ignorado.
+    antes = {"cpe_pk": 9, "client_complete_name": "Maria da Silva", "cpe_username": "maria.silva",
+             "cpe_wifi_encryption_type": 0, "cpe_wifi_encryption_password": "velha1",
+             "cpe_access_login": "admin", "cpe_access_port": 80, "cpe_access_password": "antiga9"}
+
+    async def falso_post(self, caminho, body):
+        return SimpleNamespace(success=True, results=[antes])
 
     async def falso_update(self, body):
         enviados.append(body)
         return SimpleNamespace(success=True, results=[])
 
+    monkeypatch.setattr(AsyncControllr, "call_api_post", falso_post)
     monkeypatch.setattr(AsyncControllr, "cpe_update", falso_update)
     app.dependency_overrides[get_current_session] = lambda: sessao("joao")
     contexto = {"cliente": "Maria da Silva", "pppoe": "maria.silva"}
+    falso = {"auditoria": {"cliente": "Outro", "senha_wifi_anterior": "inventada"}}
     try:
         c = TestClient(app)
         assert c.put("/cpe/9/wifi", json={
-            "wifi_encryption_type": 2, "wifi_encryption_password": "segredo1",
-            "auditoria": {**contexto, "wifi_tipo_anterior": 0, "senha_wifi_alterada": True, "senha_wifi_anterior": "velha1"},
-        }).status_code == 200
+            "wifi_encryption_type": 2, "wifi_encryption_password": "segredo1", **falso}).status_code == 200
         assert c.put("/cpe/9/detalhes", json={
-            "cpe_access_login": "admin2", "cpe_access_password": "segredo2", "cpe_access_port": 8080,
-            "auditoria": {**contexto, "login_anterior": "admin", "porta_anterior": 80, "senha_acesso_alterada": True,
-                          "senha_acesso_anterior": "antiga9"},
+            "cpe_access_login": "admin2", "cpe_access_password": "segredo2", "cpe_access_port": 8080, **falso,
         }).status_code == 200
     finally:
         app.dependency_overrides.clear()
 
-    # O contexto da auditoria não vai para o Controllr.
     assert all("auditoria" not in b and "cliente" not in b for b in enviados)
     wifi, acesso = reversed(audit.consultar()[0])
     assert wifi["alvo"] == {"cpe_pk": 9, **contexto, "wifi_tipo_anterior": 0, "senha_wifi_alterada": True,

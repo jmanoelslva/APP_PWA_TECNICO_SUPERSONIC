@@ -163,6 +163,23 @@ def test_etapas_da_os_gravam_o_cliente_do_chamado(cliente, monkeypatch):
     assert alvo["cliente"] == "Maria da Silva" and alvo["client_pk"] == 10 and alvo["ticket_pk"] == 123
 
 
+def test_etapa_recusa_os_de_outro_chamado(cliente, monkeypatch):
+    chamadas = []
+
+    async def post(self, caminho, body=None):
+        chamadas.append(caminho)
+        if caminho == "/support_ctl/os/list":
+            return ok([{"ticket_pk": 123, "op_pk": 7, "client_complete_name": "Maria da Silva"}])
+        return ok()
+
+    monkeypatch.setattr(AsyncControllr, "call_api_post", post)
+    assert cliente.post("/os/123/iniciar", json={"op_os_pk": 8, "op_desc": ""}).status_code == 400
+    assert cliente.post("/os/123/desfazer-inicio", json={"op_os_pk": 8, "op_desc": "x"}).status_code in (400, 403)
+    assert all(c == "/support_ctl/os/list" for c in chamadas)  # nada executado no Controllr
+    assert cliente.post("/os/123/iniciar", json={"op_os_pk": 7, "op_desc": ""}).status_code == 200
+    assert ultimo()["alvo"]["cliente"] == "Maria da Silva"
+
+
 def test_acoes_na_onu_gravam_cliente_lido_antes(cliente, monkeypatch):
     chamadas = []
 
@@ -176,7 +193,8 @@ def test_acoes_na_onu_gravam_cliente_lido_antes(cliente, monkeypatch):
     async def onu_list(self, body=None, **k):
         chamadas.append("onu_list")
         return ok([Onu({"sn": "OUTRA", "client_name": "Outro"}),
-                   Onu({"sn": "ABCD1234", "client_name": "Maria da Silva", "wancfg_pppoe_username": "maria"})])
+                   Onu({"sn": "ABCD1234", "client_name": "Maria da Silva", "wancfg_pppoe_username": "maria",
+                        "olt_pk": 1, "pon": 4, "id": 42, "olt_name": "OLT-CENTRO", "name": "CASA MARIA"})])
 
     async def post(self, caminho, body=None):
         chamadas.append(caminho)
@@ -190,6 +208,16 @@ def test_acoes_na_onu_gravam_cliente_lido_antes(cliente, monkeypatch):
     assert chamadas == ["onu_list", "/fiber_ctl/onu/delete"]
     alvo = ultimo()["alvo"]
     assert alvo["cliente"] == "Maria da Silva" and alvo["pppoe"] == "maria"
+    # OLT e nome vêm do Controllr, não do app.
+    assert alvo["olt_nome"] == "OLT-CENTRO" and alvo["nome"] == "CASA MARIA"
+    assert cliente.post("/onu/5/renomear", params={**q, "onu_name": "NOVO", "olt_nome": "FALSA",
+                                                   "nome_anterior": "FALSO"}).status_code == 200
+    alvo = ultimo()["alvo"]
+    assert alvo["nome_anterior"] == "CASA MARIA" and alvo["olt_nome"] == "OLT-CENTRO" and "nome" not in alvo
+    # Serial de outra posição: recusa antes de agir.
+    n = len(chamadas)
+    assert cliente.post("/onu/5/reiniciar", params={**q, "onu_id": 43}).status_code == 409
+    assert chamadas[n:] == ["onu_list"]
     # Sem resposta do Controllr na busca: a ação segue, sem cliente.
     async def falha(self, body=None, **k):
         raise RuntimeError("fora do ar")

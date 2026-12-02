@@ -29,14 +29,6 @@ export default function CardAcessoRoteador({
         cpe_access_login: acessoLogin,
         cpe_access_password: acessoSenha,
         cpe_access_port: porta,
-        auditoria: {
-          cliente: cpe.client_complete_name,
-          pppoe: cpe.username,
-          login_anterior: cpe.access_login,
-          porta_anterior: cpe.access_port,
-          senha_acesso_alterada: acessoSenha !== (cpe.access_password ?? ''),
-          senha_acesso_anterior: cpe.access_password ?? undefined,
-        },
       })
       onAtualizado({ access_login: acessoLogin, access_password: acessoSenha, access_port: porta })
       toast('Acesso ao roteador atualizado.', 'sucesso')

@@ -190,6 +190,7 @@ export function unificarQuedas(
   olt: LinhaOlt[],
   ultima: { em: string | null; causa: string | null } | null | undefined,
   inicio: number,
+  onlineAgora?: boolean,
   janelaMs = 180_000,
 ): QuedaUnificada[] {
   const lista: QuedaUnificada[] = coletor
@@ -235,5 +236,13 @@ export function unificarQuedas(
       antes: null, noPeriodo: tUltima >= inicio,
     })
   }
-  return lista.sort((a, b) => b.t - a.t)
+  lista.sort((a, b) => b.t - a.t)
+  // Só a mais recente pode estar offline agora (e não se a ONU está online); nas outras a volta não foi registrada.
+  lista.slice(onlineAgora ? 0 : 1).forEach((q) => {
+    if (q.offline) {
+      q.offline = false
+      q.volta = 'Volta não registrada'
+    }
+  })
+  return lista
 }

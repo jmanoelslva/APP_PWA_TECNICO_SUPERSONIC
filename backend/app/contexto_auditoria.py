@@ -1,7 +1,10 @@
-"""Contexto da auditoria lido no Controllr (nome do cliente, estado anterior). Falha nunca bloqueia a ação."""
+"""Contexto da auditoria lido no Controllr (cliente, estado anterior), nunca o que o app manda.
+Falha de leitura não bloqueia a ação."""
 
 import logging
 from typing import Any
+
+from fastapi import HTTPException
 
 from .deps import AuthContext
 from .where import corpo, where_eq
@@ -34,10 +37,21 @@ async def nome_cliente(ctx: AuthContext, client_pk: int | None) -> str | None:
     return (linha or {}).get("client_complete_name") or None
 
 
-async def cliente_da_os(ctx: AuthContext, ticket_pk: int) -> dict[str, Any]:
-    """Cliente do ticket (toda OS do ticket é do mesmo cliente)."""
-    linha = await _linha(ctx, "/support_ctl/os/list", "ticket_pk", "ticket_pk", ticket_pk, start=0, limit=5)
-    alvo = {"cliente": (linha or {}).get("client_complete_name"), "client_pk": (linha or {}).get("client_pk")}
+async def cliente_da_os(ctx: AuthContext, ticket_pk: int, op_os_pk: int | None = None) -> dict[str, Any]:
+    """Cliente do chamado, lido antes da etapa. OS de outro chamado: 400 (a auditoria gravaria o chamado errado).
+    Falha de leitura não bloqueia."""
+    try:
+        resposta = await ctx.controllr.call_api_post(
+            "/support_ctl/os/list", corpo(where_eq("ticket_pk", ticket_pk), start=0, limit=50))
+    except Exception:
+        logger.exception("Auditoria: não foi possível ler as OS do chamado %s", ticket_pk)
+        return {}
+    linhas = [r for r in resposta.results if _mesmo(r.get("ticket_pk"), ticket_pk)] if resposta.success else []
+    oss = [r for r in linhas if r.get("op_pk") is not None]
+    if op_os_pk is not None and oss and not any(_mesmo(r.get("op_pk"), op_os_pk) for r in oss):
+        raise HTTPException(status_code=400, detail="Esta OS não pertence a este chamado. Atualize a tela.")
+    linha = linhas[0] if linhas else {}
+    alvo = {"cliente": linha.get("client_complete_name"), "client_pk": linha.get("client_pk")}
     return {k: v for k, v in alvo.items() if v not in (None, "")}
 
 

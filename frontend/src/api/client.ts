@@ -428,22 +428,9 @@ export function buscarHistoricoSessoesCpe(
   })
 }
 
-// Estado da tela antes de salvar, só para a auditoria.
-export interface ContextoAuditoriaCpe {
-  cliente?: string
-  pppoe?: string
-  wifi_tipo_anterior?: number
-  senha_wifi_alterada?: boolean
-  senha_wifi_anterior?: string
-  login_anterior?: string
-  porta_anterior?: number
-  senha_acesso_alterada?: boolean
-  senha_acesso_anterior?: string
-}
-
 export function atualizarWifiCpe(
   cpePk: number,
-  dados: { wifi_encryption_type?: number; wifi_encryption_password?: string; auditoria?: ContextoAuditoriaCpe },
+  dados: { wifi_encryption_type?: number; wifi_encryption_password?: string },
 ): Promise<{ success: boolean; results: unknown }> {
   return put(`cpe/${cpePk}/wifi`, dados)
 }
@@ -455,7 +442,6 @@ export interface DetalhesCpePayload {
   cpe_access_login?: string
   cpe_access_password?: string
   cpe_access_port?: number
-  auditoria?: ContextoAuditoriaCpe
 }
 
 export function atualizarDetalhesCpe(cpePk: number, dados: DetalhesCpePayload): Promise<{ success: boolean; results: unknown }> {
@@ -647,8 +633,7 @@ interface OspoOnu {
   port_id: number
   onu_id: number
   frame_id?: number
-  // Só para a auditoria: como a ONU aparece na tela no momento da ação.
-  olt_nome?: string
+  // O servidor confere a posição e lê OLT, nome e cliente para a auditoria.
   onu_serial?: string
 }
 
@@ -664,7 +649,7 @@ export function removerOnu(onuPk: number, parametros: OspoOnu): Promise<{ succes
 
 export function renomearOnu(
   onuPk: number,
-  parametros: OspoOnu & { onu_name: string; nome_anterior?: string },
+  parametros: OspoOnu & { onu_name: string },
 ): Promise<{ success: boolean; results: unknown }> {
   const query = querystring({ ...parametros, frame_id: parametros.frame_id ?? 1 })
   return post(`onu/${onuPk}/renomear${query}`)
@@ -688,8 +673,6 @@ export interface AssociarClienteOnuPayload extends OspoOnu {
   wancfg_pon_profile?: string
   wancfg_pppoe_svcname?: string
   wancfg_local_ip?: string
-  // Como a ONU estava na tela — só vai para a auditoria (onu.py).
-  auditoria?: { olt_nome?: string; cliente_anterior?: string; pppoe_anterior?: string }
 }
 
 /** ONU ligada na fibra e ainda não registrada numa OLT ZTE (routers/onu.py). */
@@ -724,7 +707,6 @@ export function aplicarTemplateOnu(dados: {
   olt_pk: number
   onu_serial: string
   wan_tpl_pk: number
-  template_anterior?: string
 }): Promise<{ success: boolean; results: unknown }> {
   return post('onu/template', dados)
 }

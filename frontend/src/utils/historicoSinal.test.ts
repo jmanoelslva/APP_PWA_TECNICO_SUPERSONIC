@@ -87,6 +87,13 @@ describe('historicoSinal', () => {
     expect(l[1]).toMatchObject({ volta: 'Voltou em 37 s', antes: 'Estava online havia 39 min 45 s' })
     expect(l[2]).toMatchObject({ volta: 'Voltou em 50 s', noPeriodo: true })
     expect(unificarQuedas([], olt, null, new Date(2026, 8, 29, 12).getTime())[2].noPeriodo).toBe(false)
+    // Coletor sem volta registrada: só a mais recente fica "Offline agora".
+    const semVolta = [1, 2].map((h) => ({
+      caiu_em: new Date(2026, 8, 30, h).toISOString(), hora_estimada: false, motivo: 'OMCC', voltou_em: null, duracao_s: null,
+    }))
+    const [nova, velha] = unificarQuedas(semVolta, [], null, inicio)
+    expect([nova.volta, velha.volta, velha.offline]).toEqual(['Offline agora', 'Volta não registrada', false])
+    expect(unificarQuedas(semVolta, [], null, inicio, true)[0].volta).toBe('Volta não registrada')
   })
 })
 

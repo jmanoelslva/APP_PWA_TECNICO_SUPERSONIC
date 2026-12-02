@@ -30,13 +30,6 @@ export default function CardWifi({
       await atualizarWifiCpe(cpe.pk, {
         wifi_encryption_type: tipo,
         wifi_encryption_password: senhaParaEnviar,
-        auditoria: {
-          cliente: cpe.client_complete_name,
-          pppoe: cpe.username,
-          wifi_tipo_anterior: cpe.wifi_encryption_type,
-          senha_wifi_alterada: senhaParaEnviar !== (cpe.wifi_encryption_password ?? ''),
-          senha_wifi_anterior: cpe.wifi_encryption_password ?? undefined,
-        },
       })
       setWifiSenha(senhaParaEnviar)
       onAtualizado({ wifi_encryption_type: tipo, wifi_encryption_password: senhaParaEnviar })

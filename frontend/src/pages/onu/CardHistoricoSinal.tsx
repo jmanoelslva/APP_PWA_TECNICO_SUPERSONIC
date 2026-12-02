@@ -129,7 +129,9 @@ export default function CardHistoricoSinal({ sn, rodada = 0 }: { sn: string | nu
     const inicio = fim - HORAS[periodo] * 3_600_000
     const pontos = paraPontos(serie === 'onu' ? atual.onu : atual.olt_rx)
     // Uma lista: quedas do Coletor no período + o que a OLT guarda (sem limite de período).
-    const quedas = unificarQuedas(atual.quedas, atual.identificacao?.historico_olt ?? [], atual.ultima_queda, inicio)
+    const quedas = unificarQuedas(
+      atual.quedas, atual.identificacao?.historico_olt ?? [], atual.ultima_queda, inicio, atual.identificacao?.online,
+    )
     const x = (t: number) => ((t - inicio) / (fim - inicio)) * LARGURA
     const contagem = { energia: 0, sinal: 0, outro: 0 }
     quedas.forEach((q) => contagem[q.motivo.tipo]++)
