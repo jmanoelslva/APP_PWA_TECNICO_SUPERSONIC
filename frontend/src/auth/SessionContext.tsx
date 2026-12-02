@@ -5,6 +5,7 @@ import { limparRecentes } from '../utils/buscaUnica'
 import { limparAtendimento } from '../utils/atendimento'
 import { SessionContext, type TecnicoLogado } from './session-context'
 import { lembrarNome } from '../utils/nomeTecnico'
+import { definirDonoFila } from '../utils/filaAnexos'
 
 /** O cookie sobrevive ao F5: confirma com /auth/me antes de mandar ao login. */
 export function SessionProvider({ children }: { children: ReactNode }) {
@@ -72,6 +73,9 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       setTecnico(null)
     }
   }, [])
+
+  // Fila de anexos só envia os do técnico da sessão.
+  useEffect(() => definirDonoFila(tecnico?.username ?? null), [tecnico?.username])
 
   // 401 de qualquer tela; só conta se já havia sessão nesta aba.
   useEffect(() => {

@@ -1,6 +1,7 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { nomeExibicao } from '../utils/nomeTecnico'
+import { limparRascunhosFinalizacao } from '../utils/rascunhoFinalizacao'
 import {
   LuCable,
   LuCalendarClock,
@@ -470,6 +471,7 @@ export default function Home() {
           onConfirmar={() => {
             setConfirmarSairAberto(false)
             // Sem navigate: RotaProtegida redireciona depois do logout.
+            limparRascunhosFinalizacao()
             sair()
           }}
         />

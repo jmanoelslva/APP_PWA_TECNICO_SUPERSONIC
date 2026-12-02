@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from 'vitest'
-import { lerRascunhoFinalizacao, salvarRascunhoFinalizacao } from './rascunhoFinalizacao'
+import { lerRascunhoFinalizacao, limparRascunhosFinalizacao, salvarRascunhoFinalizacao } from './rascunhoFinalizacao'
 
 afterEach(() => localStorage.clear())
 
@@ -14,5 +14,13 @@ describe('rascunho da finalização', () => {
     salvarRascunhoFinalizacao(10, 'algo')
     salvarRascunhoFinalizacao(10, '   ')
     expect(lerRascunhoFinalizacao(10)).toBe('')
+  })
+
+  it('sair apaga todos os rascunhos e mais nada', () => {
+    salvarRascunhoFinalizacao(10, 'a')
+    salvarRascunhoFinalizacao(11, 'b')
+    localStorage.setItem('outra-chave', 'x')
+    limparRascunhosFinalizacao()
+    expect([lerRascunhoFinalizacao(10), lerRascunhoFinalizacao(11), localStorage.getItem('outra-chave')]).toEqual(['', '', 'x'])
   })
 })

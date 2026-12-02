@@ -51,7 +51,7 @@ export default function LeitorCodigoBarras({ onDetectado, onFechar }: Props) {
               onDetectado(codigos[0].rawValue)
             }
           } catch {
-            // Um frame ruim de vez em quando não é motivo pra parar de tentar.
+            // Um frame ruim de vez em quando não é motivo para parar de tentar.
           }
         }, INTERVALO_LEITURA_MS)
       } catch (excecao) {

@@ -235,7 +235,7 @@ function DetalheChamadoConteudo() {
                     onClick={() => setImagemAberta(op.arquivo)}
                   >
                     <img
-                      src={`/api/suporte/tickets/${pk}/anexos/${op.arquivo}`}
+                      src={`/api/suporte/tickets/${pk}/anexos/${encodeURIComponent(op.arquivo)}`}
                       alt="Anexo"
                       className="balao-anexo-imagem"
                       onError={() => op.arquivo && marcarSemVisualizacao(op.arquivo)}
@@ -244,7 +244,7 @@ function DetalheChamadoConteudo() {
                 )}
                 {op.arquivo && ehVideo(op.arquivo) && !semVisualizacao.has(op.arquivo) && (
                   <video
-                    src={`/api/suporte/tickets/${pk}/anexos/${op.arquivo}`}
+                    src={`/api/suporte/tickets/${pk}/anexos/${encodeURIComponent(op.arquivo)}`}
                     controls
                     className="balao-anexo-imagem"
                     onError={() => op.arquivo && marcarSemVisualizacao(op.arquivo)}
@@ -252,7 +252,7 @@ function DetalheChamadoConteudo() {
                 )}
                 {op.arquivo && ((!ehImagem(op.arquivo) && !ehVideo(op.arquivo)) || semVisualizacao.has(op.arquivo)) && (
                   <a
-                    href={`/api/suporte/tickets/${pk}/anexos/${op.arquivo}`}
+                    href={`/api/suporte/tickets/${pk}/anexos/${encodeURIComponent(op.arquivo)}`}
                     target="_blank"
                     rel="noreferrer"
                     download={semVisualizacao.has(op.arquivo) ? op.arquivo : undefined}
@@ -337,7 +337,7 @@ function DetalheChamadoConteudo() {
         <div className="chamado-imagem-modal-fundo" onClick={() => setImagemAberta(null)}>
           <div className="chamado-imagem-modal-acoes">
             <a
-              href={`/api/suporte/tickets/${pk}/anexos/${imagemAberta}`}
+              href={`/api/suporte/tickets/${pk}/anexos/${encodeURIComponent(imagemAberta)}`}
               download={imagemAberta}
               className="chamado-imagem-modal-botao"
               aria-label="Baixar imagem"
@@ -355,7 +355,7 @@ function DetalheChamadoConteudo() {
             </button>
           </div>
           <img
-            src={`/api/suporte/tickets/${pk}/anexos/${imagemAberta}`}
+            src={`/api/suporte/tickets/${pk}/anexos/${encodeURIComponent(imagemAberta)}`}
             alt="Anexo em tela cheia"
             className="chamado-imagem-modal-imagem"
             onClick={(e) => e.stopPropagation()}

@@ -9,6 +9,8 @@ export interface AnexoNaFila {
   tipo: string
   arquivo: Blob
   criadoEm: number
+  /** Técnico que anexou; outro técnico no mesmo celular não envia. Sem dono: item antigo. */
+  dono?: string
 }
 
 /** Avisa as telas abertas: um item da fila foi enviado ou descartado. */
@@ -56,6 +58,16 @@ async function transacao<T>(modo: IDBTransactionMode, agir: (loja: IDBObjectStor
   }
 }
 
+let dono: string | null = null
+
+/** Técnico da sessão (SessionContext); null ao sair. Sem dono a fila não envia. */
+export function definirDonoFila(usuario: string | null): void {
+  dono = usuario
+  if (usuario && navigator.onLine) void processarFila()
+}
+
+const ehMeu = (item: AnexoNaFila) => !item.dono || item.dono === dono
+
 /** Guarda o anexo na fila; devolve o id do item. */
 export async function enfileirarAnexo(ticketPk: number, arquivo: File): Promise<number> {
   const item: Omit<AnexoNaFila, 'id'> = {
@@ -64,6 +76,7 @@ export async function enfileirarAnexo(ticketPk: number, arquivo: File): Promise<
     tipo: arquivo.type,
     arquivo,
     criadoEm: Date.now(),
+    dono: dono ?? undefined,
   }
   const id = await transacao('readwrite', (loja) => loja.add(item))
   window.dispatchEvent(new Event(EVENTO_FILA_MUDOU))
@@ -77,7 +90,7 @@ export const EVENTO_FILA_MUDOU = 'supersonic-fila-anexos-mudou'
 export async function contarFila(): Promise<number> {
   if (typeof indexedDB === 'undefined') return 0
   try {
-    return (await listarFila()).length
+    return (await listarFila()).filter(ehMeu).length
   } catch {
     return 0
   }
@@ -95,10 +108,10 @@ let processando = false
 
 /** Tenta enviar tudo que está na fila, na ordem; para no primeiro sem rede. */
 export async function processarFila(): Promise<void> {
-  if (processando || typeof indexedDB === 'undefined') return
+  if (processando || !dono || typeof indexedDB === 'undefined') return
   processando = true
   try {
-    const itens = await listarFila()
+    const itens = (await listarFila()).filter(ehMeu)
     for (const item of itens) {
       try {
         await enviarAnexoTicket(item.ticketPk, new File([item.arquivo], item.nome, { type: item.tipo }))

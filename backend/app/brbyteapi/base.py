@@ -36,7 +36,8 @@ class BrByteAPIBase():
     async def __process_and_sanitize_response(self, response: ClientResponse) -> Response[dict[str, Any]]:
         raw_response = await response.read()
         sanitized_response = raw_response.decode('utf-8', errors='replace')
-        sanitized_response = regex.sub(r'\\[^\\"bfnrtu]', '', sanitized_response)
+        # Escape inválido sai; "\/" é válido em JSON e fica (antes apagava a barra das URLs).
+        sanitized_response = regex.sub(r'\\[^\\"/bfnrtu]', '', sanitized_response)
         sanitized_response = regex.sub(r'\\u[0-9A-Fa-f]{0,3}[^0-9A-Fa-f]', '', sanitized_response)
         try:
             response_json: dict[str, Any] = json.loads(sanitized_response) or {}

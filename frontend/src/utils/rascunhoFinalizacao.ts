@@ -9,6 +9,15 @@ export function lerRascunhoFinalizacao(osPk: number): string {
   }
 }
 
+/** Ao sair pelo botão: o texto de um técnico não aparece para o próximo. */
+export function limparRascunhosFinalizacao(): void {
+  try {
+    Object.keys(localStorage).filter((k) => k.startsWith(PREFIXO_RASCUNHO)).forEach((k) => localStorage.removeItem(k))
+  } catch {
+    // sem armazenamento
+  }
+}
+
 export function salvarRascunhoFinalizacao(osPk: number, texto: string): void {
   try {
     if (texto.trim()) localStorage.setItem(PREFIXO_RASCUNHO + osPk, texto)

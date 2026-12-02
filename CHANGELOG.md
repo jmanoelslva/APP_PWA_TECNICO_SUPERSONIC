@@ -34,6 +34,11 @@ e este projeto adere ao [Versionamento Semântico](https://semver.org/lang/pt-BR
 
 ### Corrigido
 
+- **Anexos da OS:** nome com espaço, acento ou `#` abria o anexo errado ou falhava (nome vai codificado no link).
+- **Controllr:** a limpeza do JSON apagava `\/` (barra escapada), cortando URLs e textos com barra.
+- **Fila de anexos sem internet:** cada técnico só envia os próprios anexos; antes, outro técnico que entrasse no
+  mesmo celular enviava os anexos do anterior com a própria sessão. Rascunhos da finalização somem ao sair pelo botão.
+- **Dependências:** cross-spawn crítico (ferramenta de build) corrigido; atualizações menores do npm.
 - **Auditoria sem cliente:** reiniciar, remover, renomear e atualizar ONU passam a registrar cliente e
   PPPoE (lidos no Controllr pelo serial antes da ação; na remoção, antes de a ONU sumir). Responder,
   iniciar e finalizar OS registram o cliente do chamado. Registros antigos de OS mostram o cliente na
