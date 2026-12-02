@@ -49,6 +49,9 @@ e este projeto adere ao [Versionamento Semântico](https://semver.org/lang/pt-BR
   "Offline/Online"; motivo da queda com o mesmo texto da lista; distância e temperatura 0 viram "—"; última queda é a
   mais recente entre Controllr e Coletor; quedas próximas no gráfico viram um selo ("6–9") e os cortes vão para a
   legenda; textos alinhados entre Clientes offline, Auditoria, Ferramentas, Credenciais, Conexão e buscas.
+- **Sessão online:** tempo conectado e consumo em destaque, campos em grupos (Endereços, Concentrador), uma regra de
+  fonte para identificadores, tempo em "d h min s" e volume com vírgula; Porta NAS e Circuit ID iguais numa linha.
+- **Instalador:** erro em repositório de terceiros no apt não para a atualização; em qualquer erro o serviço volta a subir.
 - **Dependências:** glob 14 e minimatch 11 no build (npm audit sem alertas); o instalador atualiza o backend inteiro,
   como o CI instala e testa.
 - **Dependências:** vite-plugin-pwa 2, vitest 5, TypeScript 7, jsdom 31, jest-dom 8, qrcode-generator 2, @types/node 26;

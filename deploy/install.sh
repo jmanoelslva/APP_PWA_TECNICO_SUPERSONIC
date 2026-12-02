@@ -89,7 +89,12 @@ fi
 info()  { printf '%b[info]%b %s\n'  "$C_INFO" "$C_RESET" "$1"; }
 ok()    { printf '%b[ok]%b %s\n'    "$C_OK"   "$C_RESET" "$1"; }
 warn()  { printf '%b[atencao]%b %s\n' "$C_WARN" "$C_RESET" "$1"; }
-err()   { printf '%b[erro]%b %s\n'  "$C_ERR"  "$C_RESET" "$1" >&2; exit 1; }
+err()   { religar_servico; printf '%b[erro]%b %s\n'  "$C_ERR"  "$C_RESET" "$1" >&2; exit 1; }
+# Serviço parado para a atualização e erro no meio: sobe de novo com o código anterior (o app não fica fora do ar).
+SERVICO_PARADO=0
+religar_servico() {
+  if [ "$SERVICO_PARADO" = 1 ]; then systemctl start "$SERVICE_NAME" 2>/dev/null || true; fi
+}
 trap 'err "Instalação interrompida (linha $LINENO). Nada foi desfeito — corrija o problema acima e rode o script de novo, ele retoma de onde parou."' ERR
 
 # --------------------------------------------------------------------------
@@ -158,6 +163,7 @@ fi
 if systemctl list-unit-files "$SERVICE_NAME.service" 2>/dev/null | grep -q "$SERVICE_NAME.service"; then
   info "Parando $SERVICE_NAME temporariamente para liberar a porta durante a atualização..."
   systemctl stop "$SERVICE_NAME" || true
+  SERVICO_PARADO=1
 fi
 
 if ss -ltn "( sport = :$BACKEND_PORT )" 2>/dev/null | grep -q LISTEN; then
@@ -224,7 +230,8 @@ echo
 # 4. Dependências base
 # --------------------------------------------------------------------------
 info "Atualizando lista de pacotes..."
-apt-get update -y
+# Repositório de terceiros fora do ar (ex.: espelho em sincronização) não impede a atualização do app.
+apt-get update -y || warn "apt-get update com erro em algum repositório; seguindo com as listas atuais."
 
 info "Instalando dependências base (curl, git, rsync, certbot, Python 3)..."
 apt-get install -y curl git rsync ca-certificates gnupg certbot python3 python3-venv python3-pip

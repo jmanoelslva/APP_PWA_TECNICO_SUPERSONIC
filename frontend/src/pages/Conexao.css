@@ -59,10 +59,70 @@
   text-overflow: ellipsis;
 }
 
+/* Regra única: identificadores técnicos em monoespaçada 13 px peso 500. */
 .conexao-linha-sessao .conexao-valor-codigo {
   font-family: var(--fonte-mono);
   font-weight: 500;
-  font-size: 12.5px;
+  font-size: 13px;
+}
+
+.conexao-sessao-chip {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--cor-sucesso) 14%, var(--cor-superficie));
+  color: var(--cor-sucesso);
+  font-weight: 700;
+}
+
+/* Tempo e consumo: o que o técnico olha primeiro. */
+.conexao-sessao-destaque {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  margin: 4px 0 6px;
+}
+
+.conexao-sessao-destaque div {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  padding: 10px;
+  border-radius: 10px;
+  background: var(--cor-fundo);
+}
+
+.conexao-sessao-destaque span {
+  font-size: 12px;
+  color: var(--cor-texto-terciario);
+}
+
+.conexao-sessao-destaque strong {
+  font-size: 15px;
+  font-weight: 800;
+  color: var(--cor-texto);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.conexao-sessao-grupo {
+  margin-top: 10px;
+}
+
+.conexao-sessao-grupo h3 {
+  margin: 0 0 2px;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--cor-texto-secundario);
+}
+
+.conexao-sessao-contrato {
+  margin-top: 6px;
+  border-top: 1px solid var(--cor-borda-suave);
 }
 
 .conexao-campo {

@@ -4,9 +4,10 @@ import { camposSessao, formatarBytes, formatarDuracaoSegundos, rotuloEncerrament
 describe('sessão online', () => {
   it('bytes, duração e motivo de encerramento', () => {
     expect(formatarBytes(512)).toBe('512 B')
-    expect(formatarBytes(10 * 1024 ** 3)).toBe('10.0 GB')
-    expect(formatarDuracaoSegundos(3600)).toBe('1h 0min')
-    expect(formatarDuracaoSegundos(200000)).toBe('02d 07h 33m')
+    expect(formatarBytes(10 * 1024 ** 3)).toBe('10,0 GB')
+    expect(formatarDuracaoSegundos(3600)).toBe('1 h')
+    expect(formatarDuracaoSegundos(1080)).toBe('18 min')
+    expect(formatarDuracaoSegundos(200000)).toBe('2 d 7 h')
     expect(rotuloEncerramento(2)).toBe('Lost Carrier')
     expect(rotuloEncerramento(0)).toBe('—')
     expect(rotuloEncerramento(7)).toBe('Código 7')
@@ -19,8 +20,8 @@ describe('sessão online', () => {
     })
     expect(campos).toEqual([
       ['IPv4', '100.64.1.20'],
-      ['Download', '1.00 MB'],
-      ['Upload', '512.0 KB'],
+      ['Download', '1,0 MB'],
+      ['Upload', '512,0 KB'],
     ])
     expect(camposSessao(null)).toEqual([])
   })

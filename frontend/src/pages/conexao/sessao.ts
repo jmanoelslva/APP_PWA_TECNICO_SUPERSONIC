@@ -1,4 +1,5 @@
 import { formatarStatusContrato } from '../../utils/formatacao'
+import { duracaoCurta } from '../../utils/historicoSinal'
 
 export function rotuloEncerramento(causa: number | undefined): string {
   // Sem tradução conhecida, mostra o código.
@@ -19,23 +20,12 @@ export function formatarBytes(valor: unknown): string {
     v /= 1024
     i++
   } while (v >= 1024 && i < unidades.length - 1)
-  return `${v.toFixed(v < 10 ? 2 : 1)} ${unidades[i]}`
+  return `${v.toFixed(1).replace('.', ',')} ${unidades[i]}`
 }
 
+/** Padrão do app: duas maiores unidades ("2 d 7 h", "18 min", "45 s"). */
 export function formatarDuracaoSegundos(segundos: number): string {
-  const total = Math.max(0, Math.floor(segundos))
-  const dias = Math.floor(total / 86400)
-  const horas = Math.floor((total % 86400) / 3600)
-  const minutos = Math.floor((total % 3600) / 60)
-  const s = total % 60
-  // Acima de 24 h: "02d 12h 26m".
-  if (dias > 0) {
-    const pad = (n: number) => String(n).padStart(2, '0')
-    return `${pad(dias)}d ${pad(horas)}h ${pad(minutos)}m`
-  }
-  if (horas > 0) return `${horas}h ${minutos}min`
-  if (minutos > 0) return `${minutos}min ${s}s`
-  return `${s}s`
+  return duracaoCurta(Math.floor(segundos))
 }
 
 function formatarTempoConectado(valor: unknown, chave: string): string {
@@ -117,7 +107,9 @@ const CAMPOS_DESEJADOS: CampoDesejado[] = [
 ]
 
 /** Campos mostrados em fonte de código (endereços e identificadores). */
-export const ROTULOS_CODIGO = new Set(['IPv4', 'IPv6 (PX)', 'IPv6 (PD)', 'IP concentrador', 'Porta NAS', 'MAC da CPE', 'Circuit ID'])
+export const ROTULOS_CODIGO = new Set([
+  'IPv4', 'IPv6 (PX)', 'IPv6 (PD)', 'Concentrador', 'IP concentrador', 'Porta NAS', 'MAC da CPE', 'Circuit ID',
+])
 
 /** [rótulo, valor formatado] de cada campo conhecido presente na sessão. */
 export function camposSessao(sessao: Sessao | null): Array<[string, string]> {
