@@ -93,4 +93,8 @@ describe('normalizarSinalOnu', () => {
     expect(onu.omddm_rx_power).toBeUndefined()
     expect(onu.olt_omddm_rx_power).toBe(-23.5)
   })
+  it('TX da OLT 0.0 (Controllr não leu) vira sem leitura', () => {
+    const onu = normalizarSinalOnu({ olt_omddm_tx_power: 0 } as Parameters<typeof normalizarSinalOnu>[0])
+    expect(onu.olt_omddm_tx_power).toBeUndefined()
+  })
 })

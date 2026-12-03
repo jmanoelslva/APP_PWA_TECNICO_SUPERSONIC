@@ -55,7 +55,7 @@ uvicorn app.main:app --reload --port 8000
 python -m pytest -q
 ```
 
-As variáveis de ambiente estão em [`backend/.env.example`](backend/.env.example) (Controllr, sessão, anexos, auditoria, avisos de OS e chave do ipify). Dados do app ficam fora do git, na pasta `config/` da instalação: `permissoes.json` (perfis e permissões) e `wifi_nomes.json` (nome da rede Wi-Fi do roteador por conexão, que o Controllr não guarda).
+As variáveis de ambiente estão em [`backend/.env.example`](backend/.env.example) (Controllr, sessão, anexos, auditoria, avisos de OS e chave do ipify). Dados do app ficam fora do git, na pasta `config/` da instalação: `permissoes.json` (perfis e permissões).
 
 Frontend:
 

@@ -1,15 +1,15 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { FaWhatsapp } from 'react-icons/fa'
 import { LuEye, LuEyeOff, LuQrCode, LuSave } from 'react-icons/lu'
-import { ApiError, atualizarWifiCpe, buscarNomeWifiCpe, type CpeDto } from '../../api/client'
+import { ApiError, atualizarWifiCpe, type CpeDto } from '../../api/client'
 import ModalQrWifi from '../../components/ModalQrWifi'
 import { useToast } from '../../components/Toast/useToast'
 import { OPCOES_CRIPTOGRAFIA_WIFI } from '../../utils/formatacao'
-import { mensagemWifi } from '../../utils/wifiQr'
+import { juntarWifi, mensagemWifi, separarWifi } from '../../utils/wifiQr'
 import CartaoConexao from './CartaoConexao'
 
-/** Wi-Fi do roteador: nome da rede (guardado no app), criptografia (0 Nenhum, 1 WEP, 2 WPA, 3 EAP) e senha,
- *  com QR Code e envio pelo WhatsApp. Nenhum = sem senha. */
+/** Wi-Fi do roteador: nome da rede, criptografia (0 Nenhum, 1 WEP, 2 WPA, 3 EAP) e senha, gravados juntos na senha
+ *  do Wi-Fi do Controllr como "SSID | SENHA"; QR Code e envio pelo WhatsApp. Nenhum = só o SSID. */
 export default function CardWifi({
   cpe,
   onAtualizado,
@@ -20,44 +20,31 @@ export default function CardWifi({
   const { toast } = useToast()
   // Sem valor, assume Nenhum.
   const [wifiTipo, setWifiTipo] = useState(cpe.wifi_encryption_type != null ? String(cpe.wifi_encryption_type) : '0')
-  const [wifiSenha, setWifiSenha] = useState(cpe.wifi_encryption_password ?? '')
+  const inicial = separarWifi(cpe.wifi_encryption_password)
+  const [nomeRede, setNomeRede] = useState(inicial.rede)
+  const [wifiSenha, setWifiSenha] = useState(inicial.senha)
   const [mostrarSenha, setMostrarSenha] = useState(false)
   const [salvando, setSalvando] = useState(false)
-  const [nomeRede, setNomeRede] = useState('')
-  // Nome salvo: o QR e o WhatsApp usam o que está gravado, não o que está sendo digitado.
-  const [nomeSalvo, setNomeSalvo] = useState('')
   const [qrAberto, setQrAberto] = useState(false)
   const semCriptografia = wifiTipo === '0'
-  const senhaSalva = semCriptografia ? '' : (cpe.wifi_encryption_password ?? '')
-
-  useEffect(() => {
-    if (!cpe.pk) return
-    let ativo = true
-    buscarNomeWifiCpe(cpe.pk)
-      .then((r) => {
-        if (!ativo) return
-        setNomeRede(r.nome_rede ?? '')
-        setNomeSalvo(r.nome_rede ?? '')
-      })
-      .catch(() => {})
-    return () => {
-      ativo = false
-    }
-  }, [cpe.pk])
+  // O QR e o WhatsApp usam o que está gravado, não o que está sendo digitado.
+  const salvo = separarWifi(cpe.wifi_encryption_password)
+  const nomeSalvo = salvo.rede
+  const senhaSalva = semCriptografia ? '' : salvo.senha
 
   async function salvar() {
     if (!cpe.pk) return
     setSalvando(true)
     try {
-      const senhaParaEnviar = semCriptografia ? '' : wifiSenha
+      const senha = semCriptografia ? '' : wifiSenha.trim()
+      const senhaParaEnviar = juntarWifi(nomeRede, senha)
       const tipo = wifiTipo.trim() ? Number(wifiTipo.trim()) : undefined
       await atualizarWifiCpe(cpe.pk, {
         wifi_encryption_type: tipo,
         wifi_encryption_password: senhaParaEnviar,
-        nome_rede: nomeRede.trim(),
       })
-      setNomeSalvo(nomeRede.trim())
-      setWifiSenha(senhaParaEnviar)
+      setNomeRede(nomeRede.trim())
+      setWifiSenha(senha)
       onAtualizado({ wifi_encryption_type: tipo, wifi_encryption_password: senhaParaEnviar })
       toast('Wi-Fi do CPE atualizado.', 'sucesso')
     } catch (excecao) {
@@ -79,20 +66,17 @@ export default function CardWifi({
           className="conexao-input"
           maxLength={32}
           value={nomeRede}
-          onChange={(e) => setNomeRede(e.target.value)}
+          // "|" separa nome e senha no Controllr.
+          onChange={(e) => setNomeRede(e.target.value.replace(/\|/g, ''))}
           placeholder="ex.: CASA_MARIA_5G"
         />
-        <small className="conexao-dica">Guardado no app técnico, por conexão. O Controllr não tem esse campo.</small>
       </div>
       <div className="conexao-campo">
         <span>Tipo de criptografia</span>
         <select
           className="conexao-input"
           value={wifiTipo}
-          onChange={(e) => {
-            setWifiTipo(e.target.value)
-            if (e.target.value === '0') setWifiSenha('')
-          }}
+          onChange={(e) => setWifiTipo(e.target.value)}
         >
           {OPCOES_CRIPTOGRAFIA_WIFI.map((opcao) => (
             <option key={opcao.valor} value={opcao.valor}>
@@ -102,9 +86,10 @@ export default function CardWifi({
         </select>
       </div>
       <div className="conexao-campo">
-        <span>Senha do Wi-Fi</span>
+        <label htmlFor="wifi-senha">Senha do Wi-Fi</label>
         <div className="conexao-campo-valor">
           <input
+            id="wifi-senha"
             autoCapitalize="none"
             autoCorrect="off"
             spellCheck={false}

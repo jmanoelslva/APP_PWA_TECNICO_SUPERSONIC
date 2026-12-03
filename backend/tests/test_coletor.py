@@ -38,7 +38,7 @@ def test_resumir_so_o_que_a_tela_usa():
         "historico_desde": "2026-11-21T00:00:00Z",
         "sinais": {"onu": pontos(2), "olt": pontos(2, "rx_olt", -24.0)},
         "quedas": [{"caiu_em": "x", "motivo": "LOS", "voltou_em": None, "duracao_s": None, "codigos": [1]}],
-        "pon": {"porta": 3, "total": 14, "online": 5, "caidas_15min": 9, "link": "up"},
+        "pon": {"porta": 3, "total": 14, "online": 5, "caidas_15min": 9, "link": "up", "tx": 6.12},
         "onu": {"last_down_cause": "OMCC problem"},
     }
     r = coletor.resumir(dados, 168)
@@ -51,7 +51,7 @@ def test_resumir_so_o_que_a_tela_usa():
     assert r["olt_rx"][0][1] == -24.0
     assert r["quedas"][0] == {"caiu_em": "x", "hora_estimada": False, "motivo": "LOS", "codigos": ["1"],
                               "voltou_em": None, "duracao_s": None}
-    assert r["pon"] == {"porta": 3, "total": 14, "online": 5, "caidas_15min": 9}
+    assert r["pon"] == {"porta": 3, "total": 14, "online": 5, "caidas_15min": 9, "tx": 6.12}
 
 
 def test_ler_agora_sem_coletor_recusa(monkeypatch):

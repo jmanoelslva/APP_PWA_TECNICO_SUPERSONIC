@@ -1,5 +1,24 @@
 import { describe, expect, it } from 'vitest'
-import { mensagemWifi, textoQrWifi } from './wifiQr'
+import { juntarWifi, mensagemWifi, separarWifi, textoQrWifi } from './wifiQr'
+
+describe('separarWifi', () => {
+  it('SSID | SENHA', () => {
+    expect(separarWifi('CASA_5G | senha123')).toEqual({ rede: 'CASA_5G', senha: 'senha123' })
+  })
+  it('senha pode conter |', () => {
+    expect(separarWifi('Casa|a|b')).toEqual({ rede: 'Casa', senha: 'a|b' })
+  })
+  it('sem | é só senha (cadastro antigo)', () => {
+    expect(separarWifi('senha123')).toEqual({ rede: '', senha: 'senha123' })
+    expect(separarWifi(null)).toEqual({ rede: '', senha: '' })
+  })
+  it('juntar', () => {
+    expect(juntarWifi('Casa', 'abc')).toBe('Casa | abc')
+    expect(juntarWifi('', 'abc')).toBe('abc')
+    expect(juntarWifi('Casa', '')).toBe('Casa |')
+    expect(separarWifi('Casa |')).toEqual({ rede: 'Casa', senha: '' })
+  })
+})
 
 describe('textoQrWifi', () => {
   it('rede com senha', () => {

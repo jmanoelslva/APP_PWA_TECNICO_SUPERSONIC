@@ -1,12 +1,27 @@
-import type { ReactNode } from 'react'
-import type { OnuDto } from '../../api/client'
+import { useEffect, useState, type ReactNode } from 'react'
+import { buscarHistoricoSinal, type OnuDto } from '../../api/client'
 import FaixaSinal, { ROTULO } from '../../components/FaixaSinal'
 import { formatarDbm, nivelSinalOnu, type NivelSinal } from '../../utils/formatacao'
 import { nivelSinalOlt, TEXTO_SINAL } from './formato'
 
-/** Sinal da ONU e da OLT lado a lado (ONU −24/−22, OLT −27/−25); `children` = rodapé (Atualizar agora). */
+/** Sinal da ONU e da OLT lado a lado (ONU −24/−22, OLT −27/−25); `children` = rodapé (Atualizar agora).
+ *  TX da OLT: Controllr; sem ele, o TX da PON lido pelo Coletor. */
 export default function CardsSinal({ onu, children }: { onu: OnuDto; children?: ReactNode }) {
-  const temOlt = onu.olt_omddm_rx_power != null || onu.olt_omddm_tx_power != null
+  const [txColetor, setTxColetor] = useState<number | null>(null)
+  const semTxControllr = onu.olt_omddm_tx_power == null
+  useEffect(() => {
+    setTxColetor(null)
+    if (!semTxControllr || !onu.sn) return
+    let ativo = true
+    buscarHistoricoSinal(onu.sn, 1)
+      .then((r) => ativo && setTxColetor(r?.pon?.tx ?? null))
+      .catch(() => {})
+    return () => {
+      ativo = false
+    }
+  }, [onu.sn, semTxControllr])
+  const txOlt = onu.olt_omddm_tx_power ?? txColetor
+  const temOlt = onu.olt_omddm_rx_power != null || txOlt != null
   return (
     <div className="onu-card">
       <h2>Sinal óptico</h2>
@@ -23,7 +38,7 @@ export default function CardsSinal({ onu, children }: { onu: OnuDto; children?: 
           <ColunaSinal
             titulo="OLT"
             rx={onu.olt_omddm_rx_power}
-            tx={onu.olt_omddm_tx_power}
+            tx={txOlt}
             nivel={nivelSinalOlt(onu.olt_omddm_rx_power)}
             corteCritico={-27}
             corteBom={-25}

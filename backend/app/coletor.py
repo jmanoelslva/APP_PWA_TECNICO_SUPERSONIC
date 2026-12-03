@@ -190,5 +190,6 @@ def resumir(dados: dict[str, Any], horas: int) -> dict[str, Any]:
             "total": pon.get("total") or 0,
             "online": pon.get("online") or 0,
             "caidas_15min": pon.get("caidas_15min") or 0,
+            "tx": pon.get("tx") if isinstance(pon.get("tx"), (int, float)) else None,
         },
     }
