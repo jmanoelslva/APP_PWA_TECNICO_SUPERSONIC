@@ -482,7 +482,7 @@ export function listarDps(): Promise<{ success: boolean; results: DpDto[] }> {
 export interface SetorDpDto {
   pk: number
   nome: string
-  // "FTTH-VSJ" → "VSJ"; null quando o nome não segue o padrão.
+  // "FTTH-VSJ" → "VSJ"; null quando o nome não segue o padrão (técnico informa).
   sigla: string | null
 }
 
@@ -512,6 +512,7 @@ export function excluirDp(dpPk: number): Promise<{ success: boolean }> {
 
 export function criarDp(dados: {
   setor_pk: number
+  sigla?: string
   hub: number
   numero: number
   limite: number

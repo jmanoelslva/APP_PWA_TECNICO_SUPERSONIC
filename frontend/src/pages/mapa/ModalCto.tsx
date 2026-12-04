@@ -51,6 +51,7 @@ export default function ModalCto({
   const [setores, setSetores] = useState<SetorDpDto[] | null>(null)
   const [formatoNome, setFormatoNome] = useState('{sigla}-CTO-{hub}.{numero}')
   const [setorPk, setSetorPk] = useState('')
+  const [sigla, setSigla] = useState('')
   const [hub, setHub] = useState('')
   const [numero, setNumero] = useState('')
   const [descricao, setDescricao] = useState(dp?.descricao ?? '')
@@ -62,7 +63,7 @@ export default function ModalCto({
     if (!nova) return
     listarSetoresDp()
       .then((r) => {
-        setSetores(r.results.filter((s) => s.sigla))
+        setSetores(r.results)
         if (r.formato_nome) setFormatoNome(r.formato_nome)
       })
       .catch(() => setSetores([]))
@@ -92,8 +93,8 @@ export default function ModalCto({
   const hubN = Number(hub)
   const numeroN = Number(numero)
   const nomeNovo =
-    setor?.sigla && Number.isInteger(hubN) && hubN >= 1 && Number.isInteger(numeroN) && numeroN >= 1
-      ? formatoNome.replace('{sigla}', setor.sigla).replace('{hub}', String(hubN)).replace('{numero}', String(numeroN))
+    setor && /^[A-Z0-9]{2,6}$/.test(sigla) && Number.isInteger(hubN) && hubN >= 1 && Number.isInteger(numeroN) && numeroN >= 1
+      ? formatoNome.replace('{sigla}', sigla).replace('{hub}', String(hubN)).replace('{numero}', String(numeroN))
       : null
   const nomeRepetido = !!nomeNovo && existentes.some((n) => n.toUpperCase() === nomeNovo)
 
@@ -114,6 +115,7 @@ export default function ModalCto({
       if (nova) {
         const r = await criarDp({
           setor_pk: Number(setorPk),
+          sigla,
           hub: hubN,
           numero: numeroN,
           limite: Number(capacidade),
@@ -170,7 +172,14 @@ export default function ModalCto({
           <>
             <label className="modal-cto-campo">
               <span>Setor</span>
-              <select className="campo" value={setorPk} onChange={(e) => setSetorPk(e.target.value)}>
+              <select
+                className="campo"
+                value={setorPk}
+                onChange={(e) => {
+                  setSetorPk(e.target.value)
+                  setSigla(setores?.find((s) => String(s.pk) === e.target.value)?.sigla ?? '')
+                }}
+              >
                 <option value="">{setores ? 'Escolha o setor' : 'Carregando…'}</option>
                 {setores?.map((s) => (
                   <option key={s.pk} value={s.pk}>
@@ -178,6 +187,16 @@ export default function ModalCto({
                   </option>
                 ))}
               </select>
+            </label>
+            <label className="modal-cto-campo">
+              <span>Sigla</span>
+              <input
+                className="campo"
+                autoCapitalize="characters"
+                placeholder="Ex.: VSJ"
+                value={sigla}
+                onChange={(e) => setSigla(e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6))}
+              />
             </label>
             <div className="modal-cto-par">
               <label className="modal-cto-campo">
@@ -190,7 +209,7 @@ export default function ModalCto({
               </label>
             </div>
             <p className={`modal-cto-nome${nomeRepetido ? ' modal-cto-alerta' : ''}`}>
-              {nomeNovo ? (nomeRepetido ? `${nomeNovo} já existe.` : `Nome: ${nomeNovo}`) : 'Escolha o setor e informe o hub e o número.'}
+              {nomeNovo ? (nomeRepetido ? `${nomeNovo} já existe.` : `Nome: ${nomeNovo}`) : 'Escolha o setor e informe a sigla, o hub e o número.'}
             </p>
           </>
         )}

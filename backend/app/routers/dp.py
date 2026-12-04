@@ -136,6 +136,8 @@ class EdicaoDp(BaseModel):
 
 class NovaDp(BaseModel):
     setor_pk: int
+    # Informada pelo técnico; vazia usa a do nome do setor.
+    sigla: str | None = Field(default=None, max_length=6)
     hub: int = Field(ge=1, le=99)
     numero: int = Field(ge=1, le=99)
     limite: int
@@ -257,9 +259,10 @@ async def criar_dp(payload: NovaDp, request: Request, ctx: AuthContext = Depends
     setor = next((s for s in setores if s["pk"] == payload.setor_pk), None)
     if not setor:
         raise HTTPException(status_code=400, detail="Setor não encontrado.")
-    if not setor["sigla"]:
-        raise HTTPException(status_code=400, detail=f"O setor {setor['nome']} não tem sigla no nome (ex.: FTTH-VSJ).")
-    nomes = nomes_da_cto(setor["sigla"], payload.hub, payload.numero)
+    sigla = (payload.sigla or "").strip().upper() or setor["sigla"]
+    if not sigla or not re.fullmatch(r"[A-Z0-9]{2,6}", sigla):
+        raise HTTPException(status_code=400, detail="Informe a sigla da CTO (2 a 6 letras ou números).")
+    nomes = nomes_da_cto(sigla, payload.hub, payload.numero)
 
     # Nome repetido (inclusive CTO desativada) não entra.
     existentes = await ctx.controllr.dp_list(corpo(where_eq("dp_name", nomes["dp_name"]), limit=5))
