@@ -832,6 +832,8 @@ export interface OrdemServicoDto {
   client_complete_name?: string
   contract_pk?: number
   contract_number?: number
+  // Conexão da OS: o contrato pode ter mais de uma.
+  cpe_pk?: number
   ticket_protocol?: string
   address_identification?: string
   address?: string

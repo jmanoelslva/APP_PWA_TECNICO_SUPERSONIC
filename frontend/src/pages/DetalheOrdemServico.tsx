@@ -404,8 +404,14 @@ function DetalheOrdemServicoConteudo() {
             setEndereco(enderecoDaOs ?? resposta.enderecos[0] ?? null)
           })
           .catch(() => {})
-        // Contrato da OS primeiro, para achar a CPE certa.
-        buscarCpe(os.contract_pk ? { contract_pk: os.contract_pk } : { client_pk: os.client_pk })
+        // Conexão da OS primeiro; contrato ou cliente só se a OS não trouxer.
+        buscarCpe(
+          os.cpe_pk
+            ? { cpe_pk: os.cpe_pk }
+            : os.contract_pk
+              ? { contract_pk: os.contract_pk }
+              : { client_pk: os.client_pk },
+        )
           .then((resposta) => {
             const cpeDaOs = resposta.results[0] ?? null
             setCpe(cpeDaOs)
