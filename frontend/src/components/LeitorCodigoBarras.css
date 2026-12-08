@@ -14,7 +14,7 @@
   padding: 14px 16px;
   padding-top: max(14px, env(safe-area-inset-top));
   background: rgba(0, 0, 0, 0.55);
-  color: #fff;
+  color: var(--cor-branco-fixo);
   z-index: 1;
 }
 
@@ -29,7 +29,7 @@
 .leitor-codigo-fechar {
   border: none;
   background: transparent;
-  color: #fff;
+  color: var(--cor-branco-fixo);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -51,7 +51,7 @@
   right: 0;
   bottom: max(24px, env(safe-area-inset-bottom));
   text-align: center;
-  color: #fff;
+  color: var(--cor-branco-fixo);
   font-size: 13px;
   padding: 0 24px;
   text-shadow: 0 1px 4px rgba(0, 0, 0, 0.6);
@@ -66,5 +66,5 @@
   gap: 16px;
   padding: 24px;
   text-align: center;
-  color: #fff;
+  color: var(--cor-branco-fixo);
 }

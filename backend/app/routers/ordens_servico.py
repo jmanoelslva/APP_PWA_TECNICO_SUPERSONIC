@@ -68,31 +68,35 @@ async def listar_ordens_servico(
         total = len(resultados)
     if ticket_pk is None and abertas:
         resultados = await _sem_finalizadas(ctx, resultados)
+    elif ticket_pk is not None:
+        # OS do chamado: marca a etapa (inclusive finalizada) para o app abrir a que está em andamento.
+        await _marcar_etapas(ctx, resultados)
 
     return {"success": True, "results": resultados, "total": total, "total_controllr": total_controllr}
 
 
-async def _sem_finalizadas(ctx: AuthContext, ordens: list[dict[str, Any]]) -> list[dict[str, Any]]:
-    """Tira as finalizadas e marca a etapa (agendada, respondida, iniciada) pelos eventos 3/4/5."""
+async def _marcar_etapas(ctx: AuthContext, ordens: list[dict[str, Any]]) -> bool:
+    """Marca a etapa (agendada, respondida, iniciada, finalizada) pelos eventos 3/4/5. False se não leu os eventos."""
     ultimo = await _ultimos_eventos(ctx, ordens)
     if ultimo is None:
-        return ordens  # falha aqui não deve esconder OS: melhor mostrar demais do que a menos
-
-    def marcada(ordem: dict[str, Any], op_type: int, campo: str) -> bool:
-        return _etapa_marcada(ultimo, ordem, op_type, campo)
-
-    abertas = []
+        return False
     for ordem in ordens:
-        if marcada(ordem, 5, "op_date_finish"):
-            continue
-        if marcada(ordem, 4, "op_date_start"):
+        if _etapa_marcada(ultimo, ordem, 5, "op_date_finish"):
+            ordem["etapa"] = "finalizada"
+        elif _etapa_marcada(ultimo, ordem, 4, "op_date_start"):
             ordem["etapa"] = "iniciada"
-        elif marcada(ordem, 3, "op_date_answer"):
+        elif _etapa_marcada(ultimo, ordem, 3, "op_date_answer"):
             ordem["etapa"] = "respondida"
         else:
             ordem["etapa"] = "agendada"
-        abertas.append(ordem)
-    return abertas
+    return True
+
+
+async def _sem_finalizadas(ctx: AuthContext, ordens: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """Tira as finalizadas e marca a etapa das que ficam."""
+    if not await _marcar_etapas(ctx, ordens):
+        return ordens  # falha aqui não deve esconder OS: melhor mostrar demais do que a menos
+    return [ordem for ordem in ordens if ordem["etapa"] != "finalizada"]
 
 
 async def _ultimos_eventos(

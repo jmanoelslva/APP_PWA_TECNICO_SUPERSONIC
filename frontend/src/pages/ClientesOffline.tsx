@@ -132,14 +132,15 @@ export default function ClientesOffline() {
 
   // Do que caiu mais recente ao mais antigo; "nunca conectou" no fim.
   const itens = useMemo<ItemOffline[]>(() => {
-    const agora = Date.now()
+    // Grupos relativos ao momento da leitura (o mesmo do "Atualizado há").
+    const agora = atualizadoEm ?? 0
     return cpes
       .map((cpe) => {
         const instante = instanteDaQueda(cpe)
         return { cpe, instante, grupo: grupoOffline(instante, agora) }
       })
       .sort((a, b) => (b.instante ?? -Infinity) - (a.instante ?? -Infinity))
-  }, [cpes])
+  }, [cpes, atualizadoEm])
 
   const ctosVarios = useMemo(() => ctosComVariosOffline(cpes), [cpes])
   const offlinePorCto = useMemo(() => new Map(ctosVarios.map((cto) => [cto.dpPk, cto.quantidade])), [ctosVarios])
@@ -277,6 +278,7 @@ export default function ClientesOffline() {
               enterKeyHint="search"
               value={busca}
               onChange={(e) => setBusca(e.target.value)}
+              aria-label="Buscar cliente offline"
               placeholder="Nome, usuário, contrato ou CTO"
             />
           </div>

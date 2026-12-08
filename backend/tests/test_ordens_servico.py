@@ -78,6 +78,27 @@ def test_lista_aberta_marca_a_etapa_e_tira_finalizadas(monkeypatch):
     assert [(o["op_pk"], o["etapa"]) for o in r["results"]] == [(1, "agendada"), (2, "respondida"), (3, "iniciada")]
 
 
+def test_os_do_chamado_marca_finalizada_sem_tirar(monkeypatch):
+    from app.deps import get_current_session
+    from app.main import app
+
+    # Mesmo chamado: a 1ª foi finalizada e não fechada; a 2ª é nova.
+    ordens = [{"op_pk": 1, "ticket_pk": 10, "staff_username": "anderson"}, {"op_pk": 2, "ticket_pk": 10, "staff_username": "anderson"}]
+    eventos = [{"op_pk": 11, "op_os_pk": 1, "op_type": 5, "op_date_finish": "2026-12-08 09:00:00"}]
+
+    async def post(self, caminho, body=None):
+        dados = [dict(o) for o in ordens] if caminho == "/support_ctl/os/list" else eventos
+        return SimpleNamespace(success=True, results=dados, total=len(dados), errors=None)
+
+    monkeypatch.setattr(AsyncControllr, "call_api_post", post)
+    app.dependency_overrides[get_current_session] = lambda: TechnicianSession("s", "anderson", "c", 1, 0)
+    try:
+        r = TestClient(app).get("/os", params={"ticket_pk": 10, "minhas": "false", "abertas": "false"}).json()
+    finally:
+        app.dependency_overrides.clear()
+    assert [(o["op_pk"], o["etapa"]) for o in r["results"]] == [(1, "finalizada"), (2, "agendada")]
+
+
 def test_resumo_do_dia_conta_finalizadas_e_fechadas_do_tecnico(monkeypatch):
     from app.deps import get_current_session
     from app.main import app

@@ -2,7 +2,7 @@
 
 .folha-config h2 {
   margin: 0;
-  font-size: 18px;
+  font-size: 17px;
   color: var(--cor-texto);
 }
 
@@ -80,7 +80,7 @@
 
 .folha-config-grupo {
   border: 1px solid var(--cor-borda);
-  border-radius: 14px;
+  border-radius: 16px;
   overflow: hidden;
 }
 

@@ -208,7 +208,7 @@ export default function Home() {
                 <strong>{resumoDia?.atrasadas ?? '–'}</strong>
                 <span>Atrasadas</span>
               </Link>
-              <div className="home-numero">
+              <div className="home-numero home-numero-info">
                 <strong>{progresso?.concluidas ?? '–'}</strong>
                 <span>Concluídas</span>
               </div>

@@ -30,6 +30,16 @@ function formatarRx(rx: number | undefined): string {
   return rx != null ? `${rx.toLocaleString('pt-BR')} dBm` : 'sem leitura'
 }
 
+/** Retirada de equipamento: ONU, sinal, PPPoE, CTO e localização não se aplicam. */
+export function ehRetirada(servico?: string | null): boolean {
+  return /desinstala|recolh|retirad/i.test(servico ?? '')
+}
+
+/** Itens que pedem atenção antes de finalizar (janela de finalizar). */
+export function pendenciasFechamento(itens: ItemFechamento[]): ItemFechamento[] {
+  return itens.filter((item) => item.situacao === 'pendente' || item.situacao === 'atencao')
+}
+
 /** Itens para fechar a OS sem voltar ao cliente. */
 export function verificarFechamento(d: DadosFechamento): ItemFechamento[] {
   const itens: ItemFechamento[] = []

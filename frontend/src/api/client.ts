@@ -802,7 +802,8 @@ export async function enviarAnexoTicket(ticketPk: number, arquivo: File): Promis
 export interface OrdemServicoDto {
   op_pk?: number
   // Etapa calculada pelo backend (só na lista em aberto).
-  etapa?: 'agendada' | 'respondida' | 'iniciada'
+  // finalizada: só nas OS de um chamado (a lista de abertas tira as finalizadas).
+  etapa?: 'agendada' | 'respondida' | 'iniciada' | 'finalizada'
   op_os_pk?: number
   // Número legível da OS (não é op_pk nem ticket_protocol).
   op_number?: string

@@ -39,7 +39,7 @@ function osFechada(os: OrdemServicoDto): boolean {
   return !!os.op_date_close || !!os.op_date_cancel
 }
 
-const ROTULO_ETAPA = { agendada: 'Agendada', respondida: 'Respondida', iniciada: 'Em andamento' } as const
+const ROTULO_ETAPA = { agendada: 'Agendada', respondida: 'Respondida', iniciada: 'Em andamento', finalizada: 'Finalizada' } as const
 
 function selo(os: OrdemServicoDto): { texto: string; classe: string } {
   if (os.op_date_cancel) return { texto: 'Cancelada', classe: 'badge-cancelada' }

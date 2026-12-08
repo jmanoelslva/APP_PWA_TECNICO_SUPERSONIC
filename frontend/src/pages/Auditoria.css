@@ -34,7 +34,7 @@
 
 .auditoria-item {
   background: var(--cor-superficie);
-  border-radius: 14px;
+  border-radius: 16px;
   border: 1.5px solid transparent;
   padding: 12px 14px;
   box-shadow: var(--sombra-card);

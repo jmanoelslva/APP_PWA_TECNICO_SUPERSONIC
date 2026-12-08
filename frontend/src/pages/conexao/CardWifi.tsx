@@ -36,7 +36,7 @@ export default function CardWifi({
     if (!cpe.pk) return
     setSalvando(true)
     try {
-      const senha = semCriptografia ? '' : wifiSenha.trim()
+      const senha = semCriptografia ? '' : wifiSenha
       const senhaParaEnviar = juntarWifi(nomeRede, senha)
       const tipo = wifiTipo.trim() ? Number(wifiTipo.trim()) : undefined
       await atualizarWifiCpe(cpe.pk, {

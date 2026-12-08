@@ -17,7 +17,7 @@
 
 .modal-cto-topo h2 {
   margin: 0;
-  font-size: 18px;
+  font-size: 17px;
 }
 
 .modal-cto-campo {
@@ -112,7 +112,7 @@
 
 /* Fundo escuro (azul, preto, violeta, marrom): check branco. */
 .modal-cto-cor i[data-escura='true'] {
-  color: #ffffff;
+  color: var(--cor-branco-fixo);
 }
 
 .modal-cto-salvar {

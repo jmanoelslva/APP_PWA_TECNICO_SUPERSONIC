@@ -26,6 +26,7 @@ ATUALIZAR = "sudo bash /opt/supersonic-tecnico/deploy/install.sh"
 
 # Versões cujo commit da tag não resume a versão.
 TITULOS = {
+    "1.42.0": "Abas da OS reorganizadas, volta à OS após CTO e ONU e dependências atualizadas",
     "1.41.0": "Conexão certa na OS, Wi-Fi como SSID | SENHA e TX da PON pelo Coletor",
     "1.40.0": "Registrar cliente na ONU com novo layout e janelas acima do teclado",
     "1.39.1": "Atalho Conexão após associar ONU ao cliente",

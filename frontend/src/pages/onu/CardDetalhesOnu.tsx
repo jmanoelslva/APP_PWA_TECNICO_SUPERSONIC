@@ -172,7 +172,7 @@ export default function CardDetalhesOnu({
         <strong>{onu.olt_name ?? '—'}</strong>
       </div>
       <div className="onu-linha">
-        <span>Splitter (DP)</span>
+        <span>CTO</span>
         {onu.dp_name && onu.client_pk ? (
           // Abre o Mapa de CTOs com o cliente e o traçado até esta CTO.
           <Link to={`/mapa?cliente=${onu.client_pk}`} className="onu-link" viewTransition>

@@ -118,7 +118,7 @@
   width: 12px;
   height: 12px;
   border-radius: 50%;
-  background: #2e9e44;
+  background: var(--cor-sucesso);
 }
 
 /* Só o X de fechar (filho direto), não o botão da CTO dentro do texto. */
@@ -168,7 +168,7 @@
   padding: 1px 8px;
   border-radius: 999px;
   background: var(--cor-conexao);
-  color: #ffffff;
+  color: var(--cor-branco-fixo);
   font-size: 12px;
   font-style: normal;
   font-weight: 700;

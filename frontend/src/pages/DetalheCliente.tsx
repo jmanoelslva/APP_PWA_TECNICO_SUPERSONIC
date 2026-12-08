@@ -90,8 +90,8 @@ const ABAS: Aba<AbaCliente>[] = [
 ]
 
 function DetalheClienteConteudo() {
-  const [aba, setAba] = useAbaLembrada('supersonic-tecnico-aba-cliente', ABAS)
   const { clientPk } = useParams<{ clientPk: string }>()
+  const [aba, setAba] = useAbaLembrada('supersonic-tecnico-aba-cliente', ABAS, clientPk)
   const pk = Number(clientPk)
   const { toast } = useToast()
 

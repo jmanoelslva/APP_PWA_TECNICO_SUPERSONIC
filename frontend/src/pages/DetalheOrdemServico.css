@@ -222,6 +222,11 @@
   flex-direction: column;
 }
 
+/* Com o teclado aberto a janela fica baixa: ela rola, nada encolhe (a caixa de texto sumia). */
+.detalhe-ordem-modal > * {
+  flex-shrink: 0;
+}
+
 .detalhe-ordem-modal h2 {
   margin: 0 0 8px;
   font-size: 17px;
@@ -235,6 +240,7 @@
 }
 
 .detalhe-ordem-modal textarea {
+  min-height: 96px;
   border: 1px solid var(--cor-borda);
   border-radius: 8px;
   padding: 10px 12px;
@@ -287,8 +293,32 @@
 
 .detalhe-ordem-rascunho {
   margin: 6px 0 0;
-  font-size: 12.5px;
+  font-size: 13px;
   color: var(--cor-sucesso);
+}
+
+/* Janela de finalizar: o que o "Antes de finalizar" ainda não conferiu. */
+.detalhe-ordem-pendencias {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0 0 12px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  border: 1.5px solid color-mix(in srgb, var(--cor-erro) 45%, transparent);
+  background: color-mix(in srgb, var(--cor-erro) 8%, var(--cor-superficie));
+}
+
+.detalhe-ordem-pendencias strong {
+  font-size: 14px;
+  color: var(--cor-erro);
+}
+
+.detalhe-ordem-pendencias ul {
+  margin: 0;
+  padding-left: 18px;
+  font-size: 14px;
+  color: var(--cor-texto);
 }
 
 .detalhe-ordem-modal-acoes {

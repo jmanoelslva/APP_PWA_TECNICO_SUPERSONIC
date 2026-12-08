@@ -81,7 +81,13 @@ export function iniciarArrastarFolhas(): void {
     if (deveFechar(deslocamento)) {
       janela.style.transform = 'translateY(100%)'
       // Toque "fora": dispara o onClick do próprio fundo.
-      setTimeout(() => fundo.dispatchEvent(new MouseEvent('click', { bubbles: true })), 150)
+      setTimeout(() => {
+        fundo.dispatchEvent(new MouseEvent('click', { bubbles: true }))
+        // A janela recusou fechar (ex.: texto digitado): volta ao lugar.
+        setTimeout(() => {
+          if (fundo.isConnected) janela.style.transform = ''
+        }, 100)
+      }, 150)
     } else {
       janela.style.transform = ''
     }

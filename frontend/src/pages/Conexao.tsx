@@ -74,7 +74,7 @@ export default function Conexao() {
   const [onuResumo, setOnuResumo] = useState<OnuDto | null>(null)
   const [carregandoOnuResumo, setCarregandoOnuResumo] = useState(false)
   const [dps, setDps] = useState<DpDto[]>([])
-  const [aba, escolherAba] = useAbaLembrada(CHAVE_ABA, ABAS)
+  const [aba, escolherAba] = useAbaLembrada(CHAVE_ABA, ABAS, cpePkParam ?? usernameParam ?? contractPkParam)
 
   function atualizarCpe(parcial: Partial<CpeDto>) {
     setCpe((atual) => (atual ? { ...atual, ...parcial } : atual))

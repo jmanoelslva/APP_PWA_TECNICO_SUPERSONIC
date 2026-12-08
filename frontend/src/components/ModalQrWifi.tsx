@@ -4,6 +4,9 @@ import { useFecharComVoltar } from '../hooks/useFecharComVoltar'
 import { textoQrWifi } from '../utils/wifiQr'
 import './ModalQrWifi.css'
 
+// UTF-8 para nome/senha com acento (o padrão da biblioteca corta em 8 bits).
+qrcode.stringToBytes = (texto: string) => Array.from(new TextEncoder().encode(texto))
+
 /** QR do Wi-Fi gerado no aparelho. */
 export default function ModalQrWifi({
   aberto,
@@ -19,8 +22,6 @@ export default function ModalQrWifi({
   useFecharComVoltar(aberto, onFechar)
   const svg = useMemo(() => {
     if (!aberto) return ''
-    // UTF-8 para nome/senha com acento (o padrão da biblioteca corta em 8 bits).
-    qrcode.stringToBytes = (texto: string) => Array.from(new TextEncoder().encode(texto))
     const qr = qrcode(0, 'M')
     qr.addData(textoQrWifi(rede, senha))
     qr.make()

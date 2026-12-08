@@ -178,7 +178,7 @@
 }
 
 .modal-editar-endereco-precisao.ruim {
-  color: #b42318;
+  color: var(--cor-erro);
   font-weight: 600;
 }
 

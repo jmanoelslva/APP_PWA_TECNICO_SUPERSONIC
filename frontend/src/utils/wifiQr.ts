@@ -15,14 +15,18 @@ export function textoQrWifi(rede: string, senha?: string | null): string {
 export function separarWifi(texto?: string | null): { rede: string; senha: string } {
   const valor = texto ?? ''
   const i = valor.indexOf('|')
-  if (i < 0) return { rede: '', senha: valor.trim() }
-  return { rede: valor.slice(0, i).trim(), senha: valor.slice(i + 1).trim() }
+  if (i < 0) return { rede: '', senha: valor }
+  // Só o espaço do separador sai: a senha pode ter espaço nas pontas.
+  const resto = valor.slice(i + 1)
+  return { rede: valor.slice(0, i).trim(), senha: resto.startsWith(' ') ? resto.slice(1) : resto }
 }
 
 export function juntarWifi(rede: string, senha: string): string {
   const r = rede.trim()
-  const s = senha.trim()
-  return r ? `${r} | ${s}`.trimEnd() : s
+  if (!senha) return r ? `${r} |` : ''
+  // Sem SSID e senha com "|": barra na frente, senão a leitura separaria a senha.
+  if (!r) return senha.includes('|') ? `| ${senha}` : senha
+  return `${r} | ${senha}`
 }
 
 export function mensagemWifi(rede: string, senha?: string | null): string {

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { verificarFechamento } from './fechamentoOs'
+import { ehRetirada, pendenciasFechamento, verificarFechamento } from './fechamentoOs'
 import { ocupanteDaPorta, portasDaCto } from './portasCto'
 import { dataControllr, periodoQuedas, resumirQuedas } from './quedas'
 
@@ -90,5 +90,20 @@ describe('quedas', () => {
     expect(resumirQuedas([], 3).nivel).toBe('atencao')
     const r = resumirQuedas([{ session_terminate_cause: 2 }, { session_terminate_cause: 1 }], 12)
     expect(r).toEqual({ total: 12, perdaDeLink: 1, nivel: 'critico' })
+  })
+})
+
+describe('ehRetirada e pendenciasFechamento', () => {
+  it('reconhece retirada pelo nome do serviço', () => {
+    expect(ehRetirada('Desinstalação Equipamento')).toBe(true)
+    expect(ehRetirada('Recolher Equipamento')).toBe(true)
+    expect(ehRetirada('Instalação FTTH')).toBe(false)
+    expect(ehRetirada(undefined)).toBe(false)
+  })
+  it('pendências = pendente e atenção', () => {
+    const itens = verificarFechamento({ cpe: null, onu: null, carregandoOnu: false, online: false, endereco: null })
+    expect(pendenciasFechamento(itens).length).toBe(itens.length)
+    const ok = verificarFechamento({ cpe: cpeOk, onu: onuBoa, carregandoOnu: false, online: true, clientPk: 7, endereco: endOk })
+    expect(pendenciasFechamento(ok)).toEqual([])
   })
 })

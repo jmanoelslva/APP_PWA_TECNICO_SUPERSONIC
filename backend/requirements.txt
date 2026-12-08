@@ -1,12 +1,10 @@
-# Mínimos testados em 02/12/2026 (pip-audit sem vulnerabilidades). O CI e o install.sh instalam a
+# Mínimos testados em 08/12/2026 (pip-audit sem vulnerabilidades). O CI e o install.sh instalam a
 # versão mais nova de tudo (--upgrade --upgrade-strategy eager); o CI testa antes de cada publicação.
-fastapi>=0.165
+fastapi>=0.165.2
 starlette>=1.10
-uvicorn[standard]>=0.55
+uvicorn[standard]>=0.56
 aiohttp>=3.14.5
 pydantic>=2.14.4
 python-multipart>=0.0.34
 pywebpush>=2.5
-cryptography>=51
-# 1.46.0 mudou get_logger e o fastapi 0.165.1 responde 500 em toda rota (04/12/2026).
-opentelemetry-api>=1.44,<1.46
+cryptography>=51.0.1

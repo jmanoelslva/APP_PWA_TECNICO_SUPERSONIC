@@ -1,5 +1,6 @@
 import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
+import { useVoltarParaOs } from '../../hooks/useVoltarParaOs'
 import { LuLocateFixed, LuSave, LuX } from 'react-icons/lu'
 import { ApiError, atualizarDetalhesCpe, type CpeDto, type DpDto } from '../../api/client'
 import { useToast } from '../../components/Toast/useToast'
@@ -43,6 +44,7 @@ export default function CardCto({
 
   // ?dp=&porta= (do Mapa de CTOs) preenche o formulário; o técnico salva.
   const [params] = useSearchParams()
+  const voltarParaOs = useVoltarParaOs()
   const dpDaUrl = params.get('dp')
   const portaDaUrl = params.get('porta')
   const aplicouDaUrl = useRef(false)
@@ -182,6 +184,7 @@ export default function CardCto({
       const dpEscolhida = dps.find((dp) => String(dp.pk) === dpPk.trim())
       onAtualizado({ dp_pk: novoDpPk, dp_port: novaPorta, dp_name: dpEscolhida?.name ?? cpe.dp_name })
       toast('CTO atualizada.', 'sucesso')
+      voltarParaOs?.()
     } catch (excecao) {
       // O Controllr recusa porta de outro CPE habilitado com "duplicate".
       const mensagem = excecao instanceof ApiError ? excecao.message : ''

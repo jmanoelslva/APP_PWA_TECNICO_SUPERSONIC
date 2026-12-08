@@ -18,6 +18,14 @@ describe('separarWifi', () => {
     expect(juntarWifi('Casa', '')).toBe('Casa |')
     expect(separarWifi('Casa |')).toEqual({ rede: 'Casa', senha: '' })
   })
+  it('sem SSID e senha com | volta inteira', () => {
+    expect(juntarWifi('', 'casa|2024')).toBe('| casa|2024')
+    expect(separarWifi(juntarWifi('', 'casa|2024'))).toEqual({ rede: '', senha: 'casa|2024' })
+  })
+  it('mantém espaço nas pontas da senha', () => {
+    expect(separarWifi(juntarWifi('Casa', ' abc '))).toEqual({ rede: 'Casa', senha: ' abc ' })
+    expect(separarWifi(juntarWifi('', ' abc '))).toEqual({ rede: '', senha: ' abc ' })
+  })
 })
 
 describe('textoQrWifi', () => {

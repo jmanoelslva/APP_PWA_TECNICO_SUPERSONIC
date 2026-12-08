@@ -1,7 +1,8 @@
 import { fireEvent, render, screen } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import Login, { linkSuporte } from './Login'
+import Login from './Login'
+import { linkSuporte } from '../utils/suporte'
 
 // Constante que o Vite injeta no build (vite.config.ts → define).
 vi.stubGlobal('__APP_VERSION__', '0.0.0-teste')

@@ -46,4 +46,13 @@ describe('Abas', () => {
     expect(screen.getByText('dois')).toBeTruthy()
     window.history.replaceState(null, '', '/')
   })
+
+  it('com registro, a aba vale só para o mesmo registro', () => {
+    sessionStorage.setItem('teste-aba', '10|dois')
+    expect(lerAbaSalva('teste-aba', ABAS, 10)).toBe('dois')
+    expect(lerAbaSalva('teste-aba', ABAS, 11)).toBe('um')
+    // Valor antigo, sem registro: começa na primeira.
+    sessionStorage.setItem('teste-aba', 'dois')
+    expect(lerAbaSalva('teste-aba', ABAS, 10)).toBe('um')
+  })
 })
