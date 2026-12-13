@@ -7,6 +7,11 @@ e este projeto adere ao [Versionamento Semântico](https://semver.org/lang/pt-BR
 
 ## [Não lançado]
 
+### Alterado
+
+- **Instalador (Nginx):** vhost com `http2 on;` no lugar de `listen ... http2`, que gera aviso desde o Nginx 1.25.1;
+  em Nginx mais antigo o instalador volta para a forma anterior.
+
 ## [1.42.0] - 2026-12-08
 
 ### Corrigido

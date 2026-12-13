@@ -591,6 +591,9 @@ publicar_final_nginx() {
     -e "s#/var/www/supersonic-tecnico/dist#$PUBLISH_DIR#g" \
     -e "s/127\.0\.0\.1:8000/127.0.0.1:$BACKEND_PORT/g" \
     "$TEMPLATE_DIR/nginx.conf.example" > "/etc/nginx/sites-available/$DOMINIO.conf"
+  # Nginx < 1.25.1 não conhece "http2 on;": volta para "listen ... http2".
+  printf '%s\n' 1.25.1 "$(nginx -v 2>&1 | grep -oE '[0-9]+(\.[0-9]+)+')" | sort -V -C ||
+    sed -i -e '/^ *http2 on;$/d' -e 's/\(listen .*443 ssl\);/\1 http2;/' "/etc/nginx/sites-available/$DOMINIO.conf"
   # Ativa o site também aqui: com certificado já existente o vhost
   # provisório (que fazia isso) é pulado, e o site ficava sem a porta 443.
   ln -sf "/etc/nginx/sites-available/$DOMINIO.conf" "/etc/nginx/sites-enabled/$DOMINIO.conf"
