@@ -560,6 +560,8 @@ export default function MapaCtos() {
           dp={janela.tipo === 'editar' ? janela.dp : null}
           lerPosicaoAoAbrir={janela.tipo === 'editar' && janela.lerPosicao}
           existentes={(dps ?? []).map((dp) => dp.name)}
+          referencias={comCoordenada.map((dp) => ({ pk: dp.pk, lat: dp.lat, lng: dp.lng }))}
+          centroInicial={centro}
           onFechar={() => setJanela(null)}
           onSalvo={() => {
             setJanela(null)

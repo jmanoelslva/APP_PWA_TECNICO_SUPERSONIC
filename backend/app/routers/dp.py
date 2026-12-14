@@ -1,5 +1,5 @@
 import re
-from typing import Any
+from typing import Any, Literal
 
 from fastapi import APIRouter, Depends, HTTPException, Request
 from pydantic import BaseModel, Field
@@ -123,11 +123,16 @@ def _sem_permissao(resposta: Any) -> bool:
 SEM_ACL = "Seu usuário não tem liberação no Controllr para cadastrar ou editar CTO. Peça ao escritório."
 
 
+# GPS do técnico, ponto tocado no mapa ou coordenadas coladas.
+OrigemPosicao = Literal["gps", "mapa", "coordenadas"]
+
+
 class EdicaoDp(BaseModel):
     lat: float | None = Field(default=None, ge=-90, le=90)
     lng: float | None = Field(default=None, ge=-180, le=180)
     # Precisão do GPS na hora de gravar a posição (só vai para a auditoria).
     precisao_m: float | None = Field(default=None, ge=0, le=100_000)
+    origem: OrigemPosicao = "gps"
     cor: str | None = Field(default=None, max_length=9)
     limite: int | None = None
     # Vazio volta a ser "*", como no cadastro.
@@ -145,7 +150,19 @@ class NovaDp(BaseModel):
     lat: float = Field(ge=-90, le=90)
     lng: float = Field(ge=-180, le=180)
     precisao_m: float | None = Field(default=None, ge=0, le=100_000)
+    origem: OrigemPosicao = "gps"
     descricao: str | None = Field(default=None, max_length=200)
+
+
+def _texto_posicao(lat: float, lng: float, precisao_m: float | None, origem: str) -> str:
+    """Posição para a auditoria, com a origem quando não veio do GPS."""
+    if origem == "mapa":
+        sufixo = " (marcada no mapa)"
+    elif origem == "coordenadas":
+        sufixo = " (coordenadas informadas)"
+    else:
+        sufixo = f" (±{round(precisao_m)} m)" if precisao_m is not None else ""
+    return f"{lat:.6f}, {lng:.6f}{sufixo}"
 
 
 def _descricao_para_gravar(texto: str | None) -> str:
@@ -206,7 +223,7 @@ async def _registro_cru(ctx: AuthContext, dp_pk: int) -> dict[str, Any]:
 async def editar_dp(
     dp_pk: int, payload: EdicaoDp, request: Request, ctx: AuthContext = Depends(exigir("cto_editar"))
 ) -> dict[str, Any]:
-    """Posição (GPS do técnico), cor (12 cores ABNT) e capacidade da CTO."""
+    """Posição (GPS, mapa ou coordenadas), cor (12 cores ABNT) e capacidade da CTO."""
     if (payload.lat is None) != (payload.lng is None):
         raise HTTPException(status_code=400, detail="Informe latitude e longitude juntas.")
     cor = _cor_valida(payload.cor)
@@ -227,8 +244,7 @@ async def editar_dp(
         formulario["dp_lat"] = f"{payload.lat:.8f}"
         formulario["dp_lng"] = f"{payload.lng:.8f}"
         anterior = f"{atual.get('dp_lat')}, {atual.get('dp_lng')}" if _coordenada(atual.get("dp_lat")) else None
-        precisao = f" (±{round(payload.precisao_m)} m)" if payload.precisao_m is not None else ""
-        alteracoes.append({"rotulo": "Posição", "antes": anterior, "depois": f"{payload.lat:.6f}, {payload.lng:.6f}{precisao}"})
+        alteracoes.append({"rotulo": "Posição", "antes": anterior, "depois": _texto_posicao(payload.lat, payload.lng, payload.precisao_m, payload.origem)})
     if cor is not None:
         anterior = str(atual.get("dp_color") or "").upper() or None
         formulario["dp_color"] = cor
@@ -286,7 +302,6 @@ async def criar_dp(payload: NovaDp, request: Request, ctx: AuthContext = Depends
         raise HTTPException(status_code=403, detail=SEM_ACL)
     if not resposta.success:
         raise HTTPException(status_code=400, detail=detalhe_erro("Não foi possível cadastrar a CTO.", resposta))
-    precisao = f" (±{round(payload.precisao_m)} m)" if payload.precisao_m is not None else ""
     registrar_auditoria(request, ctx.session, "cto.criar", {
         "cto": nomes["dp_name"],
         "alteracoes": [
@@ -294,7 +309,7 @@ async def criar_dp(payload: NovaDp, request: Request, ctx: AuthContext = Depends
             {"rotulo": "Capacidade", "depois": f"{limite} portas"},
             {"rotulo": "Cor", "depois": CORES_ABNT[cor]},
             *([{"rotulo": "Descrição", "depois": _descricao(payload.descricao)}] if _descricao(payload.descricao) else []),
-            {"rotulo": "Posição", "depois": f"{payload.lat:.6f}, {payload.lng:.6f}{precisao}"},
+            {"rotulo": "Posição", "depois": _texto_posicao(payload.lat, payload.lng, payload.precisao_m, payload.origem)},
         ],
     })
     return {"success": True, "nome": nomes["dp_name"]}

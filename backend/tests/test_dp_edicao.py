@@ -80,6 +80,16 @@ def test_gravar_posicao_reenvia_o_formulario_inteiro(cliente, monkeypatch):
     assert f["dp_name"] == "VSJ-CTO-1.3" and f["dp_limit"] == "16" and f["ds_pk"] == "16" and f["dp_color"] == "#FFFFFF"
     (ev,), _ = audit.consultar()
     assert ev["acao"] == "cto.editar" and ev["alvo"]["alteracoes"][0]["rotulo"] == "Posição"
+    assert ev["alvo"]["alteracoes"][0]["depois"].endswith("(±4 m)")
+
+
+def test_posicao_manual_registra_a_origem(cliente, monkeypatch):
+    falso_controllr(monkeypatch)
+    r = cliente.post("/dp/802/editar", json={"lat": -9.646655, "lng": -36.684574, "origem": "mapa"})
+    assert r.status_code == 200
+    (ev,), _ = audit.consultar()
+    assert ev["alvo"]["alteracoes"][0]["depois"] == "-9.646655, -36.684574 (marcada no mapa)"
+    assert cliente.post("/dp/802/editar", json={"lat": -9.6, "lng": -36.6, "origem": "outra"}).status_code == 422
 
 
 def test_cor_fora_do_padrao_e_capacidade_invalida_recusadas(cliente, monkeypatch):

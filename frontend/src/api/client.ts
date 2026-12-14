@@ -497,10 +497,13 @@ export function listarSetoresDp(): Promise<{
   return get('dp/setores')
 }
 
+// De onde veio a posição da CTO (vai para a auditoria).
+export type OrigemPosicaoDp = 'gps' | 'mapa' | 'coordenadas'
+
 /** Posição, cor, capacidade e descrição. Depende da ACL do técnico (403 com mensagem). */
 export function editarDp(
   dpPk: number,
-  dados: { lat?: number; lng?: number; precisao_m?: number; cor?: string; limite?: number; descricao?: string },
+  dados: { lat?: number; lng?: number; precisao_m?: number; origem?: OrigemPosicaoDp; cor?: string; limite?: number; descricao?: string },
 ): Promise<{ success: boolean }> {
   return post(`dp/${dpPk}/editar`, dados)
 }
@@ -520,6 +523,7 @@ export function criarDp(dados: {
   lat: number
   lng: number
   precisao_m?: number
+  origem?: OrigemPosicaoDp
   descricao?: string
 }): Promise<{ success: boolean; nome: string }> {
   return post('dp/criar', dados)

@@ -6,9 +6,29 @@ import 'leaflet/dist/leaflet.css'
 const URL_SATELITE = 'https://{s}.google.com/vt/lyrs=s,h&x={x}&y={y}&z={z}'
 const COR_PONTO = '#0d3bd8'
 
-/** Miniatura do endereço no satélite; círculo = precisão da captura feita agora. */
-export default function MapaEndereco({ lat, lng, precisaoM }: { lat: number; lng: number; precisaoM: number | null }) {
+/**
+ * Miniatura do endereço no satélite; círculo = precisão da captura feita agora.
+ * Com aoEscolher, o toque marca o ponto e o mapa só centraliza na abertura.
+ */
+export default function MapaEndereco({
+  lat,
+  lng,
+  precisaoM,
+  mostrarPonto = true,
+  aoEscolher,
+  className = 'mapa-endereco',
+}: {
+  lat: number
+  lng: number
+  precisaoM: number | null
+  mostrarPonto?: boolean
+  aoEscolher?: (lat: number, lng: number) => void
+  className?: string
+}) {
   const divRef = useRef<HTMLDivElement>(null)
+  const aoEscolherRef = useRef(aoEscolher)
+  aoEscolherRef.current = aoEscolher
+  const centralizadoRef = useRef(false)
   const mapaRef = useRef<L.Map | null>(null)
   const pontoRef = useRef<L.CircleMarker | null>(null)
   const circuloRef = useRef<L.Circle | null>(null)
@@ -23,6 +43,7 @@ export default function MapaEndereco({ lat, lng, precisaoM }: { lat: number; lng
       attribution: 'Imagens © Google',
     }).addTo(mapa)
     mapaRef.current = mapa
+    mapa.on('click', (e: L.LeafletMouseEvent) => aoEscolherRef.current?.(e.latlng.lat, e.latlng.lng))
     // O mapa ocupa o espaço livre da aba (muda com teclado/rotação).
     const observador = new ResizeObserver(() => mapa.invalidateSize())
     observador.observe(divRef.current)
@@ -32,6 +53,7 @@ export default function MapaEndereco({ lat, lng, precisaoM }: { lat: number; lng
       mapaRef.current = null
       pontoRef.current = null
       circuloRef.current = null
+      centralizadoRef.current = false
     }
   }, [])
 
@@ -55,7 +77,10 @@ export default function MapaEndereco({ lat, lng, precisaoM }: { lat: number; lng
       circuloRef.current = null
     }
 
-    if (pontoRef.current) pontoRef.current.setLatLng(posicao)
+    if (!mostrarPonto) {
+      pontoRef.current?.remove()
+      pontoRef.current = null
+    } else if (pontoRef.current) pontoRef.current.setLatLng(posicao)
     else
       pontoRef.current = L.circleMarker(posicao, {
         radius: 8,
@@ -66,8 +91,14 @@ export default function MapaEndereco({ lat, lng, precisaoM }: { lat: number; lng
         interactive: false,
       }).addTo(mapa)
 
-    mapa.setView(posicao, 19)
-  }, [lat, lng, precisaoM])
+    // Ao marcar pelo toque, não recentraliza: o técnico continua de onde parou.
+    if (!aoEscolher || !centralizadoRef.current) mapa.setView(posicao, aoEscolher && !mostrarPonto ? 17 : 19)
+    centralizadoRef.current = true
+  }, [lat, lng, precisaoM, mostrarPonto, aoEscolher])
 
-  return <div ref={divRef} className="mapa-endereco" role="img" aria-label="Posição do endereço no mapa" data-sem-arrastar />
+  return aoEscolher ? (
+    <div ref={divRef} className={className} aria-label="Toque no mapa para marcar o ponto" data-sem-arrastar />
+  ) : (
+    <div ref={divRef} className={className} role="img" aria-label="Posição do endereço no mapa" data-sem-arrastar />
+  )
 }

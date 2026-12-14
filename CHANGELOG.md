@@ -7,7 +7,15 @@ e este projeto adere ao [Versionamento Semântico](https://semver.org/lang/pt-BR
 
 ## [Não lançado]
 
+### Adicionado
+
+- **Posição da CTO sem GPS:** no cadastro e na edição, a posição pode ser marcada com toque no mapa de satélite ou
+  informada em coordenadas (aceita o formato e o link do Google Maps). A auditoria registra a origem, e o ponto a mais
+  de 5 km da CTO mais próxima ganha aviso.
+
 ### Alterado
+
+- **Cadastrar CTO:** a janela informa o que falta preencher enquanto o botão está desativado.
 
 - **Instalador (Nginx):** vhost com `http2 on;` no lugar de `listen ... http2`, que gera aviso desde o Nginx 1.25.1;
   em Nginx mais antigo o instalador volta para a forma anterior.
