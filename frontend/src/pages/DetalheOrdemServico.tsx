@@ -892,6 +892,11 @@ function DetalheOrdemServicoConteudo() {
                 <div className="detalhe-ordem-card">
                   <h2>Endereço</h2>
                   <p className="detalhe-ordem-linha">{enderecoResumo(endereco ?? osAtual)}</p>
+                  {(endereco?.address_completation ?? osAtual.address_completation)?.trim() && (
+                    <p className="detalhe-ordem-linha">
+                      Complemento: {(endereco?.address_completation ?? osAtual.address_completation)?.trim()}
+                    </p>
+                  )}
                   {(endereco?.address_province ?? osAtual.address_province) || (endereco?.address_state ?? osAtual.address_state) ? (
                     <p className="detalhe-ordem-linha">
                       {[endereco?.address_province ?? osAtual.address_province, endereco?.address_state ?? osAtual.address_state]

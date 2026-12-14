@@ -16,6 +16,7 @@ e este projeto adere ao [Versionamento Semântico](https://semver.org/lang/pt-BR
 ### Alterado
 
 - **Cadastrar CTO:** a janela informa o que falta preencher enquanto o botão está desativado.
+- **Endereço da OS:** mostra o complemento, sem precisar abrir o Editar.
 
 - **Instalador (Nginx):** vhost com `http2 on;` no lugar de `listen ... http2`, que gera aviso desde o Nginx 1.25.1;
   em Nginx mais antigo o instalador volta para a forma anterior.
