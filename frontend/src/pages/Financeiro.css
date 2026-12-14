@@ -154,3 +154,12 @@
 .financeiro-modal-acoes .botao {
   flex: 1;
 }
+
+.financeiro-tela .filtro-segmentado {
+  margin-bottom: 10px;
+}
+
+.financeiro-resumo-atraso {
+  color: var(--cor-erro);
+  font-weight: 700;
+}

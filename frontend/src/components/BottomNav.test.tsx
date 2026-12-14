@@ -14,6 +14,9 @@ describe('itemMarcado', () => {
   })
   it('telas abertas pelo Início marcam Início', () => {
     expect(itemMarcado('/clientes/2010')).toBe(0)
+    expect(itemMarcado('/clientes/2010', 1)).toBe(1)
+    expect(itemMarcado('/financeiro', 2)).toBe(2)
+    expect(itemMarcado('/mapa', 1)).toBe(0)
     expect(itemMarcado('/mapa')).toBe(0)
     expect(itemMarcado('/ferramentas')).toBe(0)
   })

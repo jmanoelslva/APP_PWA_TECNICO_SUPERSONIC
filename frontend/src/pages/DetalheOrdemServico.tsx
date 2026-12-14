@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type ChangeEvent } from 'react'
 import { Link, useLocation, useParams } from 'react-router-dom'
-import { LuBan, LuBox, LuCamera, LuChevronRight, LuCircleCheck, LuCopy, LuEye, LuEyeOff, LuHouse, LuLocateFixed, LuMap, LuMapPin, LuMessageCircle, LuNavigation, LuPaperclip, LuPencil, LuPhone, LuPlay } from 'react-icons/lu'
+import { LuBan, LuBox, LuCamera, LuChevronRight, LuCircleCheck, LuCopy, LuEye, LuEyeOff, LuHouse, LuLocateFixed, LuMapPin, LuMessageCircle, LuNavigation, LuPaperclip, LuPencil, LuPhone, LuPlay } from 'react-icons/lu'
 import { usePermissao } from '../auth/usePermissao'
 import ModalEditarEndereco, { type AbaEndereco } from '../components/ModalEditarEndereco'
 import Abas, { useAbaLembrada, type Aba } from '../components/Abas'
@@ -202,6 +202,22 @@ function estagioResumo(eventos: OperacaoDto[], os: OrdemServicoDto): string {
     if (etapaConcluida(eventos, os, ETAPAS[i])) return ETAPAS[i].rotulo
   }
   return 'Agendada'
+}
+
+// Endereço numa linha, para colar em mensagem ou no GPS.
+function enderecoParaCopiar(e: {
+  address?: string
+  address_number?: string
+  address_neighborhood?: string
+  address_completation?: string
+  address_province?: string
+  address_state?: string
+  address_zipcode?: string
+}): string {
+  const cidade = [e.address_province, e.address_state].filter(Boolean).join(' - ')
+  return [e.address, e.address_number, e.address_neighborhood, e.address_completation?.trim(), cidade, e.address_zipcode && `CEP ${formatarCep(e.address_zipcode)}`]
+    .filter(Boolean)
+    .join(', ')
 }
 
 function enderecoResumo(endereco: { address?: string; address_number?: string; address_neighborhood?: string }): string {
@@ -764,13 +780,21 @@ function DetalheOrdemServicoConteudo() {
                 {osAtual.op_number && (
                   <>
                     <dt>OS</dt>
-                    <dd className="detalhe-ordem-dado-codigo">{osAtual.op_number}</dd>
+                    <dd className="detalhe-ordem-dado-codigo">
+                      <button type="button" className="detalhe-ordem-copiar" onClick={() => copiar(String(osAtual.op_number), 'Número da OS')} aria-label={`Copiar número da OS ${osAtual.op_number}`}>
+                        {osAtual.op_number} <LuCopy size={14} aria-hidden="true" />
+                      </button>
+                    </dd>
                   </>
                 )}
                 {protocolo && (
                   <>
                     <dt>Chamado</dt>
-                    <dd className="detalhe-ordem-dado-codigo">{protocolo}</dd>
+                    <dd className="detalhe-ordem-dado-codigo">
+                      <button type="button" className="detalhe-ordem-copiar" onClick={() => copiar(String(protocolo), 'Protocolo')} aria-label={`Copiar protocolo ${protocolo}`}>
+                        {protocolo} <LuCopy size={14} aria-hidden="true" />
+                      </button>
+                    </dd>
                   </>
                 )}
               </dl>
@@ -804,15 +828,6 @@ function DetalheOrdemServicoConteudo() {
                 <Link to={`/suporte/${pk}`} className="acoes-contato-botao acao-registro" viewTransition>
                   <LuMessageCircle size={22} /> Chamado
                 </Link>
-                {osAtual.client_pk && (
-                  <Link
-                    to={`/mapa?cliente=${osAtual.client_pk}`}
-                    className="grade-acao acao-ir"
-                    viewTransition
-                  >
-                    <LuMap size={22} /> Mapa
-                  </Link>
-                )}
               </div>
               {/* Vários números: fora da grade, uma linha por número (na grade
                   os botões ficavam estreitos e o número cortava). */}
@@ -918,6 +933,13 @@ function DetalheOrdemServicoConteudo() {
                           <LuPencil size={16} /> Editar
                         </button>
                       )}
+                      <button
+                        type="button"
+                        className="botao botao-secundario botao-pequeno acao-registro"
+                        onClick={() => copiar(enderecoParaCopiar(endereco ?? osAtual), 'Endereço')}
+                      >
+                        <LuCopy size={16} /> Copiar
+                      </button>
                       {endereco?.address_latitude && endereco?.address_longitude ? (
                         <a
                           href={`https://www.google.com/maps/search/?api=1&query=${endereco.address_latitude},${endereco.address_longitude}`}
@@ -928,15 +950,13 @@ function DetalheOrdemServicoConteudo() {
                           <LuMapPin size={16} /> Ver no mapa
                         </a>
                       ) : (
-                        endereco?.address_pk && (
-                          <button
-                            type="button"
-                            className="botao botao-secundario botao-pequeno acao-ir"
-                            onClick={() => abrirEndereco(endereco, 'localizacao')}
-                          >
-                            <LuLocateFixed size={16} /> Marcar local
-                          </button>
-                        )
+                        <button
+                          type="button"
+                          className="botao botao-secundario botao-pequeno acao-ir"
+                          onClick={() => abrirEndereco(endereco, 'localizacao')}
+                        >
+                          <LuLocateFixed size={16} /> Marcar local
+                        </button>
                       )}
                     </div>
                   )}

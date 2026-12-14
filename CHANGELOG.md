@@ -17,9 +17,21 @@ e este projeto adere ao [Versionamento Semântico](https://semver.org/lang/pt-BR
 
 - **Cadastrar CTO:** a janela informa o que falta preencher enquanto o botão está desativado.
 - **Endereço da OS:** mostra o complemento, sem precisar abrir o Editar.
+- **Financeiro:** atrasadas primeiro, depois a vencer e pagas; filtro com contagem (Todas, Atrasadas, A vencer, Pagas),
+  total em atraso no topo e "Em aberto" passa a "A vencer".
+- **ONU sem vínculo:** a tela informa a causa e oferece "Buscar ONU pelo serial".
+- **OS:** número da OS, protocolo e endereço copiáveis com um toque; botão "Mapa" do topo retirado (fica "Rota").
+- **Cliente:** complemento no endereço e idade dos dados da ONU ("Dados da ONU coletados há X").
+- **Lista de OS:** filtro "Hoje" passa a "Até hoje", porque inclui as atrasadas.
 
 - **Instalador (Nginx):** vhost com `http2 on;` no lugar de `listen ... http2`, que gera aviso desde o Nginx 1.25.1;
   em Nginx mais antigo o instalador volta para a forma anterior.
+
+### Corrigido
+
+- **Financeiro:** lia só as 30 faturas de vencimento mais distante; com carnê longo, atrasadas ficavam fora da lista.
+  Agora lê todas as páginas (até 300).
+- **Barra de baixo:** Cliente e Financeiro abertos pelo atendimento mantêm marcada a aba de origem, em vez de "Início".
 
 ## [1.42.0] - 2026-12-08
 

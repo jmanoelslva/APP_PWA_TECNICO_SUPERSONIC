@@ -309,7 +309,16 @@ export default function OnuStatus() {
         )}
 
         {temParametroInicial && !carregando && !erro && !onu && (
-          <EstadoVazio icone={LuCable} titulo="Nenhuma ONU encontrada para esta conexão" />
+          <EstadoVazio
+            icone={LuCable}
+            titulo="ONU não vinculada a esta conexão"
+            subtitulo={
+              usernameParam
+                ? `Causa: PPPoE ${usernameParam} não configurado em nenhuma ONU. Verificar pelo serial da etiqueta.`
+                : 'Causa: conexão sem ONU registrada. Verificar pelo serial da etiqueta.'
+            }
+            acao={{ rotulo: 'Buscar ONU pelo serial', onClick: () => setParams({}, { replace: true }) }}
+          />
         )}
 
         {!carregando && !erro && onu && (

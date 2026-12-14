@@ -6,29 +6,27 @@ import { ApiError, criarObservacaoFatura, listarFaturas, type FaturaDto } from '
 import CabecalhoTela from '../components/CabecalhoTela'
 import EstadoVazio from '../components/EstadoVazio'
 import EstadoErro from '../components/EstadoErro'
+import FiltroSegmentado from '../components/FiltroSegmentado'
 import LidoHa from '../components/LidoHa'
 import PullToRefresh from '../components/PullToRefresh'
 import Skeleton from '../components/Skeleton'
 import { useToast } from '../components/Toast/useToast'
 import { CORES } from '../utils/cores'
 import { formatarData, formatarMoeda } from '../utils/formatacao'
+import { FILTROS_FATURA, ordenarFaturas, resumoFaturas, statusFatura, type FiltroFatura } from '../utils/faturas'
 import './Financeiro.css'
 import BarraAtendimento from '../components/BarraAtendimento'
 import { useFecharComVoltar } from '../hooks/useFecharComVoltar'
 
-type StatusFatura = 'paga' | 'atrasada' | 'aberta'
-
-function statusFatura(fatura: FaturaDto): StatusFatura {
-  if (fatura.invoice_date_credit) return 'paga'
-  if (fatura.invoice_late) return 'atrasada'
-  return 'aberta'
-}
-
-const ROTULO_STATUS: Record<StatusFatura, string> = {
+const ROTULO_STATUS = {
   paga: 'Paga',
   atrasada: 'Atrasada',
-  aberta: 'Em aberto',
-}
+  aberta: 'A vencer',
+} as const
+
+// Teto de páginas: carnê longo não esconde as atrasadas (vêm por último na ordem do Controllr).
+const POR_PAGINA = 100
+const MAXIMO_FATURAS = 300
 
 export default function Financeiro() {
   const { pode, bloquear } = usePermissao()
@@ -44,6 +42,7 @@ export default function Financeiro() {
   // 403 = sem ACL do financeiro (não é erro).
   const [naoPermitido, setNaoPermitido] = useState(false)
   const [faturaObservando, setFaturaObservando] = useState<FaturaDto | null>(null)
+  const [filtro, setFiltro] = useState<FiltroFatura>('todas')
 
   useEffect(() => {
     if (!Number.isFinite(clientPk)) return
@@ -56,8 +55,13 @@ export default function Financeiro() {
     setErro(null)
     setNaoPermitido(false)
     try {
-      const resposta = await listarFaturas(clientPk)
-      setFaturas(resposta.results)
+      const todas: FaturaDto[] = []
+      for (let start = 0; start < MAXIMO_FATURAS; start += POR_PAGINA) {
+        const resposta = await listarFaturas(clientPk, { start, limit: POR_PAGINA })
+        todas.push(...resposta.results)
+        if (resposta.results.length < POR_PAGINA || todas.length >= resposta.total) break
+      }
+      setFaturas(ordenarFaturas(todas))
       setAtualizadoEm(Date.now())
     } catch (excecao) {
       if (excecao instanceof ApiError && excecao.status === 403) {
@@ -69,6 +73,9 @@ export default function Financeiro() {
       setCarregando(false)
     }
   }
+
+  const resumo = resumoFaturas(faturas)
+  const visiveis = filtro === 'todas' ? faturas : faturas.filter((f) => statusFatura(f) === filtro)
 
   if (!Number.isFinite(clientPk)) {
     return <p className="financeiro-status">Cliente não informado.</p>
@@ -108,14 +115,35 @@ export default function Financeiro() {
         )}
 
         {!carregando && !naoPermitido && !erro && faturas.length > 0 && (
-          <p className="lista-atualizada">
-            <LidoHa momento={atualizadoEm} prefixo="Atualizado" />
-          </p>
+          <>
+            <FiltroSegmentado
+              opcoes={FILTROS_FATURA.map((f) => ({
+                chave: f.chave,
+                rotulo: f.rotulo,
+                quantidade: resumo.quantidade[f.chave],
+                alerta: f.chave === 'atrasada' && resumo.quantidade.atrasada > 0,
+              }))}
+              ativa={filtro}
+              onEscolher={setFiltro}
+              rotulo="Situação das faturas"
+              cor={CORES.financeiro}
+            />
+            <p className="lista-atualizada financeiro-resumo">
+              {resumo.quantidade.atrasada > 0 && (
+                <b className="financeiro-resumo-atraso">R$ {formatarMoeda(resumo.totalAtrasado)} em atraso · </b>
+              )}
+              <LidoHa momento={atualizadoEm} prefixo="Atualizado" />
+            </p>
+          </>
         )}
 
-        {!carregando && !naoPermitido && !erro && faturas.length > 0 && (
+        {!carregando && !naoPermitido && !erro && faturas.length > 0 && visiveis.length === 0 && (
+          <EstadoVazio icone={LuReceipt} titulo="Nenhuma fatura nesta situação" />
+        )}
+
+        {!carregando && !naoPermitido && !erro && visiveis.length > 0 && (
           <ul className="financeiro-lista">
-            {faturas.map((fatura) => {
+            {visiveis.map((fatura) => {
               const status = statusFatura(fatura)
               const emObservacao = fatura.obs_pk != null
               return (

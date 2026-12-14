@@ -30,7 +30,7 @@ function lerFiltro(): FiltroOs {
 
 const OPCOES_QUANDO: { valor: FiltroQuando; rotulo: string }[] = [
   { valor: 'todas', rotulo: 'Todas' },
-  { valor: 'hoje', rotulo: 'Hoje' },
+  { valor: 'hoje', rotulo: 'Até hoje' },
   { valor: 'atrasadas', rotulo: 'Atrasadas' },
   { valor: 'proximas', rotulo: 'Próximas' },
 ]

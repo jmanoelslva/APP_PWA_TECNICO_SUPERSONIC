@@ -808,3 +808,23 @@ html body:has(.detalhe-ordem-barra-acao) {
   font-size: 12px;
   color: var(--cor-texto-secundario);
 }
+
+/* Código copiável: o toque copia; ícone discreto ao lado. */
+.detalhe-ordem-copiar {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 32px;
+  margin: -6px -8px;
+  padding: 0 8px;
+  border: none;
+  border-radius: 8px;
+  background: transparent;
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+}
+
+.detalhe-ordem-copiar svg {
+  color: var(--cor-texto-terciario);
+}

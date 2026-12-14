@@ -45,6 +45,7 @@ import {
   TEXTO_SINAL_ONU,
 } from '../utils/formatacao'
 import './DetalheCliente.css'
+import { formatarTempoDesdeColeta } from './onu/formato'
 import { useFecharComVoltar } from '../hooks/useFecharComVoltar'
 
 // Resumo de conexão e ONU de cada CPE, carregado à parte.
@@ -295,6 +296,10 @@ function DetalheClienteConteudo() {
                           )}
                         </div>
                       )}
+                      {/* Estado e sinal da ONU vêm da última coleta do Controllr, não do instante. */}
+                      {resumo && !resumo.carregando && formatarTempoDesdeColeta(resumo.onu?.info_timer) && (
+                        <p className="detalhe-cliente-lido">Dados da ONU coletados {formatarTempoDesdeColeta(resumo.onu?.info_timer)}</p>
+                      )}
 
                       {/* Mesma grade de ações do Offline e da OS. */}
                       <div className="grade-acoes detalhe-cliente-grade">
@@ -433,6 +438,7 @@ function DetalheClienteConteudo() {
                           .filter(Boolean)
                           .join(', ') || 'Endereço não informado'}
                       </p>
+                      {endereco.address_completation?.trim() && <p>Complemento: {endereco.address_completation.trim()}</p>}
                       {(endereco.address_province || endereco.address_state) && (
                         <p>{[endereco.address_province, endereco.address_state].filter(Boolean).join(' - ')}</p>
                       )}

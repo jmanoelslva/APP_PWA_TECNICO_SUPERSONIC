@@ -16,18 +16,23 @@ const ITENS = [
 // Sem "Sair": fica em Configurações. TOTAL_SLOTS dimensiona a pílula.
 const TOTAL_SLOTS = ITENS.length
 
-/** Telas fora das abas marcam a origem: detalhe da OS em "OS", as demais em "Início". */
-export function itemMarcado(caminho: string): number {
+// Telas do atendimento sem aba própria: mantêm a aba de onde se veio.
+const TELAS_DO_ATENDIMENTO = ['/clientes/', '/financeiro']
+
+/** Telas fora das abas marcam a origem: detalhe da OS em "OS", cliente e financeiro na anterior, as demais em "Início". */
+export function itemMarcado(caminho: string, anterior = 0): number {
   const direto = ITENS.findIndex((item) => (item.fim ? caminho === item.to : caminho.startsWith(item.to)))
   if (direto >= 0) return direto
   if (caminho.startsWith('/os/')) return ITENS.findIndex((item) => item.to === '/suporte')
   if (caminho === '/login') return -1
+  if (TELAS_DO_ATENDIMENTO.some((tela) => caminho.startsWith(tela))) return anterior >= 0 ? anterior : 0
   return 0
 }
 
 // Posição do Início no histórico e aba pendente; fora do componente porque a barra remonta.
 let idxInicio: number | null = null
 let abaPendente: string | null = null
+let ultimoMarcado = 0
 
 /** Barra de navegação fixa no rodapé, sempre visível nas telas autenticadas. */
 export default function BottomNav() {
@@ -57,7 +62,8 @@ export default function BottomNav() {
     }
   }
 
-  const indiceAtivo = itemMarcado(location.pathname)
+  const indiceAtivo = itemMarcado(location.pathname, ultimoMarcado)
+  ultimoMarcado = indiceAtivo
 
   return (
     <>
