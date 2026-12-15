@@ -143,8 +143,8 @@ export function diagnosticar(e: EntradaDiagnostico): Diagnostico {
     if (/dying/i.test(e.onu.ultimaQuedaMotivo ?? '')) {
       return {
         gravidade: 'problema',
-        titulo: 'ONU desligada (sem energia)',
-        passo: 'A ONU enviou aviso de falta de energia (dying gasp). Confira a tomada, a fonte e se o equipamento foi desligado.',
+        titulo: 'ONU sem energia (DGI)',
+        passo: 'Causa: ONU sem energia. Verificar tomada e fonte.',
       }
     }
     // OMCC: a OLT vê a ONU, mas não consegue gerenciá-la.
@@ -152,8 +152,7 @@ export function diagnosticar(e: EntradaDiagnostico): Diagnostico {
       return {
         gravidade: 'problema',
         titulo: 'ONU com falha de gerência (OMCC)',
-        passo:
-          'Causa: ONU travada ou com firmware/perfil incompatível. Verificar: desligar a ONU da tomada por 30 s; se continuar, trocar a ONU.',
+        passo: 'Causa: ONU travada ou incompatível. Verificar: desligar por 30 s; se continuar, trocar a ONU.',
       }
     }
     const motivo = e.onu.ultimaQuedaMotivo ? ` (última queda: ${traduzirCausa(e.onu.ultimaQuedaMotivo).toLowerCase()})` : ''

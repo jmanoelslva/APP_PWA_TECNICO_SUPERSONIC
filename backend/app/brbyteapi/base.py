@@ -12,7 +12,7 @@ class BrByteAPIBase():
     # authorization (Basic Auth) e cookie são independentes — passe o que
     # a chamada precisar. Este backend usa cookie (ver
     # app/deps.py::get_auth_context); Basic Auth por requisição criava
-    # uma segunda sessão "implícita" no Controllr, sem token pra fechá-la.
+    # uma segunda sessão "implícita" no Controllr, sem token para fechá-la.
     def __init__(
         self,
         authorization: str | None = None,

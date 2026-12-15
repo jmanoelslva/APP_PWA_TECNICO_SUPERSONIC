@@ -20,7 +20,7 @@
 }
 
 .error-boundary-icone {
-  font-size: 40px;
+  color: var(--cor-erro);
 }
 
 .error-boundary-card h1 {

@@ -9,12 +9,25 @@ e este projeto adere ao [Versionamento Semântico](https://semver.org/lang/pt-BR
 
 ### Adicionado
 
+- **Motivo do cliente offline:** a lista e o mapa de Clientes Offline mostram por que cada cliente está fora (queda na
+  PON, sem energia/DGI, sem sinal/LOS, falha OMCC, ONU online sem PPPoE, sem ONU vinculada), com o passo a verificar.
+  Os dados vêm do Controllr e do Coletor de OLTs. Os filtros por motivo e por CTO ficam em dois botões que abrem
+  janelas de escolha; o botão CTO indica quantas CTOs têm mais de um cliente offline.
+- **Situação do cliente na OS:** o topo da OS mostra como está o cliente naquele momento e o que verificar: contrato
+  bloqueado (pendência financeira), conectado, conectado com sinal crítico ou o motivo do offline (o mesmo do Clientes
+  Offline). Some com a OS encerrada.
+- **Queda na PON no Início:** quando 3 ou mais ONUs da mesma porta caem em 15 min, o atalho Clientes offline avisa em
+  vermelho e abre a lista já filtrada. Só são consultados os clientes que caíram na última hora.
 - **Posição da CTO sem GPS:** no cadastro e na edição, a posição pode ser marcada com toque no mapa de satélite ou
   informada em coordenadas (aceita o formato e o link do Google Maps). A auditoria registra a origem, e o ponto a mais
   de 5 km da CTO mais próxima ganha aviso.
 
 ### Alterado
 
+- **Causas de queda com o mesmo nome e orientação em todo o app:** diagnóstico da conexão, histórico de quedas da ONU e
+  Clientes Offline usam "Sem energia (DGI)", "Sem sinal (LOS)" e "Falha de gerência (OMCC)", com o mesmo texto
+  "Causa: … Verificar …" e os mesmos ícones.
+- **Tela de erro:** ícone do app no lugar do emoji.
 - **Cadastrar CTO:** a janela informa o que falta preencher enquanto o botão está desativado.
 - **Endereço da OS:** mostra o complemento, sem precisar abrir o Editar.
 - **Financeiro:** atrasadas primeiro, depois a vencer e pagas; filtro com contagem (Todas, Atrasadas, A vencer, Pagas),

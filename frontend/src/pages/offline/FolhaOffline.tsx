@@ -1,11 +1,13 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { LuGrid3X3, LuNavigation, LuWifi, LuX } from 'react-icons/lu'
-import type { CpeDto } from '../../api/client'
+import type { CpeDto, MotivoOfflineDto } from '../../api/client'
 import { useFecharComVoltar } from '../../hooks/useFecharComVoltar'
 import { corMaisProxima } from '../../utils/coresFibra'
 import type { ClienteNoMapa, CtoNoMapa, PontoMapa } from '../../utils/mapaOffline'
+import { motivoOffline } from '../../utils/motivoOffline'
 import { grupoOffline, instanteDaQueda, tempoOffline } from '../../utils/offline'
+import SeloMotivo from './SeloMotivo'
 import { distanciaMetros, formatarDistancia } from '../conexao/localizacao'
 import PortasCto from '../conexao/PortasCto'
 import './FolhaOffline.css'
@@ -26,16 +28,20 @@ export default function FolhaOffline({
   cto,
   cliente,
   minhaLocalizacao,
+  motivos,
   onFechar,
 }: {
   cto: CtoNoMapa | null
   cliente: ClienteNoMapa | null
   minhaLocalizacao: PontoMapa | null
+  motivos: Map<string, MotivoOfflineDto>
   onFechar: () => void
 }) {
   const [portasAbertas, setPortasAbertas] = useState(false)
   useFecharComVoltar(true, onFechar)
   if (!cto && !cliente) return null
+  const motivoDe = (cpe: CpeDto) => (cpe.username ? motivoOffline(motivos.get(cpe.username)) : null)
+  const motivoCliente = cliente ? motivoDe(cliente.cpe) : null
 
   return (
     <div className="folha-offline-fundo folha-fundo" onClick={onFechar}>
@@ -80,6 +86,7 @@ export default function FolhaOffline({
                     <span>
                       {cpe.dp_port != null ? `Porta ${cpe.dp_port} · ` : ''}
                       <Tempo cpe={cpe} />
+                      {motivoDe(cpe) && ` · ${motivoDe(cpe)!.titulo}`}
                     </span>
                   </div>
                   <Link className="botao botao-secundario acao-rede" to={`/conexao?cpe_pk=${cpe.pk}`} viewTransition>
@@ -109,6 +116,7 @@ export default function FolhaOffline({
                   ? `${cliente.cpe.dp_name}${cliente.cpe.dp_port != null ? ` · porta ${cliente.cpe.dp_port}` : ''}`
                   : 'Sem CTO gravada'}
               </p>
+              {motivoCliente && <SeloMotivo motivo={motivoCliente} passo />}
               <div className="folha-offline-acoes">
                 <a className="botao botao-secundario acao-ir" href={rotaPara(cliente)} target="_blank" rel="noopener noreferrer">
                   <LuNavigation size={18} /> Rota

@@ -38,7 +38,7 @@ export default function CardDetalhesOnu({
       ativo = false
     }
   }, [onu.sn])
-  // Última queda: a mais recente entre Controllr e Coletor, com o motivo da mesma fonte e o texto da lista de quedas.
+  // Última queda: a mais recente entre Controllr e Coletor, com o motivo da mesma fonte.
   const coletorMaisNovo =
     (instanteOlt(ident?.last_down) ?? 0) > (instanteOlt(onu.last_down_time) ?? 0) + 60_000
   const motivoCru = coletorMaisNovo ? ident?.last_down_cause : onu.last_down_reason || ident?.last_down_cause

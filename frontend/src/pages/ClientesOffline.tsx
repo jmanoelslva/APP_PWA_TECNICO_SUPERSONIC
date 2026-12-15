@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
-import { Link } from 'react-router-dom'
-import { LuCable, LuMap, LuPhone, LuSearch, LuSearchX, LuTriangleAlert, LuUser, LuWifi, LuWifiOff, LuX } from 'react-icons/lu'
-import { ApiError, listarCpeOffline, listarDps, type CpeDto, type DpDto } from '../api/client'
+import { Link, useSearchParams } from 'react-router-dom'
+import { LuBox, LuCable, LuChevronDown, LuListFilter, LuMap, LuPhone, LuSearch, LuSearchX, LuUser, LuWifi, LuWifiOff } from 'react-icons/lu'
+import { ApiError, listarCpeOffline, listarDps, motivosOffline, type CpeDto, type DpDto, type MotivoOfflineDto } from '../api/client'
 import Abas, { useAbaLembrada, type Aba } from '../components/Abas'
 import CabecalhoTela from '../components/CabecalhoTela'
 import LidoHa from '../components/LidoHa'
@@ -23,11 +23,17 @@ import {
   tempoOffline,
   type GrupoOffline,
 } from '../utils/offline'
+import { ORDEM_MOTIVOS, ROTULO_CURTO_MOTIVO, ROTULO_MOTIVO, motivoOffline, type MotivoOffline, type TipoMotivo } from '../utils/motivoOffline'
 import AbaMapaOffline from './offline/AbaMapaOffline'
+import FolhaFiltro from './offline/FolhaFiltro'
+import SeloMotivo from './offline/SeloMotivo'
+import { ICONE_MOTIVO } from './offline/iconesMotivo'
 import './ClientesOffline.css'
 
 // Páginas grandes: a tela agrupa a lista inteira.
 const TAMANHO_PAGINA = 200
+// PPPoEs por pedido de motivos (cada um consulta Controllr e Coletor).
+const LOTE_MOTIVOS = 50
 
 type Periodo = 'todos' | GrupoOffline
 
@@ -41,6 +47,7 @@ interface ItemOffline {
   cpe: CpeDto
   instante: number | null
   grupo: GrupoOffline
+  motivo: MotivoOffline | null
 }
 
 function normalizar(valor: string): string {
@@ -72,6 +79,16 @@ export default function ClientesOffline() {
   const [dpsPorPk, setDpsPorPk] = useState<Map<number, DpDto>>(new Map())
   const [ligandoPk, setLigandoPk] = useState<number | null>(null)
   const [exibicao, setExibicao] = useAbaLembrada('supersonic-tecnico-aba-offline', ABAS_EXIBICAO)
+  // Motivo por PPPoE; chega depois da lista, em lotes.
+  const [motivos, setMotivos] = useState<Map<string, MotivoOfflineDto>>(new Map())
+  const [lendoMotivos, setLendoMotivos] = useState(false)
+  // Vindo do aviso de queda na PON do Início: já filtrado.
+  const [parametros] = useSearchParams()
+  const [motivoFiltro, setMotivoFiltro] = useState<TipoMotivo | null>(() => {
+    const pedido = parametros.get('motivo') as TipoMotivo | null
+    return pedido && ORDEM_MOTIVOS.includes(pedido) ? pedido : null
+  })
+  const [folhaFiltro, setFolhaFiltro] = useState<'motivo' | 'cto' | null>(null)
 
   useEffect(() => {
     carregar()
@@ -87,9 +104,31 @@ export default function ClientesOffline() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [carregando, carregandoMais, cpes.length, total, erro])
 
+  // Motivos dos PPPoEs ainda sem leitura; um lote por vez.
+  useEffect(() => {
+    if (lendoMotivos) return
+    const faltam = cpes.map((c) => c.username).filter((u): u is string => !!u && !motivos.has(u))
+    if (faltam.length === 0) return
+    const lote = [...new Set(faltam)].slice(0, LOTE_MOTIVOS)
+    setLendoMotivos(true)
+    motivosOffline(lote)
+      .then((resposta) => {
+        setMotivos((atual) => {
+          const novo = new Map(atual)
+          for (const u of lote) novo.set(u, { username: u, erro: true })
+          for (const m of resposta.results) novo.set(m.username, m)
+          return novo
+        })
+      })
+      // Falha: marca o lote como lido sem motivo (o cartão segue sem o selo).
+      .catch(() => setMotivos((atual) => new Map([...atual, ...lote.map((u): [string, MotivoOfflineDto] => [u, { username: u, erro: true }])])))
+      .finally(() => setLendoMotivos(false))
+  }, [cpes, motivos, lendoMotivos])
+
   async function carregar() {
     setCarregando(true)
     setErro(null)
+    setMotivos(new Map())
     try {
       const resposta = await listarCpeOffline({ start: 0, limit: TAMANHO_PAGINA })
       setCpes(resposta.results)
@@ -137,10 +176,11 @@ export default function ClientesOffline() {
     return cpes
       .map((cpe) => {
         const instante = instanteDaQueda(cpe)
-        return { cpe, instante, grupo: grupoOffline(instante, agora) }
+        const motivo = cpe.username ? motivoOffline(motivos.get(cpe.username)) : null
+        return { cpe, instante, grupo: grupoOffline(instante, agora), motivo }
       })
       .sort((a, b) => (b.instante ?? -Infinity) - (a.instante ?? -Infinity))
-  }, [cpes, atualizadoEm])
+  }, [cpes, atualizadoEm, motivos])
 
   const ctosVarios = useMemo(() => ctosComVariosOffline(cpes), [cpes])
   const offlinePorCto = useMemo(() => new Map(ctosVarios.map((cto) => [cto.dpPk, cto.quantidade])), [ctosVarios])
@@ -150,10 +190,25 @@ export default function ClientesOffline() {
   const filtrados = useMemo(
     () =>
       itens.filter(
-        (item) => (!termoBusca || bateBusca(item.cpe, termoBusca)) && (!ctoFiltro || item.cpe.dp_pk === ctoFiltro.pk),
+        (item) =>
+          (!termoBusca || bateBusca(item.cpe, termoBusca)) &&
+          (!ctoFiltro || item.cpe.dp_pk === ctoFiltro.pk) &&
+          (!motivoFiltro || item.motivo?.tipo === motivoFiltro),
       ),
-    [itens, termoBusca, ctoFiltro],
+    [itens, termoBusca, ctoFiltro, motivoFiltro],
   )
+  // Contagem por motivo antes do filtro de motivo (busca e CTO valem).
+  const porMotivo = useMemo(() => {
+    const contagem = new Map<TipoMotivo, number>()
+    for (const item of itens) {
+      if (!item.motivo) continue
+      if (termoBusca && !bateBusca(item.cpe, termoBusca)) continue
+      if (ctoFiltro && item.cpe.dp_pk !== ctoFiltro.pk) continue
+      contagem.set(item.motivo.tipo, (contagem.get(item.motivo.tipo) ?? 0) + 1)
+    }
+    return ORDEM_MOTIVOS.filter((t) => contagem.has(t)).map((t) => ({ tipo: t, quantidade: contagem.get(t)! }))
+  }, [itens, termoBusca, ctoFiltro])
+  const motivosPendentes = cpes.some((c) => c.username && !motivos.has(c.username))
   const porGrupo = useMemo(() => {
     const mapa = new Map<GrupoOffline, ItemOffline[]>(ORDEM_GRUPOS.map((g) => [g, []]))
     for (const item of filtrados) mapa.get(item.grupo)!.push(item)
@@ -174,15 +229,16 @@ export default function ClientesOffline() {
     [porGrupo, periodo],
   )
   const aindaCarregandoLista = cpes.length < total
-  const filtroAtivo = Boolean(termoBusca || ctoFiltro || periodo !== 'todos')
+  const filtroAtivo = Boolean(termoBusca || ctoFiltro || motivoFiltro || periodo !== 'todos')
 
   function limparFiltros() {
     setBusca('')
     setCtoFiltro(null)
+    setMotivoFiltro(null)
     setPeriodo('todos')
   }
 
-  function cartao({ cpe, instante }: ItemOffline) {
+  function cartao({ cpe, instante, motivo }: ItemOffline) {
     const dp = cpe.dp_pk != null ? dpsPorPk.get(cpe.dp_pk) : undefined
     const nestaCto = cpe.dp_pk != null ? offlinePorCto.get(cpe.dp_pk) : undefined
     return (
@@ -194,6 +250,7 @@ export default function ClientesOffline() {
         {instante != null && (
           <p className="clientes-offline-ultima">Última conexão: {formatarDataHora(cpe.date_acct || cpe.date_auth)}</p>
         )}
+        {motivo && <SeloMotivo motivo={motivo} passo />}
         {cpe.dp_name ? (
           <div className="clientes-offline-cto">
             <i style={{ background: dp?.cor || '#555555' }} aria-hidden="true" />
@@ -314,39 +371,38 @@ export default function ClientesOffline() {
                 </span>
               )}
               {aindaCarregandoLista && <span> · carregando mais…</span>}
+              {!aindaCarregandoLista && motivosPendentes && <span> · lendo os motivos…</span>}
             </p>
 
-            {/* Vários offline na mesma CTO: provável problema coletivo
-                (fibra, CTO, splitter), não da casa do cliente. */}
-            {exibicao === 'lista' && ctosVarios.length > 0 && !ctoFiltro && (
-              <section className="clientes-offline-alerta">
-                <h2>
-                  <LuTriangleAlert size={16} aria-hidden="true" /> CTOs com mais de um offline
-                </h2>
-                <ul>
-                  {ctosVarios.map((cto) => (
-                    <li key={cto.dpPk}>
-                      <button type="button" onClick={() => setCtoFiltro({ pk: cto.dpPk, nome: cto.nome })}>
-                        <i style={{ background: dpsPorPk.get(cto.dpPk)?.cor || '#555555' }} aria-hidden="true" />
-                        <span>{cto.nome}</span>
-                        <b>{cto.quantidade}</b>
-                      </button>
-                    </li>
-                  ))}
-                </ul>
-              </section>
-            )}
+            {/* Motivo e CTO: uma linha; a escolha abre em folha. Vários offline na mesma CTO = provável problema coletivo. */}
+            <div className="clientes-offline-filtros">
+              <button
+                type="button"
+                className={motivoFiltro ? 'ativo' : undefined}
+                onClick={() => setFolhaFiltro('motivo')}
+                disabled={porMotivo.length === 0 && !motivoFiltro}
+              >
+                <LuListFilter size={18} aria-hidden="true" />
+                <span>
+                  <small>Motivo</small>
+                  <strong>{motivoFiltro ? ROTULO_CURTO_MOTIVO[motivoFiltro] : motivosPendentes ? 'Lendo…' : 'Todos'}</strong>
+                </span>
+                <LuChevronDown size={18} aria-hidden="true" />
+              </button>
+              <button type="button" className={ctoFiltro ? 'ativo' : undefined} onClick={() => setFolhaFiltro('cto')}>
+                <LuBox size={18} aria-hidden="true" />
+                <span>
+                  <small>CTO</small>
+                  <strong>{ctoFiltro ? ctoFiltro.nome : 'Todas'}</strong>
+                </span>
+                {!ctoFiltro && ctosVarios.length > 0 && (
+                  <b aria-label={`${ctosVarios.length} CTOs com mais de um offline`}>{ctosVarios.length}</b>
+                )}
+                <LuChevronDown size={18} aria-hidden="true" />
+              </button>
+            </div>
 
             <FiltroSegmentado opcoes={abasPeriodo} ativa={periodo} onEscolher={setPeriodo} rotulo="Tempo offline" />
-
-            {ctoFiltro && (
-              <div className="clientes-offline-filtros-linha">
-                <button type="button" className="clientes-offline-filtro-cto" onClick={() => setCtoFiltro(null)}>
-                  <span>{ctoFiltro.nome}</span>
-                  <LuX size={16} aria-label="Remover o filtro da CTO" />
-                </button>
-              </div>
-            )}
 
             {visiveis === 0 && (
               <EstadoVazio
@@ -356,7 +412,7 @@ export default function ClientesOffline() {
               />
             )}
 
-            {exibicao === 'mapa' && visiveis > 0 && <AbaMapaOffline cpes={cpesVisiveis} dpsPorPk={dpsPorPk} />}
+            {exibicao === 'mapa' && visiveis > 0 && <AbaMapaOffline cpes={cpesVisiveis} dpsPorPk={dpsPorPk} motivos={motivos} />}
 
             {exibicao === 'lista' && gruposVisiveis.map((grupo) => {
               const lista = porGrupo.get(grupo)!
@@ -374,6 +430,41 @@ export default function ClientesOffline() {
             })}
 
             {erro && <p className="clientes-offline-erro-mais">{erro}</p>}
+
+            {folhaFiltro === 'motivo' && (
+              <FolhaFiltro<TipoMotivo>
+                titulo="Motivo"
+                rotuloTodos="Todos os motivos"
+                total={porMotivo.reduce((soma, m) => soma + m.quantidade, 0)}
+                opcoes={porMotivo.map(({ tipo, quantidade }) => {
+                  const Icone = ICONE_MOTIVO[tipo]
+                  return { chave: tipo, rotulo: ROTULO_MOTIVO[tipo], quantidade, classe: `motivo-${tipo}`, marca: <Icone size={20} aria-hidden="true" /> }
+                })}
+                ativa={motivoFiltro}
+                onEscolher={setMotivoFiltro}
+                onFechar={() => setFolhaFiltro(null)}
+              />
+            )}
+            {folhaFiltro === 'cto' && (
+              <FolhaFiltro<number>
+                titulo="CTO"
+                subtitulo={ctosVarios.length > 0 ? 'CTOs com mais de um offline: provável problema na rede, não na casa do cliente.' : 'Nenhuma CTO com mais de um offline.'}
+                rotuloTodos="Todas as CTOs"
+                total={cpes.length}
+                opcoes={ctosVarios.map((cto) => ({
+                  chave: cto.dpPk,
+                  rotulo: cto.nome,
+                  quantidade: cto.quantidade,
+                  marca: <i className="folha-filtro-cor" style={{ background: dpsPorPk.get(cto.dpPk)?.cor || '#555555' }} aria-hidden="true" />,
+                }))}
+                ativa={ctoFiltro?.pk ?? null}
+                onEscolher={(pk) => {
+                  const cto = ctosVarios.find((c) => c.dpPk === pk)
+                  setCtoFiltro(cto ? { pk: cto.dpPk, nome: cto.nome } : null)
+                }}
+                onFechar={() => setFolhaFiltro(null)}
+              />
+            )}
           </>
         )}
       </div>

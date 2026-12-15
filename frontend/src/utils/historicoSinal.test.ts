@@ -55,7 +55,7 @@ describe('historicoSinal', () => {
 
   it('motivo pelos códigos, sem repetir "ONU caiu"', () => {
     expect(motivoQueda(['dgi', 'losi'], 'ONU caiu: falta de energia (dying gasp)').tipo).toBe('energia')
-    expect(motivoQueda(['losi'], 'ONU caiu: sem sinal (LOS) — fibra/conector').titulo).toBe('Sem sinal óptico (LOS)')
+    expect(motivoQueda(['losi'], 'ONU caiu: sem sinal (LOS) — fibra/conector').titulo).toBe('Sem sinal (LOS)')
     expect(motivoQueda(['omcc'], 'ONU caiu: perda de OMCC')).toMatchObject({ tipo: 'outro', titulo: 'Falha de gerência (OMCC)' })
     expect(motivoQueda(undefined, null).titulo).toBe('Queda')
   })

@@ -40,6 +40,7 @@ import {
 } from '../api/client'
 import { dataParaFormatoServidor, detectarTipoBusca, formatarDocumento, iniciais } from '../utils/formatacao'
 import { ctosComVariosOffline } from '../utils/offline'
+import { useEventosPon } from '../hooks/useEventosPon'
 import './Home.css'
 
 function saudacaoPorHorario(nome: string): string {
@@ -58,9 +59,9 @@ function textoHoje(): string {
 }
 
 // Lista inteira (até 500) para contar também as CTOs com mais de um offline.
-async function lerOffline(): Promise<{ total: number; ctos: number }> {
+async function lerOffline(): Promise<{ total: number; ctos: number; cpes: CpeDto[] }> {
   const resposta = await listarCpeOffline({ start: 0, limit: 500 })
-  return { total: resposta.total, ctos: ctosComVariosOffline(resposta.results).length }
+  return { total: resposta.total, ctos: ctosComVariosOffline(resposta.results).length, cpes: resposta.results }
 }
 
 export default function Home() {
@@ -77,9 +78,13 @@ export default function Home() {
   const [progresso, setProgresso] = useState<{ total: number; concluidas: number } | null>(null)
   const [totalOffline, setTotalOffline] = useState<number | null>(null)
   const [ctosComProblema, setCtosComProblema] = useState(0)
-  function aplicarOffline(resumo: { total: number; ctos: number }) {
+  const [cpesOffline, setCpesOffline] = useState<CpeDto[] | null>(null)
+  // Queda em massa numa PON: vira destaque na linha do atalho, sem quadro próprio.
+  const quedasPon = useEventosPon(pode('tela_offline') ? cpesOffline : null)
+  function aplicarOffline(resumo: { total: number; ctos: number; cpes: CpeDto[] }) {
     setTotalOffline(resumo.total)
     setCtosComProblema(resumo.ctos)
+    setCpesOffline(resumo.cpes)
   }
   const avisos = useAvisos()
   // Por que o interruptor está travado, quando está.
@@ -370,7 +375,7 @@ export default function Home() {
               <LuChevronRight size={20} className="home-atalho-seta" aria-hidden="true" />
             </Link>
             {pode('tela_offline') && (
-            <Link to="/offline" className="home-atalho" viewTransition>
+            <Link to={quedasPon.length > 0 ? '/offline?motivo=pon' : '/offline'} className="home-atalho" viewTransition>
               <span className="home-atalho-icone" style={{ background: comAlpha(CORES.offline, 14), color: CORES.offline }}>
                 <LuWifiOff size={22} />
               </span>
@@ -382,7 +387,14 @@ export default function Home() {
                   ) : (
                     <>
                       <b className="home-atalho-destaque">{totalOffline}</b> offline agora
-                      {ctosComProblema > 0 && (
+                      {quedasPon.length > 0 ? (
+                        <>
+                          {' · '}
+                          <b className="home-atalho-alerta">
+                            {quedasPon.length === 1 ? `Queda na PON ${quedasPon[0].porta ?? ''}`.trim() : `${quedasPon.length} quedas em PON`}
+                          </b>
+                        </>
+                      ) : ctosComProblema > 0 && (
                         <>
                           {' · '}
                           <b className="home-atalho-alerta">

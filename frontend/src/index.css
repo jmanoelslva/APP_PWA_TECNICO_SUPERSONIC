@@ -696,8 +696,7 @@ h3,
   cursor: default;
 }
 
-/* --------------------------------------------------------------------- Botão só de ícone: 32px de desenho, 48px de
-   toque. Cor em --botao-icone-cor. --------------------------------------------------------------------- */
+/* Botão só de ícone: 32px de desenho, 48px de toque. Cor em --botao-icone-cor. */
 .botao-icone {
   flex-shrink: 0;
   width: 32px;

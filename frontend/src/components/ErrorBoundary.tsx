@@ -1,4 +1,5 @@
 import { Component, type ErrorInfo, type ReactNode } from 'react'
+import { LuTriangleAlert } from 'react-icons/lu'
 import './ErrorBoundary.css'
 
 interface Props {
@@ -26,7 +27,7 @@ export default class ErrorBoundary extends Component<Props, State> {
       return (
         <div className="error-boundary-tela">
           <div className="error-boundary-card">
-            <span className="error-boundary-icone">⚠️</span>
+            <LuTriangleAlert className="error-boundary-icone" size={40} aria-hidden="true" />
             <h1>Erro ao exibir esta tela</h1>
             <p>Não foi possível carregar essa parte do app. Tente recarregar a página.</p>
             <button onClick={() => window.location.reload()}>Recarregar</button>

@@ -200,9 +200,7 @@
   color: var(--cor-texto-terciario);
 }
 
-/* Progresso do dia: OS concluídas (finalizadas ou fechadas) / agendadas. */
-/* Números do dia na faixa da marca (Abertas / Atrasadas / Concluídas). */
-/* Linha inteira da faixa, abaixo da saudação e do avatar. */
+/* Números do dia (Abertas / Atrasadas / Concluídas): linha inteira da faixa da marca. */
 .home-numeros {
   flex: 1 1 100%;
   display: grid;

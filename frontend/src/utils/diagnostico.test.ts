@@ -52,7 +52,7 @@ describe('diagnosticar', () => {
   })
   it('ONU Down com dying gasp: sem energia', () => {
     const d = diagnosticar({ ...base, sessaoOnline: false, onu: { state: 'Down', ultimaQuedaMotivo: 'Dying gasp' } })
-    expect(d.titulo).toBe('ONU desligada (sem energia)')
+    expect(d.titulo).toBe('ONU sem energia (DGI)')
   })
   it('ONU Offline com OMCC problem: falha de gerência', () => {
     const d = diagnosticar({ ...base, sessaoOnline: false, onu: { state: 'Offline', ultimaQuedaMotivo: 'OMCC problem' } })

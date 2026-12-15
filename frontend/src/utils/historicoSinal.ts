@@ -104,17 +104,17 @@ export function traduzirCausa(causa: string): string {
 export function motivoQueda(codigos: string[] | undefined, texto: string | null | undefined): MotivoQueda {
   const c = new Set(codigos ?? [])
   if (c.has('dgi') || /dying/i.test(texto ?? '')) {
-    return { tipo: 'energia', titulo: 'Falta de energia', detalhe: 'Causa: energia. Verificar tomada e fonte.' }
+    return { tipo: 'energia', titulo: 'Sem energia (DGI)', detalhe: 'Causa: ONU sem energia. Verificar tomada e fonte.' }
   }
   if (/omcc/i.test(texto ?? '')) {
     return {
       tipo: 'outro',
       titulo: 'Falha de gerência (OMCC)',
-      detalhe: 'Causa: ONU travada ou firmware/perfil incompatível. Verificar: reiniciar a ONU; se continuar, trocar.',
+      detalhe: 'Causa: ONU travada ou incompatível. Verificar: desligar por 30 s; se continuar, trocar a ONU.',
     }
   }
   if (c.has('losi') || c.has('lofi') || /\bLOS\b/.test(texto ?? '')) {
-    return { tipo: 'sinal', titulo: 'Sem sinal óptico (LOS)', detalhe: 'Causa: fibra. Verificar conectores e drop.' }
+    return { tipo: 'sinal', titulo: 'Sem sinal (LOS)', detalhe: 'Causa: fibra. Verificar conectores, drop e porta na CTO.' }
   }
   const limpo = traduzirCausa((texto ?? '').replace(/^ONU caiu:\s*/i, '').trim())
   return {

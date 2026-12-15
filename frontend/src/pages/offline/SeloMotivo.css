@@ -1,0 +1,67 @@
+/* Motivo do offline: cor por causa (energia, fibra, rede, roteador). */
+.selo-motivo {
+  --motivo-cor: var(--cor-texto-secundario);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-top: 10px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--motivo-cor) 9%, var(--cor-superficie));
+  border: 1px solid color-mix(in srgb, var(--motivo-cor) 28%, transparent);
+}
+
+.selo-motivo-titulo {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--motivo-cor);
+}
+
+.selo-motivo-titulo svg {
+  flex-shrink: 0;
+}
+
+.selo-motivo-passo {
+  font-size: 13px;
+  line-height: 1.35;
+  color: var(--cor-texto-secundario);
+}
+
+.motivo-pon,
+.motivo-sinal,
+.motivo-sinal_ruim,
+.motivo-bloqueado {
+  --motivo-cor: var(--cor-erro);
+}
+
+.motivo-energia {
+  --motivo-cor: #b45309;
+}
+
+.motivo-omcc {
+  --motivo-cor: #7c3aed;
+}
+
+.motivo-conectado {
+  --motivo-cor: var(--cor-sucesso);
+}
+
+.motivo-pppoe {
+  --motivo-cor: var(--funcao-ir);
+}
+
+.motivo-sem_onu,
+.motivo-outro {
+  --motivo-cor: var(--cor-texto-secundario);
+}
+
+:root[data-theme='dark'] .motivo-energia {
+  --motivo-cor: #f59e0b;
+}
+
+:root[data-theme='dark'] .motivo-omcc {
+  --motivo-cor: #a78bfa;
+}

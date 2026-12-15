@@ -1,5 +1,5 @@
 import { lazy, Suspense, useMemo, useState } from 'react'
-import type { CpeDto, DpDto } from '../../api/client'
+import type { CpeDto, DpDto, MotivoOfflineDto } from '../../api/client'
 import Skeleton from '../../components/Skeleton'
 import { useToast } from '../../components/Toast/useToast'
 import { montarMapaOffline } from '../../utils/mapaOffline'
@@ -12,7 +12,15 @@ import './MapaOffline.css'
 const MapaOffline = lazy(() => import('./MapaOffline'))
 
 /** Aba Mapa da tela Clientes offline: os mesmos filtros da lista. */
-export default function AbaMapaOffline({ cpes, dpsPorPk }: { cpes: CpeDto[]; dpsPorPk: Map<number, DpDto> }) {
+export default function AbaMapaOffline({
+  cpes,
+  dpsPorPk,
+  motivos,
+}: {
+  cpes: CpeDto[]
+  dpsPorPk: Map<number, DpDto>
+  motivos: Map<string, MotivoOfflineDto>
+}) {
   const { toast } = useToast()
   const aoVivo = useLocalizacaoAoVivo()
   const [escolha, setEscolha] = useState<Escolha | null>(null)
@@ -47,6 +55,7 @@ export default function AbaMapaOffline({ cpes, dpsPorPk }: { cpes: CpeDto[]; dps
           cto={cto}
           cliente={cliente}
           minhaLocalizacao={minhaLocalizacao}
+          motivos={motivos}
           onFechar={() => setEscolha(null)}
         />
       )}

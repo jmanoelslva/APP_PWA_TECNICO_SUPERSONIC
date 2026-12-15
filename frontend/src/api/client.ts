@@ -460,6 +460,25 @@ export function listarCpeOffline(opcoes: { start?: number; limit?: number } = {}
   return get<ListarCpeOfflineResponse>('cpe/offline', { start: opcoes.start ?? 0, limit: opcoes.limit ?? 20 })
 }
 
+export interface MotivoOfflineDto {
+  username: string
+  erro?: boolean
+  // null = PPPoE sem ONU no Controllr; ausente = consulta falhou.
+  onu?: { state?: string | null; rx?: number | null; last_down_reason?: string | null; last_down_time?: string | null } | null
+  // Sem o Coletor de OLTs ou ONU desconhecida por ele: null.
+  coletor?: {
+    online: boolean
+    causa?: string | null
+    em?: string | null
+    pon?: { olt?: string | null; porta?: number | string | null; total?: number | null; online?: number | null; caidas15min?: number | null }
+  } | null
+}
+
+/** ONU (Controllr) e última queda (Coletor) de cada PPPoE offline. */
+export function motivosOffline(usernames: string[]): Promise<{ success: boolean; results: MotivoOfflineDto[] }> {
+  return post('cpe/offline/motivos', { usernames })
+}
+
 export interface DpDto {
   pk: number
   name: string
