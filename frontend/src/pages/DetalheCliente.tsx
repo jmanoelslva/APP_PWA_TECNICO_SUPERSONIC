@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
-import { LuCable, LuFileText, LuLocateFixed, LuMap, LuMapPin, LuPencil, LuPlus, LuUser, LuWifi } from 'react-icons/lu'
+import { LuCable, LuCopy, LuFileText, LuLocateFixed, LuMap, LuMapPin, LuPencil, LuPlus, LuUser, LuWifi } from 'react-icons/lu'
 import {
   ApiError,
   atualizarTelefone,
@@ -47,6 +47,7 @@ import {
 import './DetalheCliente.css'
 import { formatarTempoDesdeColeta } from './onu/formato'
 import { useFecharComVoltar } from '../hooks/useFecharComVoltar'
+import { useCopiar } from '../hooks/useCopiar'
 
 // Resumo de conexão e ONU de cada CPE, carregado à parte.
 interface ResumoConexao {
@@ -69,7 +70,7 @@ function rotuloCampoAssinatura(chave: string): string {
     .replace(/\b\w/g, (c) => c.toUpperCase())
 }
 
-function camposAssinaturaExtra(contrato: ContratoDto): Array<[string, string]> {
+function camposAssinaturaExtra(contrato: ContratoDto): Array<[string, string, string]> {
   return Object.entries(contrato)
     .filter(
       ([chave, valor]) =>
@@ -79,7 +80,7 @@ function camposAssinaturaExtra(contrato: ContratoDto): Array<[string, string]> {
         valor != null &&
         valor !== '',
     )
-    .map(([chave, valor]) => [rotuloCampoAssinatura(chave), String(valor)])
+    .map(([chave, valor]) => [chave, rotuloCampoAssinatura(chave), String(valor)])
 }
 
 type AbaCliente = 'conexoes' | 'contratos' | 'contato'
@@ -95,6 +96,7 @@ function DetalheClienteConteudo() {
   const [aba, setAba] = useAbaLembrada('supersonic-tecnico-aba-cliente', ABAS, clientPk)
   const pk = Number(clientPk)
   const { toast } = useToast()
+  const copiar = useCopiar()
 
   const [carregando, setCarregando] = useState(true)
   const [erro, setErro] = useState<string | null>(null)
@@ -347,11 +349,25 @@ function DetalheClienteConteudo() {
                           — é o indicador de status da assinatura, não um
                           campo à parte. */}
                       <p>Assinatura: {contrato.contract_sign_date ? `Assinado em ${formatarData(contrato.contract_sign_date)}` : 'Não assinado'}</p>
-                      {camposAssinaturaExtra(contrato).map(([rotulo, valor]) => (
-                        <p key={rotulo} className="detalhe-cliente-campo-extra">
-                          {rotulo}: {valor}
-                        </p>
-                      ))}
+                      {camposAssinaturaExtra(contrato).map(([chaveCampo, rotulo, valor]) =>
+                        chaveCampo === 'contract_sign_code' ? (
+                          <p key={chaveCampo} className="detalhe-cliente-campo-extra detalhe-cliente-campo-copiar">
+                            {rotulo}: {valor}
+                            <button
+                              type="button"
+                              className="botao-icone botao-icone-fantasma"
+                              onClick={() => copiar(valor, 'Código')}
+                              aria-label="Copiar código"
+                            >
+                              <LuCopy size={16} />
+                            </button>
+                          </p>
+                        ) : (
+                          <p key={chaveCampo} className="detalhe-cliente-campo-extra">
+                            {rotulo}: {valor}
+                          </p>
+                        ),
+                      )}
                       {contrato.itens && contrato.itens.length > 0 && (
                         <div className="detalhe-cliente-itens">
                           <span className="detalhe-cliente-itens-titulo">Itens do contrato</span>

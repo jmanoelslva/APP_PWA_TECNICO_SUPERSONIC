@@ -7,6 +7,10 @@ e este projeto adere ao [Versionamento Semântico](https://semver.org/lang/pt-BR
 
 ## [Não lançado]
 
+### Adicionado
+
+- **Copiar código do contrato:** botão de copiar ao lado do código de assinatura em Cliente › Contratos.
+
 ## [1.43.0] - 2026-12-16
 
 ### Adicionado

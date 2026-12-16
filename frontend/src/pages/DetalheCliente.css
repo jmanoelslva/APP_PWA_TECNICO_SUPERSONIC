@@ -110,6 +110,12 @@
   word-break: break-all;
 }
 
+.detalhe-cliente-campo-copiar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
 .detalhe-cliente-itens {
   margin-top: 8px;
   padding-top: 8px;
