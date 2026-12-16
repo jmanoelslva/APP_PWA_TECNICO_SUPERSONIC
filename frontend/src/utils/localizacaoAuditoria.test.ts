@@ -43,3 +43,29 @@ describe('cabecalhoLocalizacaoAcao', () => {
     expect(await cabecalhoLocalizacaoAcao('os/12/iniciar', 1_000)).toMatch(/^-9\.665800;-35\.735300;8;\d+$/)
   })
 })
+
+describe('permissão ainda não dada', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals()
+    vi.resetModules()
+  })
+
+  it('ação de campo abre o pedido do navegador e envia o local', async () => {
+    vi.resetModules()
+    const pedido = vi.fn((ok: PositionCallback) => setTimeout(() => ok(posicao(Date.now())), 20))
+    vi.stubGlobal('navigator', { geolocation: { getCurrentPosition: pedido } })
+    const mod = await import('./localizacaoAuditoria')
+    expect(await mod.cabecalhoLocalizacaoAcao('os/12/iniciar', 1_000)).toMatch(/^-9\.665800;-35\.735300;8;\d+$/)
+    expect(pedido).toHaveBeenCalled()
+  })
+
+  it('pedido recusado vira motivo "negada"', async () => {
+    vi.resetModules()
+    const recusa = (_ok: PositionCallback, erro?: PositionErrorCallback | null) =>
+      setTimeout(() => erro?.({ code: 1 } as GeolocationPositionError), 10)
+    vi.stubGlobal('navigator', { geolocation: { getCurrentPosition: recusa } })
+    const mod = await import('./localizacaoAuditoria')
+    expect(await mod.cabecalhoLocalizacaoAcao('os/12/iniciar', 1_000)).toBeNull()
+    expect(mod.motivoSemLocal()).toBe('negada')
+  })
+})

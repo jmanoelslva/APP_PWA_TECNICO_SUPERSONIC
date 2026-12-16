@@ -20,6 +20,9 @@ const ROTAS_CONSULTA = /^(cpe\/offline\/motivos|onu\/portas-lan\/atualizar|onu\/
 let ultima: LeituraLocal | null = null
 let lendo = false
 let permitido = false
+// Estado da permissão no navegador; 'prompt' faz a ação de campo pedir a permissão.
+let estadoPermissao: PermissionState | null = null
+let ultimoErro: number | null = null
 let aguardando: Array<() => void> = []
 
 /** Guarda uma leitura (também usada pelas telas que já leem o GPS). */
@@ -33,10 +36,11 @@ export function registrarLeituraLocal(pos: GeolocationPosition): void {
   // Mais recente vence; no mesmo minuto, a mais precisa.
   if (!ultima || nova.em - ultima.em > 60_000 || nova.precisao <= ultima.precisao) ultima = nova
   permitido = true
+  ultimoErro = null
 }
 
-function renovar(): void {
-  if (lendo || !permitido || typeof navigator === 'undefined' || !navigator.geolocation) return
+function renovar(pedir = false): void {
+  if (lendo || (!permitido && !pedir) || typeof navigator === 'undefined' || !navigator.geolocation) return
   lendo = true
   const terminar = () => {
     lendo = false
@@ -49,7 +53,10 @@ function renovar(): void {
       registrarLeituraLocal(pos)
       terminar()
     },
-    terminar,
+    (erro) => {
+      ultimoErro = erro.code
+      terminar()
+    },
     { enableHighAccuracy: true, maximumAge: 60_000, timeout: 20_000 },
   )
 }
@@ -62,8 +69,10 @@ export function ehAcaoDeCampo(caminho: string): boolean {
 /** Cabeçalho para a ação; em ação de campo sem leitura válida, espera o GPS até ESPERA_MAXIMA_MS. */
 export async function cabecalhoLocalizacaoAcao(caminho: string, esperaMs = ESPERA_MAXIMA_MS): Promise<string | null> {
   const agora = cabecalhoLocalizacao()
-  if (agora || !ehAcaoDeCampo(caminho) || !permitido) return agora
-  if (!lendo) renovar()
+  // Sem permissão ainda ('prompt'): a ação de campo abre o pedido do navegador.
+  const pedir = !permitido && estadoPermissao !== 'denied'
+  if (agora || !ehAcaoDeCampo(caminho) || (!permitido && !pedir)) return agora
+  if (!lendo) renovar(pedir)
   if (!lendo) return null
   await new Promise<void>((resolve) => {
     const fim = () => {
@@ -77,6 +86,16 @@ export async function cabecalhoLocalizacaoAcao(caminho: string, esperaMs = ESPER
     aguardando.push(fim)
   })
   return cabecalhoLocalizacao()
+}
+
+/** Por que a ação de campo saiu sem local (cabeçalho X-Localizacao-Motivo). */
+export function motivoSemLocal(): string {
+  if (typeof navigator === 'undefined' || !navigator.geolocation) return 'sem-suporte'
+  if (estadoPermissao === 'denied' || ultimoErro === 1) return 'negada'
+  if (!permitido) return 'nao-permitida'
+  if (ultimoErro === 2) return 'gps-indisponivel'
+  if (ultimoErro === 3) return 'gps-sem-sinal'
+  return 'sem-leitura'
 }
 
 /** Valor do cabeçalho: "lat;lng;precisão_m;idade_s", ou null. */
@@ -95,6 +114,7 @@ export function iniciarLocalizacaoAuditoria(): void {
     .query({ name: 'geolocation' })
     .then((estado) => {
       const aplicar = () => {
+        estadoPermissao = estado.state
         permitido = estado.state === 'granted'
         if (permitido) renovar()
       }

@@ -70,6 +70,8 @@ def _limpar_antigos(mes_atual: str) -> None:
 
 # Ações de campo gravam a localização do cabeçalho X-Localizacao ("lat;lng;precisão_m;idade_s").
 PREFIXOS_ACAO_CAMPO = ("os.", "cpe.", "onu.", "endereco.", "cto.")
+# Motivo enviado pelo app quando a ação sai sem local (X-Localizacao-Motivo).
+MOTIVOS_SEM_LOCAL = {"negada", "nao-permitida", "gps-indisponivel", "gps-sem-sinal", "sem-leitura", "sem-suporte"}
 
 
 def ler_localizacao(request: Request) -> dict[str, Any] | None:
@@ -104,6 +106,9 @@ def registrar_auditoria(
     }
     if acao.startswith(PREFIXOS_ACAO_CAMPO):
         evento["local"] = ler_localizacao(request)
+        motivo = (request.headers.get("x-localizacao-motivo") or "").strip()
+        if evento["local"] is None and motivo in MOTIVOS_SEM_LOCAL:
+            evento["local_motivo"] = motivo
     mes = evento["quando"][:7]
     with _lock:
         _pasta().mkdir(parents=True, exist_ok=True)

@@ -464,7 +464,7 @@ export default function Home() {
           />
         )}
         <ModalInstalarIos aberto={modalIosAberto} onFechar={fecharModalIos} />
-        <FolhaPermitirLocalizacao />
+        <FolhaPermitirLocalizacao avisos={avisos} />
         <FolhaConfiguracoes
           aberto={configuracoesAberta}
           usuario={tecnico?.username}

@@ -48,6 +48,7 @@ import './DetalheCliente.css'
 import { formatarTempoDesdeColeta } from './onu/formato'
 import { useFecharComVoltar } from '../hooks/useFecharComVoltar'
 import { useCopiar } from '../hooks/useCopiar'
+import { linkAssinaturaPreenchido } from '../utils/linkAssinatura'
 
 // Resumo de conexão e ONU de cada CPE, carregado à parte.
 interface ResumoConexao {
@@ -386,7 +387,7 @@ function DetalheClienteConteudo() {
                           chip discreto (só consulta). */}
                       {!contrato.contract_sign_date && contrato.contract_sign_doc_link && (
                         <a
-                          href={contrato.contract_sign_doc_link}
+                          href={linkAssinaturaPreenchido(contrato.contract_sign_doc_link, doc, contrato.contract_sign_code)}
                           target="_blank"
                           rel="noreferrer"
                           className="detalhe-cliente-btn-assinar"

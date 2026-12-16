@@ -9,7 +9,13 @@ e este projeto adere ao [Versionamento Semântico](https://semver.org/lang/pt-BR
 
 ### Adicionado
 
+- **Permissões numa janela só:** após o login, localização e avisos de OS são pedidos juntos, só os que faltam.
+- **Assinatura sem digitar:** "Assinar contrato agora" abre a página de assinatura com o documento e o código já conferidos.
 - **Copiar código do contrato:** botão de copiar ao lado do código de assinatura em Cliente › Contratos.
+
+### Corrigido
+
+- **Localização na auditoria:** com a permissão pendente, a ação de campo pede a localização e a janela de permissão volta a cada abertura do app; a auditoria mostra por que a ação ficou sem local.
 
 ## [1.43.0] - 2026-12-16
 

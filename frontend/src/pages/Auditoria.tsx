@@ -23,8 +23,20 @@ import { CORES } from '../utils/cores'
 import './Auditoria.css'
 
 /** Onde o técnico estava na ação de campo (GPS do celular, pode ter idade). */
-function LocalDoTecnico({ local }: { local: EventoAuditoria['local'] }) {
-  if (!local) return <span className="auditoria-local-sem">Sem localização</span>
+const MOTIVO_SEM_LOCAL: Record<string, string> = {
+  negada: 'localização negada no aparelho',
+  'nao-permitida': 'localização não permitida',
+  'gps-indisponivel': 'GPS desligado',
+  'gps-sem-sinal': 'GPS sem sinal',
+  'sem-leitura': 'sem leitura do GPS',
+  'sem-suporte': 'navegador sem GPS',
+}
+
+function LocalDoTecnico({ local, motivo }: { local: EventoAuditoria['local']; motivo?: string }) {
+  if (!local) {
+    const texto = motivo ? MOTIVO_SEM_LOCAL[motivo] : undefined
+    return <span className="auditoria-local-sem">Sem localização{texto ? ` (${texto})` : ''}</span>
+  }
   const idade = local.idade_s < 60 ? `${local.idade_s} s` : `${Math.round(local.idade_s / 60)} min`
   return (
     <a
@@ -374,7 +386,7 @@ export default function Auditoria() {
                             {ev.tecnico} · {hora(ev.quando)}
                           </span>
                           <span>IP {ev.ip}</span>
-                          {ev.local !== undefined && <LocalDoTecnico local={ev.local} />}
+                          {ev.local !== undefined && <LocalDoTecnico local={ev.local} motivo={ev.local_motivo} />}
                         </div>
                       </div>
 

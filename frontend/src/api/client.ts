@@ -2,7 +2,7 @@
 
 import { buscarTodasPaginas } from '../utils/paginacao'
 import type { AcaoPermissao } from '../utils/permissoes'
-import { cabecalhoLocalizacaoAcao } from '../utils/localizacaoAuditoria'
+import { cabecalhoLocalizacaoAcao, ehAcaoDeCampo, motivoSemLocal } from '../utils/localizacaoAuditoria'
 
 const API_BASE = '/api'
 const TEMPO_LIMITE_CONSULTA_MS = 30_000
@@ -93,6 +93,7 @@ async function cabecalhosAcao(path: string, json: boolean): Promise<Record<strin
   const cabecalhos: Record<string, string> = json ? { 'Content-Type': 'application/json' } : {}
   const local = await cabecalhoLocalizacaoAcao(path)
   if (local) cabecalhos['X-Localizacao'] = local
+  else if (ehAcaoDeCampo(path)) cabecalhos['X-Localizacao-Motivo'] = motivoSemLocal()
   return cabecalhos
 }
 
@@ -1166,6 +1167,7 @@ export interface EventoAuditoria {
   alvo: Record<string, unknown>
   // Localização do técnico na ação (só ações de campo).
   local?: { lat: number; lng: number; precisao_m: number; idade_s: number } | null
+  local_motivo?: string
 }
 
 export interface PerfilPermissao {
