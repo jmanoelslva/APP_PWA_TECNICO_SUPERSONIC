@@ -10,35 +10,36 @@ import { useFecharComVoltar } from '../hooks/useFecharComVoltar'
 import { estadoLocalizacao, pedirLocalizacao, type EstadoLocalizacao } from '../utils/localizacaoAuditoria'
 
 const DICA_LOCALIZACAO: Record<EstadoLocalizacao, string> = {
-  permitida: 'Permitida · registrada nas ações de campo',
-  perguntar: 'Toque para permitir',
-  negada: 'Negada · libere no cadeado da barra de endereço › Permissões › Localização',
+  permitida: 'Registrada nas ações de campo · desliga só nas permissões do navegador',
+  perguntar: 'Registrada nas ações de campo (OS, conexão, ONU, CTO, endereço)',
+  negada: 'Bloqueada · libere no cadeado da barra de endereço › Permissões › Localização',
   'sem-suporte': 'Este aparelho não informa a localização',
 }
 
-/** Estado da permissão de localização; toque pede a permissão quando ainda não foi respondida. */
-function LinhaLocalizacao({ aberta }: { aberta: boolean }) {
+/** Interruptor da localização, como o de avisos: ligar pede a permissão; desligar só pelo navegador. */
+function InterruptorLocalizacao({ aberta }: { aberta: boolean }) {
   const [estado, setEstado] = useState<EstadoLocalizacao | null>(null)
+  const [pedindo, setPedindo] = useState(false)
   useEffect(() => {
     if (aberta) void estadoLocalizacao().then(setEstado)
   }, [aberta])
   if (!estado) return null
   return (
-    <button
-      type="button"
-      className="folha-config-linha"
-      // Só "perguntar" faz algo: negada só se libera nas permissões do navegador.
-      aria-disabled={estado !== 'perguntar'}
-      onClick={() => estado === 'perguntar' && void pedirLocalizacao().then(setEstado)}
-    >
-      <span className="folha-config-icone">
-        <LuMapPin size={20} />
-      </span>
-      <span className="folha-config-texto">
-        Localização
-        <small className={estado === 'negada' ? 'folha-config-dica-alerta' : undefined}>{DICA_LOCALIZACAO[estado]}</small>
-      </span>
-    </button>
+    <Interruptor
+      icone={<LuMapPin size={20} />}
+      titulo="Localização"
+      dica={DICA_LOCALIZACAO[estado]}
+      dicaAlerta={estado === 'negada'}
+      ligado={estado === 'permitida'}
+      desabilitado={pedindo || estado === 'sem-suporte'}
+      onAlternar={() => {
+        if (estado !== 'perguntar') return
+        setPedindo(true)
+        void pedirLocalizacao()
+          .then(setEstado)
+          .finally(() => setPedindo(false))
+      }}
+    />
   )
 }
 
@@ -46,6 +47,7 @@ function Interruptor({
   icone,
   titulo,
   dica,
+  dicaAlerta,
   ligado,
   desabilitado,
   onAlternar,
@@ -53,6 +55,7 @@ function Interruptor({
   icone: ReactNode
   titulo: string
   dica?: string | null
+  dicaAlerta?: boolean
   ligado: boolean
   desabilitado?: boolean
   onAlternar: () => void
@@ -69,7 +72,7 @@ function Interruptor({
       <span className="folha-config-icone">{icone}</span>
       <span className="folha-config-texto">
         {titulo}
-        {dica && <small>{dica}</small>}
+        {dica && <small className={dicaAlerta ? 'folha-config-dica-alerta' : undefined}>{dica}</small>}
       </span>
       <span className="interruptor folha-config-interruptor" data-ligado={ligado} aria-hidden="true" />
     </button>
@@ -186,7 +189,7 @@ export default function FolhaConfiguracoes({
 
         <h3>Permissões</h3>
         <div className="folha-config-grupo">
-          <LinhaLocalizacao aberta={aberto} />
+          <InterruptorLocalizacao aberta={aberto} />
         </div>
 
         {podeInstalar && (

@@ -23,6 +23,7 @@ import { usePwaInstall } from '../hooks/usePwaInstall'
 import { useColetorOlt } from '../hooks/useColetorOlt'
 import { useAvisos } from '../hooks/useAvisos'
 import ModalInstalarIos from '../components/ModalInstalarIos'
+import FolhaPermitirLocalizacao from '../components/FolhaPermitirLocalizacao'
 import ModalConfirmarLogout from '../components/ModalConfirmarLogout'
 import LeitorCodigoBarras from '../components/LeitorCodigoBarras'
 import FolhaConfiguracoes from '../components/FolhaConfiguracoes'
@@ -463,6 +464,7 @@ export default function Home() {
           />
         )}
         <ModalInstalarIos aberto={modalIosAberto} onFechar={fecharModalIos} />
+        <FolhaPermitirLocalizacao />
         <FolhaConfiguracoes
           aberto={configuracoesAberta}
           usuario={tecnico?.username}
