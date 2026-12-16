@@ -12,9 +12,11 @@ navegador nunca acessa o Controllr direto.
 - **Conexão:** diagnóstico "Por que está sem internet?", PPPoE, sessão online, Wi-Fi do roteador (com nome da rede, QR Code e envio pelo WhatsApp), acesso ao roteador, CTO e porta, histórico e quedas.
 - **ONU:** sinal da ONU e da OLT, portas LAN, histórico do sinal e quedas (Coletor de OLTs e as guardadas pela OLT), subida, falta de energia e tempo online, credenciais com QR Code do Wi-Fi, renomear, reiniciar, remover e vincular a um cliente.
 - **Registro de ONU nova** nas OLTs ZTE, com o template de WAN escolhido pelo técnico (as VSOL registram sozinhas).
-- **OS:** etapas (responder, iniciar e finalizar), "Antes de finalizar", mensagens prontas para o cliente e anexos com fila sem internet. Fotos obrigatórias por tarefa, com carimbo de OS, data e GPS.
-- **Mapa de CTOs:** CTOs mais próximas, portas livres, rota e cadastro, edição ou exclusão de CTO (com permissão).
-- **Outras telas:** Clientes offline (lista e mapa), Financeiro (conforme a permissão no Controllr), chamados de suporte, Ferramentas (Meu IP e potência óptica) e Auditoria.
+- **OS:** situação do cliente no topo (conectado, bloqueado ou motivo do offline), etapas (responder, iniciar e finalizar), "Antes de finalizar", mensagens prontas para o cliente e anexos com fila sem internet. Fotos obrigatórias por tarefa, com carimbo de OS, data e GPS.
+- **Mapa de CTOs:** CTOs mais próximas, portas livres, rota e cadastro, edição ou exclusão de CTO (com permissão); posição pelo GPS, por toque no mapa ou por coordenadas.
+- **Clientes offline:** lista e mapa com o motivo de cada queda (queda na PON, sem energia, sem sinal, falha OMCC, sem PPPoE), filtros por motivo e por CTO e aviso de queda na PON no Início.
+- **Auditoria:** técnico, IP e ação; as ações de campo (OS, conexão, ONU, CTO e endereço) registram a localização do técnico. A permissão é pedida uma vez após o login e fica em Configurações › Localização.
+- **Outras telas:** Financeiro (atrasadas primeiro, conforme a permissão no Controllr), chamados de suporte e Ferramentas (Meu IP e potência óptica).
 - **Avisos de OS nova** no celular (Web Push).
 
 ## Estrutura
