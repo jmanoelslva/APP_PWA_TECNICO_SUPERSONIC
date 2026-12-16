@@ -7,6 +7,8 @@ e este projeto adere ao [Versionamento Semântico](https://semver.org/lang/pt-BR
 
 ## [Não lançado]
 
+## [1.43.0] - 2026-12-16
+
 ### Adicionado
 
 - **Motivo do cliente offline:** a lista e o mapa de Clientes Offline mostram por que cada cliente está fora (queda na
@@ -36,7 +38,6 @@ e este projeto adere ao [Versionamento Semântico](https://semver.org/lang/pt-BR
 - **OS:** número da OS, protocolo e endereço copiáveis com um toque; botão "Mapa" do topo retirado (fica "Rota").
 - **Cliente:** complemento no endereço e idade dos dados da ONU ("Dados da ONU coletados há X").
 - **Lista de OS:** filtro "Hoje" passa a "Até hoje", porque inclui as atrasadas.
-
 - **Instalador (Nginx):** vhost com `http2 on;` no lugar de `listen ... http2`, que gera aviso desde o Nginx 1.25.1;
   em Nginx mais antigo o instalador volta para a forma anterior.
 
@@ -1427,6 +1428,7 @@ aplicativo.
 - Link de Contrato na tela de ONU.
 
 [não lançado]: https://github.com/jmanoelslva/APP_PWA_TECNICO_SUPERSONIC/compare/v1.42.0...HEAD
+[1.43.0]: https://github.com/jmanoelslva/APP_PWA_TECNICO_SUPERSONIC/compare/v1.42.0...v1.43.0
 [1.42.0]: https://github.com/jmanoelslva/APP_PWA_TECNICO_SUPERSONIC/compare/v1.41.0...v1.42.0
 [1.41.0]: https://github.com/jmanoelslva/APP_PWA_TECNICO_SUPERSONIC/compare/v1.40.0...v1.41.0
 [1.40.0]: https://github.com/jmanoelslva/APP_PWA_TECNICO_SUPERSONIC/compare/v1.39.1...v1.40.0
