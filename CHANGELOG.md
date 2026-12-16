@@ -15,6 +15,7 @@ e este projeto adere ao [Versionamento Semântico](https://semver.org/lang/pt-BR
 
 ### Corrigido
 
+- **Ícone dos avisos na barra do Android:** chave de boca no lugar do quadrado branco.
 - **Localização na auditoria:** com a permissão pendente, a ação de campo pede a localização e a janela de permissão volta a cada abertura do app; a auditoria mostra por que a ação ficou sem local.
 
 ## [1.43.0] - 2026-12-16
