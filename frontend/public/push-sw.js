@@ -14,7 +14,8 @@ self.addEventListener('push', (evento) => {
     self.registration.showNotification(aviso.titulo || 'SUPERSONIC', {
       body: aviso.corpo || '',
       icon: '/icons/icon-192.png',
-      badge: '/icons/icon-192.png',
+      // Barra do Android: só o contorno (branco sobre transparente).
+      badge: '/icons/badge-96.png',
       // Mesma OS não empilha dois avisos.
       tag: aviso.tag || undefined,
       data: { url: aviso.url || '/' },
