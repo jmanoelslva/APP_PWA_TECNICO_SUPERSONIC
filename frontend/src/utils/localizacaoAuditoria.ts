@@ -1,4 +1,4 @@
-// Última leitura do GPS no cabeçalho X-Localizacao. Não atrasa a ação nem pede permissão.
+// Última leitura do GPS no cabeçalho X-Localizacao. Não pede permissão; só a ação de campo sem leitura espera o GPS.
 
 export interface LeituraLocal {
   lat: number
@@ -11,9 +11,16 @@ const IDADE_RENOVAR_MS = 2 * 60 * 1000
 // Leitura mais velha que isso não vai: o técnico já pode estar longe.
 const IDADE_MAXIMA_ENVIO_MS = 30 * 60 * 1000
 
+// Ação de campo sem leitura espera o GPS até este limite (app recém-aberto).
+const ESPERA_MAXIMA_MS = 8_000
+// Rotas cujas ações gravam o local na auditoria (backend: audit.PREFIXOS_ACAO_CAMPO).
+const ROTAS_CAMPO = /^(os|cpe|onu|dp|enderecos)\//
+const ROTAS_CONSULTA = /^(cpe\/offline\/motivos|onu\/portas-lan\/atualizar|onu\/historico\/atualizar)$/
+
 let ultima: LeituraLocal | null = null
 let lendo = false
 let permitido = false
+let aguardando: Array<() => void> = []
 
 /** Guarda uma leitura (também usada pelas telas que já leem o GPS). */
 export function registrarLeituraLocal(pos: GeolocationPosition): void {
@@ -31,16 +38,45 @@ export function registrarLeituraLocal(pos: GeolocationPosition): void {
 function renovar(): void {
   if (lendo || !permitido || typeof navigator === 'undefined' || !navigator.geolocation) return
   lendo = true
+  const terminar = () => {
+    lendo = false
+    const fila = aguardando
+    aguardando = []
+    fila.forEach((f) => f())
+  }
   navigator.geolocation.getCurrentPosition(
     (pos) => {
-      lendo = false
       registrarLeituraLocal(pos)
+      terminar()
     },
-    () => {
-      lendo = false
-    },
+    terminar,
     { enableHighAccuracy: true, maximumAge: 60_000, timeout: 20_000 },
   )
+}
+
+export function ehAcaoDeCampo(caminho: string): boolean {
+  const rota = caminho.split('?')[0]
+  return ROTAS_CAMPO.test(rota) && !ROTAS_CONSULTA.test(rota)
+}
+
+/** Cabeçalho para a ação; em ação de campo sem leitura válida, espera o GPS até ESPERA_MAXIMA_MS. */
+export async function cabecalhoLocalizacaoAcao(caminho: string, esperaMs = ESPERA_MAXIMA_MS): Promise<string | null> {
+  const agora = cabecalhoLocalizacao()
+  if (agora || !ehAcaoDeCampo(caminho) || !permitido) return agora
+  if (!lendo) renovar()
+  if (!lendo) return null
+  await new Promise<void>((resolve) => {
+    const fim = () => {
+      clearTimeout(relogio)
+      resolve()
+    }
+    const relogio = setTimeout(() => {
+      aguardando = aguardando.filter((f) => f !== fim)
+      resolve()
+    }, esperaMs)
+    aguardando.push(fim)
+  })
+  return cabecalhoLocalizacao()
 }
 
 /** Valor do cabeçalho: "lat;lng;precisão_m;idade_s", ou null. */

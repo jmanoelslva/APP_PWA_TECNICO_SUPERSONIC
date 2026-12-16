@@ -2,7 +2,7 @@
 
 import { buscarTodasPaginas } from '../utils/paginacao'
 import type { AcaoPermissao } from '../utils/permissoes'
-import { cabecalhoLocalizacao } from '../utils/localizacaoAuditoria'
+import { cabecalhoLocalizacaoAcao } from '../utils/localizacaoAuditoria'
 
 const API_BASE = '/api'
 const TEMPO_LIMITE_CONSULTA_MS = 30_000
@@ -89,9 +89,9 @@ async function get<T>(path: string, params?: Record<string, string | number | bo
 }
 
 // Cabeçalhos das ações (envios): localização do técnico para a auditoria.
-function cabecalhosAcao(json: boolean): Record<string, string> {
+async function cabecalhosAcao(path: string, json: boolean): Promise<Record<string, string>> {
   const cabecalhos: Record<string, string> = json ? { 'Content-Type': 'application/json' } : {}
-  const local = cabecalhoLocalizacao()
+  const local = await cabecalhoLocalizacaoAcao(path)
   if (local) cabecalhos['X-Localizacao'] = local
   return cabecalhos
 }
@@ -100,7 +100,7 @@ async function post<T>(path: string, body?: unknown): Promise<T> {
   const response = await fetch(`${API_BASE}/${path}`, {
     method: 'POST',
     credentials: 'include',
-    headers: cabecalhosAcao(true),
+    headers: await cabecalhosAcao(path, true),
     body: body !== undefined ? JSON.stringify(body) : undefined,
   })
   return tratarResposta<T>(response, path)
@@ -110,7 +110,7 @@ async function put<T>(path: string, body?: unknown): Promise<T> {
   const response = await fetch(`${API_BASE}/${path}`, {
     method: 'PUT',
     credentials: 'include',
-    headers: cabecalhosAcao(true),
+    headers: await cabecalhosAcao(path, true),
     body: body !== undefined ? JSON.stringify(body) : undefined,
   })
   return tratarResposta<T>(response, path)
@@ -120,13 +120,13 @@ async function del<T>(path: string): Promise<T> {
   const response = await fetch(`${API_BASE}/${path}`, {
     method: 'DELETE',
     credentials: 'include',
-    headers: cabecalhosAcao(false),
+    headers: await cabecalhosAcao(path, false),
   })
   return tratarResposta<T>(response, path)
 }
 
 async function postForm<T>(path: string, form: FormData): Promise<T> {
-  const response = await fetch(`${API_BASE}/${path}`, { method: 'POST', credentials: 'include', headers: cabecalhosAcao(false), body: form })
+  const response = await fetch(`${API_BASE}/${path}`, { method: 'POST', credentials: 'include', headers: await cabecalhosAcao(path, false), body: form })
   return tratarResposta<T>(response, path)
 }
 

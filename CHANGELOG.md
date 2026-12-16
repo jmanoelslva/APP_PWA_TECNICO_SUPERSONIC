@@ -45,6 +45,9 @@ e este projeto adere ao [Versionamento Semântico](https://semver.org/lang/pt-BR
 - **Financeiro:** lia só as 30 faturas de vencimento mais distante; com carnê longo, atrasadas ficavam fora da lista.
   Agora lê todas as páginas (até 300).
 - **Barra de baixo:** Cliente e Financeiro abertos pelo atendimento mantêm marcada a aba de origem, em vez de "Início".
+- **Localização na auditoria:** com o app recém-aberto, a ação de campo (iniciar OS, registrar etapa, salvar conexão,
+  ONU, CTO ou endereço) saía antes da primeira leitura do GPS e ficava sem local. Agora a ação espera a leitura por até
+  8 segundos.
 
 ## [1.42.0] - 2026-12-08
 
