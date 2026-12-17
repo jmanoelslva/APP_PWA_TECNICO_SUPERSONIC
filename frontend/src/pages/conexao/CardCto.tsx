@@ -39,6 +39,8 @@ export default function CardCto({
   const [dpPk, setDpPk] = useState(cpe.dp_pk != null ? String(cpe.dp_pk) : '')
   const [dpBusca, setDpBusca] = useState(cpe.dp_name ?? '')
   const [dpListaAberta, setDpListaAberta] = useState(false)
+  // Só o X da CTO tira a CTO; buscar sem escolher não muda nada.
+  const [retirarCto, setRetirarCto] = useState(false)
   // Porta 0 no Controllr = sem porta: mostra o campo vazio.
   const [dpPorta, setDpPorta] = useState(cpe.dp_port ? String(cpe.dp_port) : '')
 
@@ -177,13 +179,20 @@ export default function CardCto({
     if (!cpe.pk) return
     setSalvando(true)
     try {
-      const novoDpPk = dpPk.trim() ? Number(dpPk.trim()) : undefined
+      const tirar = retirarCto && cpe.dp_pk != null
+      // dp_pk 0 tira a CTO (confirmado no Controllr); a porta vai junto.
+      const novoDpPk = tirar ? 0 : dpPk.trim() ? Number(dpPk.trim()) : undefined
       // Campo vazio (ou 0) com porta gravada: manda 0, que limpa a porta.
-      const novaPorta = dpPorta.trim() ? Number(dpPorta.trim()) : cpe.dp_port ? 0 : undefined
+      const novaPorta = tirar ? (cpe.dp_port ? 0 : undefined) : dpPorta.trim() ? Number(dpPorta.trim()) : cpe.dp_port ? 0 : undefined
       await atualizarDetalhesCpe(cpe.pk, { dp_pk: novoDpPk, cpe_dp_port: novaPorta })
       const dpEscolhida = dps.find((dp) => String(dp.pk) === dpPk.trim())
-      onAtualizado({ dp_pk: novoDpPk, dp_port: novaPorta, dp_name: dpEscolhida?.name ?? cpe.dp_name })
-      toast('CTO atualizada.', 'sucesso')
+      if (tirar) {
+        onAtualizado({ dp_pk: undefined, dp_port: 0, dp_name: undefined })
+        setRetirarCto(false)
+      } else {
+        onAtualizado({ dp_pk: novoDpPk, dp_port: novaPorta, dp_name: dpEscolhida?.name ?? cpe.dp_name })
+      }
+      toast(tirar ? 'CTO retirada da conexão.' : 'CTO atualizada.', 'sucesso')
       voltarParaOs?.()
     } catch (excecao) {
       // O Controllr recusa porta de outro CPE habilitado com "duplicate".
@@ -216,11 +225,28 @@ export default function CardCto({
             onChange={(e) => {
               setDpBusca(e.target.value)
               setDpPk('')
+              setRetirarCto(false)
               setDpListaAberta(true)
             }}
             onFocus={() => setDpListaAberta(true)}
             onBlur={() => setTimeout(() => setDpListaAberta(false), 150)}
           />
+          {dpBusca.trim() !== '' && (
+            <button
+              type="button"
+              className="conexao-campo-limpar"
+              onClick={() => {
+                setDpPk('')
+                setDpBusca('')
+                setDpPorta('')
+                setRetirarCto(true)
+              }}
+              aria-label="Tirar a CTO da conexão"
+              title="Tirar a CTO da conexão"
+            >
+              <LuX size={20} strokeWidth={2.5} />
+            </button>
+          )}
           <button
             type="button"
             onClick={usarLocalizacaoAtual}
@@ -248,6 +274,7 @@ export default function CardCto({
                     ;(document.activeElement as HTMLElement | null)?.blur()
                     setDpPk(String(dp.pk))
                     setDpBusca(dp.name)
+                    setRetirarCto(false)
                     setDpListaAberta(false)
                   }}
                 >
@@ -267,6 +294,9 @@ export default function CardCto({
           </ul>
         )}
       </div>
+      {retirarCto && cpe.dp_pk != null && (
+        <small className="conexao-combobox-precisao">Ao salvar, a conexão ficará sem CTO ({cpe.dp_name ?? cpe.dp_pk}).</small>
+      )}
       <div className="conexao-campo">
         <span>Porta da CTO</span>
         {/* Limpar no próprio campo, como o botão de localização da CTO. */}
@@ -316,6 +346,7 @@ export default function CardCto({
             onSelecionar={(dp) => {
               setDpPk(String(dp.pk))
               setDpBusca(dp.name)
+              setRetirarCto(false)
               setDpListaAberta(false)
             }}
             onSemLocalizacao={usarLocalizacaoAtual}

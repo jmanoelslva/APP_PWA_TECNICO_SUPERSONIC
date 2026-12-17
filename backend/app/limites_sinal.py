@@ -14,16 +14,18 @@ from .where import corpo, where_eq
 logger = logging.getLogger(__name__)
 
 PADRAO_CRITICO = -25.0
+# Faixa boa da ONU no app (formatacao.SINAL_BOM_ONU): o crítico tem de ficar abaixo dela.
+SINAL_BOM = -22
 _VALIDADE_S = 600
 _coletor: tuple[float, float | None] | None = None
 _planos: dict[int, tuple[float, float | None]] = {}
 
 
 def _valido(valor: Any) -> float | None:
-    """dBm plausível para limite de ONU (-40 a -10); 0, vazio e texto não valem."""
+    """dBm plausível para limite crítico de ONU: de -40 até abaixo da faixa boa (-22), como no app."""
     if isinstance(valor, bool) or not isinstance(valor, (int, float)):
         return None
-    return float(valor) if -40 <= valor <= -10 else None
+    return float(valor) if -40 <= valor < SINAL_BOM else None
 
 
 async def do_coletor() -> float | None:

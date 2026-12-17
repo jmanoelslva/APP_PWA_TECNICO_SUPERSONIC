@@ -2,6 +2,7 @@
 do escritório. A etapa vem do evento mais recente em /support_ctl/op/list. Nome evita colisão com o módulo os."""
 
 import asyncio
+import logging
 import re
 import time
 from typing import Any
@@ -18,6 +19,8 @@ from ..sessions import TechnicianSession
 from ..http_errors import detalhe_erro
 from ..where import OPER_EQ, OPER_GTE, OPER_LTE, corpo, where_and, where_in
 from .onu import _corpo_busca_wizard, pppoe_igual
+
+logger = logging.getLogger(__name__)
 
 router = APIRouter(prefix="/os", tags=["ordem-servico"])
 
@@ -285,7 +288,19 @@ def _segundos_desde(quando: str | None, agora: float) -> int | None:
 async def _contexto_etapa(
     ctx: AuthContext, linha: dict[str, Any], payload: "AcaoOSPayload", finalizar: bool
 ) -> tuple[dict[str, Any], tuple[float, float] | None]:
-    """Sinal da ONU da conexão, conexão online (no finalizar) e coordenada do cliente para a distância."""
+    """Sinal da ONU da conexão, conexão online (no finalizar) e coordenada do cliente para a distância.
+    Roda depois da etapa gravada no Controllr: falha aqui só empobrece o registro."""
+    try:
+        return await _ler_contexto_etapa(ctx, linha, payload, finalizar)
+    except Exception:  # noqa: BLE001 — a etapa já foi gravada
+        logger.exception("Auditoria: contexto da OS não lido")
+        serial = (payload.onu_serial or "").strip().upper()[:40]
+        return ({"serial": serial} if serial else {}), None
+
+
+async def _ler_contexto_etapa(
+    ctx: AuthContext, linha: dict[str, Any], payload: "AcaoOSPayload", finalizar: bool
+) -> tuple[dict[str, Any], tuple[float, float] | None]:
     cpe_pk, address_pk = linha.get("cpe_pk"), linha.get("address_pk")
     cpe, endereco, online = await asyncio.gather(
         contexto.cpe(ctx, int(cpe_pk)) if cpe_pk else asyncio.sleep(0, None),

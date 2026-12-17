@@ -256,6 +256,34 @@ def test_cto_e_observacao_da_conexao_entram_na_auditoria(pasta, monkeypatch):
     assert obs["alvo"]["alteracoes"] == [{"rotulo": "Observação", "antes": "poste 12", "depois": "(vazia)"}]
 
 
+def test_tirar_cto_registra_cto_vazia(pasta, monkeypatch):
+    from app.brbyteapi.controllr import AsyncControllr
+    from app.deps import get_current_session
+    from app.main import app
+
+    linhas = iter([{"cpe_pk": 9, "dp_name": "CTO-01", "cpe_dp_port": 0, "cpe_username": "maria.silva"}, {"cpe_pk": 9}])
+    enviados = []
+
+    async def falso_post(self, caminho, body):
+        return SimpleNamespace(success=True, results=[next(linhas)])
+
+    async def falso_update(self, body):
+        enviados.append(body)
+        return SimpleNamespace(success=True, results=[])
+
+    monkeypatch.setattr(AsyncControllr, "call_api_post", falso_post)
+    monkeypatch.setattr(AsyncControllr, "cpe_update", falso_update)
+    app.dependency_overrides[get_current_session] = lambda: sessao("joao")
+    try:
+        assert TestClient(app).put("/cpe/9/detalhes", json={"dp_pk": 0}).status_code == 200
+    finally:
+        app.dependency_overrides.clear()
+
+    assert "dp_pk=0" in enviados[0]
+    (ev,), _ = audit.consultar()
+    assert ev["alvo"]["alteracoes"] == [{"rotulo": "CTO", "antes": "CTO-01", "depois": "(vazia)"}]
+
+
 def test_salvar_de_novo_sem_mudanca_nao_duplica_registro(pasta, monkeypatch):
     from app.brbyteapi.controllr import AsyncControllr
     from app.deps import get_current_session
@@ -687,3 +715,49 @@ def test_os_do_cliente_so_admin_e_campo_que_filtra(monkeypatch):
     finally:
         app.dependency_overrides.clear()
     assert r.status_code == 200 and [o["op_pk"] for o in r.json()["results"]] == [1, 2]
+
+
+def test_auditoria_completa_client_pk_pela_conexao_ou_pppoe(pasta, monkeypatch):
+    from app.brbyteapi.controllr import AsyncControllr
+    from app.deps import get_current_session
+    from app.main import app
+    from app.routers import auditoria as rota
+
+    rota._conexoes.clear()
+    monkeypatch.setattr(config, "AUDITORIA_USUARIOS", {"chefe"})
+    linhas = {
+        ("cpe_pk", 9): {"cpe_pk": 9, "client_pk": 5, "client_complete_name": "MARIA DA SILVA"},
+        ("cpe_username", "joao"): {"cpe_username": "joao", "client_pk": 6, "client_complete_name": "João Souza"},
+        ("cpe_username", "outro"): {"cpe_username": "outro", "client_pk": 7, "client_complete_name": "Dono Novo"},
+    }
+
+    async def falso_post(self, caminho, body):
+        assert caminho == "/aaa_ctl/cpe/list"
+        for (campo, valor), linha in linhas.items():
+            if campo in body and str(valor) in body:
+                return SimpleNamespace(success=True, results=[linha])
+        return SimpleNamespace(success=True, results=[])
+
+    monkeypatch.setattr(AsyncControllr, "call_api_post", falso_post)
+    audit.registrar_auditoria(req(), sessao(), "onu.reiniciar", {"cliente": "Dono Antigo", "pppoe": "outro"})
+    audit.registrar_auditoria(req(), sessao(), "onu.reiniciar", {"cliente": "JOAO SOUZA", "pppoe": "joao"})
+    audit.registrar_auditoria(req(), sessao(), "cpe.editar_cto", {"cpe_pk": 9, "cliente": "Maria da Silva", "pppoe": "maria"})
+    app.dependency_overrides[get_current_session] = lambda: sessao("chefe")
+    try:
+        evs = TestClient(app).get("/auditoria").json()["eventos"]
+    finally:
+        app.dependency_overrides.clear()
+    # Nome diferente (conexão mudou de dono) não ganha link.
+    assert [e["alvo"].get("client_pk") for e in evs] == [5, 6, None]
+
+
+def test_falha_no_contexto_da_os_nao_derruba_a_finalizacao(monkeypatch):
+    import asyncio
+    from app.routers import ordens_servico as rota
+
+    async def quebra(*_a, **_k):
+        raise RuntimeError("inesperado")
+
+    monkeypatch.setattr(rota, "_ler_contexto_etapa", quebra)
+    payload = rota.AcaoOSPayload(op_os_pk=1, onu_serial=" zteg1 ")
+    assert asyncio.run(rota._contexto_etapa(None, {}, payload, True)) == ({"serial": "ZTEG1"}, None)

@@ -137,7 +137,11 @@ export function limiteCriticoOnu(): number {
 export function definirLimiteCriticoOnu(valor: number | null | undefined): void {
   if (valor == null || !Number.isFinite(valor) || valor >= SINAL_BOM_ONU || valor < -40) return
   sinalCriticoOnu = valor
-  localStorage.setItem(CHAVE_SINAL_CRITICO, String(valor))
+  try {
+    localStorage.setItem(CHAVE_SINAL_CRITICO, String(valor))
+  } catch {
+    // Sem armazenamento: vale só nesta sessão.
+  }
 }
 
 /** Faixa da ONU desta operação (OLT em pages/onu/formato.ts). Crítico só abaixo do limite. */

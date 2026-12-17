@@ -9,7 +9,7 @@ from typing import Any
 from fastapi import APIRouter, Depends, HTTPException, Query
 
 from .. import contexto_auditoria as contexto
-from ..audit import CAMPOS_FILTRO, PROBLEMAS, consultar
+from ..audit import CAMPOS_FILTRO, PROBLEMAS, consultar, normalizar
 from .. import permissoes
 from ..deps import AuthContext, get_auth_context, get_current_session
 from ..sessions import TechnicianSession
@@ -88,6 +88,32 @@ async def _cliente_do_ticket(ctx: AuthContext, ticket_pk: int) -> dict[str, Any]
     return achado
 
 
+# client_pk para abrir o cliente em registros que só têm conexão ou PPPoE.
+_conexoes: dict[tuple[str, Any], tuple[float, dict[str, Any] | None]] = {}
+
+
+async def _conexao_por(ctx: AuthContext, campo: str, valor: Any) -> dict[str, Any] | None:
+    chave = (campo, valor)
+    guardado = _conexoes.get(chave)
+    if guardado and time.monotonic() - guardado[0] < _VALIDADE_S:
+        return guardado[1]
+    linha = None
+    try:
+        resposta = await ctx.controllr.call_api_post("/aaa_ctl/cpe/list", corpo(where_eq(campo, valor), limit=20))
+        if resposta.success:
+            linha = next((r for r in resposta.results if str(r.get(campo) or "").strip().lower() == str(valor).strip().lower()), None)
+    except Exception:
+        logger.exception("Auditoria: não foi possível ler a conexão %s=%s", campo, valor)
+    if len(_conexoes) >= _MAX_CACHE:
+        _conexoes.clear()
+    _conexoes[chave] = (time.monotonic(), linha)
+    return linha
+
+
+def _mesmo_nome(a: Any, b: Any) -> bool:
+    return normalizar(str(a or "")).strip() == normalizar(str(b or "")).strip() != ""
+
+
 router = APIRouter(prefix="/auditoria", tags=["auditoria"])
 
 _DATA = re.compile(r"^\d{4}-\d{2}-\d{2}$")
@@ -152,4 +178,20 @@ async def listar(
     clientes = dict(await asyncio.gather(*(buscar(t) for t in tickets)))
     for alvo in sem_cliente:
         alvo.update(clientes.get(alvo["ticket_pk"], {}))
+
+    # Só vale se o nome do cliente da conexão for o mesmo gravado no registro.
+    sem_pk = [e["alvo"] for e in eventos
+              if e["alvo"].get("cliente") and not e["alvo"].get("client_pk") and (e["alvo"].get("cpe_pk") or e["alvo"].get("pppoe"))]
+    chaves = list({("cpe_pk", a["cpe_pk"]) if a.get("cpe_pk") else ("cpe_username", str(a["pppoe"])) for a in sem_pk})
+    chaves = chaves[:BUSCAS_POR_CONSULTA]
+
+    async def conexao(chave: tuple[str, Any]) -> tuple[tuple[str, Any], dict[str, Any] | None]:
+        async with limite_paralelo:
+            return chave, await _conexao_por(ctx, *chave)
+
+    conexoes = dict(await asyncio.gather(*(conexao(c) for c in chaves)))
+    for alvo in sem_pk:
+        linha = conexoes.get(("cpe_pk", alvo["cpe_pk"]) if alvo.get("cpe_pk") else ("cpe_username", str(alvo["pppoe"])))
+        if linha and linha.get("client_pk") and _mesmo_nome(linha.get("client_complete_name"), alvo["cliente"]):
+            alvo["client_pk"] = linha["client_pk"]
     return {"eventos": eventos, "mais": mais}

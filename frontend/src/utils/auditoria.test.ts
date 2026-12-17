@@ -89,7 +89,15 @@ describe('detalhes', () => {
       { rotulo: 'Cliente', valor: 'Maria' },
       { rotulo: 'PPPoE', valor: 'maria.silva' },
     ])
-    expect(detalhes({ cpe_pk: 9 })).toEqual([{ rotulo: 'Conexão', valor: '9' }])
+    expect(detalhes({ cpe_pk: 9 })).toEqual([{ rotulo: 'Conexão', valor: '9', link: '/conexao?cpe_pk=9' }])
+  })
+
+  it('toque abre cliente, OS, ONU e conexão; CTO e cliente sem número só filtram', () => {
+    const links = Object.fromEntries(
+      detalhes({ ticket_pk: 7, client_pk: 5, cliente: 'Maria', cpe_pk: 9, pppoe: 'maria', serial: 'ZTE 1', cto: 'CTO-1' }).map((d) => [d.rotulo, d.link]),
+    )
+    expect(links).toEqual({ CTO: undefined, Serial: '/onu?serial=ZTE%201', Chamado: '/os/7', Cliente: '/clientes/5', PPPoE: '/conexao?cpe_pk=9' })
+    expect(detalhes({ cliente: 'Maria', pppoe: 'maria' }).map((d) => d.link)).toEqual([undefined, '/conexao?username=maria'])
   })
 })
 

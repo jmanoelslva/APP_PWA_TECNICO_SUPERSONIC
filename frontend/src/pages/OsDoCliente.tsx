@@ -27,6 +27,8 @@ export default function OsDoCliente({ clientPk }: { clientPk: number }) {
   useEffect(() => {
     let cancelado = false
     setErro(null)
+    setOrdens(null)
+    setMais(false)
     listarOsDoCliente(clientPk)
       .then((r) => {
         if (cancelado) return
@@ -53,7 +55,7 @@ export default function OsDoCliente({ clientPk }: { clientPk: number }) {
       {!erro &&
         ordens?.map((os) => {
           const s = situacao(os)
-          const quando = os.op_date_close ?? os.op_date_cancel ?? os.op_date_sched
+          const quando = s === 'cancelada' ? os.op_date_cancel : s === 'encerrada' ? os.op_date_close : os.op_date_sched
           return (
             <Link key={os.op_pk} to={`/os/${os.ticket_pk}`} className="detalhe-cliente-item detalhe-cliente-os" viewTransition>
               <div className="detalhe-cliente-os-texto">

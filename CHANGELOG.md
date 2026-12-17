@@ -7,18 +7,24 @@ e este projeto adere ao [Versionamento Semântico](https://semver.org/lang/pt-BR
 
 ## [Não lançado]
 
+## [1.45.0] - 2026-12-16
+
 ### Adicionado
 
 - **Auditoria mais detalhada:** cada ação registra a versão do app e o aparelho; início e fim da OS registram a distância até o endereço do cliente e o tipo de serviço; a finalização registra deslocamento, duração, conexão online ou offline e as pendências do quadro "Antes de finalizar".
 - **Ações recusadas na auditoria:** tentativa que o Controllr recusou aparece com o que foi tentado e a resposta.
-- **Busca da auditoria:** ignora acentos, aceita várias palavras e procura só nos valores; tocar em chamado, cliente, serial, PPPoE ou CTO filtra por ele.
+- **Busca da auditoria:** ignora acentos, aceita várias palavras e procura só nos valores.
+- **Auditoria leva à tela:** tocar no cliente, no chamado, no serial ou no PPPoE abre a tela correspondente (registros antigos ganham o cliente pela conexão, quando o nome confere); tocar na CTO filtra por ela.
 - **Limite de sinal crítico configurável:** o sinal da ONU é crítico abaixo do limite do Coletor de OLTs; sem ele, do RX mínimo do plano no Controllr; sem os dois, −25 dBm. Vale nas cores de sinal do app e no filtro da auditoria, que guarda o limite usado na finalização.
 - **Todas as OS do cliente (só admin):** aba "OS" na tela do cliente com as OS abertas, encerradas e canceladas, mais novas primeiro; tocar abre a OS.
 - **Filtros de problema e agrupamento:** sem localização, longe do cliente, finalizada com sinal crítico ou offline; "Agrupar por chamado" junta as etapas num cartão com deslocamento e duração.
+- **Tirar a CTO da conexão:** o X no campo da CTO deixa a conexão sem CTO ao salvar (antes só dava para limpar a porta).
 
 ### Corrigido
 
 - **Sinal na finalização:** o servidor lê a ONU pelo PPPoE da conexão da OS, inclusive a ONU ativada depois de abrir a OS; ONU sem leitura não aparece mais como 0 dBm.
+- **Finalização protegida:** falha ao ler os dados extras da auditoria não devolve mais erro com a OS já finalizada.
+- **OS do cliente:** a data mostrada segue a situação (cancelada, encerrada ou agendada) e a lista não mostra a do cliente anterior ao trocar.
 
 ## [1.44.0] - 2026-12-16
 
@@ -1459,6 +1465,7 @@ aplicativo.
 - Link de Contrato na tela de ONU.
 
 [não lançado]: https://github.com/jmanoelslva/APP_PWA_TECNICO_SUPERSONIC/compare/v1.44.0...HEAD
+[1.45.0]: https://github.com/jmanoelslva/APP_PWA_TECNICO_SUPERSONIC/compare/v1.44.0...v1.45.0
 [1.44.0]: https://github.com/jmanoelslva/APP_PWA_TECNICO_SUPERSONIC/compare/v1.43.0...v1.44.0
 [1.43.0]: https://github.com/jmanoelslva/APP_PWA_TECNICO_SUPERSONIC/compare/v1.42.0...v1.43.0
 [1.42.0]: https://github.com/jmanoelslva/APP_PWA_TECNICO_SUPERSONIC/compare/v1.41.0...v1.42.0

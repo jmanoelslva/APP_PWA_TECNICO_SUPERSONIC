@@ -2,6 +2,7 @@ import { useEffect, useState, type CSSProperties } from 'react'
 import type { IconType } from 'react-icons'
 import { LuArrowRight, LuBan, LuBanknote, LuClipboardList, LuX, LuCircleX, LuClipboardCheck, LuDownload, LuFileSearch, LuLink, LuLocateFixed, LuLogIn, LuMapPin, LuMapPinOff, LuMapPinPlus, LuNetwork, LuPencil, LuPhone, LuPlay, LuPlus, LuRotateCcw, LuRotateCw, LuRouter, LuShieldCheck, LuStickyNote, LuTrash2, LuUndo2, LuWifi } from 'react-icons/lu'
 import { ApiError, listarAuditoria, type CampoFiltroAuditoria, type EventoAuditoria, type ProblemaAuditoria } from '../api/client'
+import { Link } from 'react-router-dom'
 import EstadoErro from '../components/EstadoErro'
 import LidoHa from '../components/LidoHa'
 import FiltroSegmentado, { type OpcaoSegmentada } from '../components/FiltroSegmentado'
@@ -76,7 +77,11 @@ function ListaDetalhes({ itens, aoFiltrar }: { itens: Detalhe[]; aoFiltrar: Filt
         <div key={d.rotulo}>
           <dt>{d.rotulo}</dt>
           <dd className={d.alerta ? 'auditoria-alerta' : undefined}>
-            {d.filtro ? (
+            {d.link ? (
+              <Link className="auditoria-filtrar" to={d.link} viewTransition aria-label={`Abrir ${d.rotulo.toLowerCase()} ${d.valor}`}>
+                {d.valor}
+              </Link>
+            ) : d.filtro ? (
               <button
                 type="button"
                 className="auditoria-filtrar"

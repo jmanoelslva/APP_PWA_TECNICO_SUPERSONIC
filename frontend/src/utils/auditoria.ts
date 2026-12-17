@@ -18,6 +18,8 @@ export interface Detalhe {
   valor: string
   // Tocar no valor filtra a auditoria por ele.
   filtro?: { campo: CampoFiltroAuditoria; valor: string }
+  // Tela do item (cliente, OS, ONU, conexão); tem prioridade sobre o filtro.
+  link?: string
   // Valor que pede atenção (offline, pendências).
   alerta?: boolean
 }
@@ -149,13 +151,13 @@ export function detalhes(alvo: Alvo, acao?: string): Detalhe[] {
     if (tem(alvo.erro)) itens.push({ rotulo: 'Resposta', valor: texto(alvo.erro), alerta: true })
   }
   if (tem(alvo.cto)) itens.push({ rotulo: 'CTO', valor: texto(alvo.cto), filtro: { campo: 'cto', valor: texto(alvo.cto) } })
-  if (tem(alvo.serial)) itens.push({ rotulo: 'Serial', valor: texto(alvo.serial), filtro: { campo: 'serial', valor: texto(alvo.serial) } })
+  if (tem(alvo.serial)) itens.push({ rotulo: 'Serial', valor: texto(alvo.serial), filtro: { campo: 'serial', valor: texto(alvo.serial) }, link: `/onu?serial=${encodeURIComponent(texto(alvo.serial))}` })
   if (tem(alvo.modelo)) itens.push({ rotulo: 'Modelo', valor: texto(alvo.modelo) })
   if (associacao) return itens
   if (tem(alvo.endereco)) itens.push({ rotulo: 'Endereço', valor: texto(alvo.endereco) })
   if (tem(alvo.telefone)) itens.push({ rotulo: 'Telefone', valor: texto(alvo.telefone) })
   if (tem(alvo.ticket_pk)) {
-    itens.push({ rotulo: 'Chamado', valor: `#${alvo.ticket_pk}`, filtro: { campo: 'ticket_pk', valor: texto(alvo.ticket_pk) } })
+    itens.push({ rotulo: 'Chamado', valor: `#${alvo.ticket_pk}`, filtro: { campo: 'ticket_pk', valor: texto(alvo.ticket_pk) }, link: `/os/${encodeURIComponent(texto(alvo.ticket_pk))}` })
   }
   if (tem(alvo.servico)) itens.push({ rotulo: 'Serviço', valor: texto(alvo.servico) })
   if (tem(alvo.motivo)) itens.push({ rotulo: ETAPAS_OS.has(acao ?? '') ? 'Descrição' : 'Motivo', valor: texto(alvo.motivo) })
@@ -173,10 +175,10 @@ export function detalhes(alvo: Alvo, acao?: string): Detalhe[] {
   if (tem(alvo.fatura)) itens.push({ rotulo: 'Fatura', valor: `#${alvo.fatura}` })
   if (tem(alvo.liberacao)) itens.push({ rotulo: 'Liberação', valor: texto(alvo.liberacao) })
   if (tem(alvo.observacao)) itens.push({ rotulo: 'Observação', valor: texto(alvo.observacao) })
-  if (tem(alvo.cliente)) itens.push({ rotulo: 'Cliente', valor: texto(alvo.cliente), filtro: { campo: 'cliente', valor: texto(alvo.cliente) } })
-  if (tem(alvo.pppoe)) itens.push({ rotulo: 'PPPoE', valor: texto(alvo.pppoe), filtro: { campo: 'pppoe', valor: texto(alvo.pppoe) } })
+  if (tem(alvo.cliente)) itens.push({ rotulo: 'Cliente', valor: texto(alvo.cliente), filtro: { campo: 'cliente', valor: texto(alvo.cliente) }, link: tem(alvo.client_pk) ? `/clientes/${encodeURIComponent(texto(alvo.client_pk))}` : undefined })
+  if (tem(alvo.pppoe)) itens.push({ rotulo: 'PPPoE', valor: texto(alvo.pppoe), filtro: { campo: 'pppoe', valor: texto(alvo.pppoe) }, link: tem(alvo.cpe_pk) ? `/conexao?cpe_pk=${encodeURIComponent(texto(alvo.cpe_pk))}` : `/conexao?username=${encodeURIComponent(texto(alvo.pppoe))}` })
   // Registros antigos de Wi-Fi/roteador só têm o número interno da conexão.
-  if (tem(alvo.cpe_pk) && !tem(alvo.cliente) && !tem(alvo.pppoe)) itens.push({ rotulo: 'Conexão', valor: texto(alvo.cpe_pk) })
+  if (tem(alvo.cpe_pk) && !tem(alvo.cliente) && !tem(alvo.pppoe)) itens.push({ rotulo: 'Conexão', valor: texto(alvo.cpe_pk), link: `/conexao?cpe_pk=${encodeURIComponent(texto(alvo.cpe_pk))}` })
   return itens
 }
 

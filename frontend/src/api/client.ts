@@ -89,7 +89,7 @@ async function get<T>(path: string, params?: Record<string, string | number | bo
 }
 
 // Cabeçalhos das ações (envios): localização do técnico para a auditoria.
-// Versão e modo do app para a auditoria (o aparelho sai do User-Agent).
+// Versão e modo do app para a auditoria.
 function cabecalhoApp(): string {
   const instalado = typeof window !== 'undefined' && window.matchMedia?.('(display-mode: standalone)').matches
   return `${__APP_VERSION__};${instalado ? 'instalado' : 'navegador'}`
