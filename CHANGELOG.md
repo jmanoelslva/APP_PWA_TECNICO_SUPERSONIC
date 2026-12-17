@@ -19,6 +19,7 @@ e este projeto adere ao [Versionamento Semântico](https://semver.org/lang/pt-BR
 - **Todas as OS do cliente (só admin):** aba "OS" na tela do cliente com as OS abertas, encerradas e canceladas, mais novas primeiro; tocar abre a OS.
 - **Filtros de problema e agrupamento:** sem localização, longe do cliente, finalizada com sinal crítico ou offline; "Agrupar por chamado" junta as etapas num cartão com deslocamento e duração.
 - **Tirar a CTO da conexão:** o X no campo da CTO deixa a conexão sem CTO ao salvar (antes só dava para limpar a porta).
+- **Firmwares:** Ferramentas › Firmwares lista os arquivos por pasta (fabricante e modelo), com busca por fabricante, modelo ou versão; o técnico baixa pelo app. O admin envia arquivos (com progresso), cria pastas, renomeia e exclui. Permissão própria em Permissões; envios, exclusões e downloads ficam na Auditoria.
 
 ### Corrigido
 

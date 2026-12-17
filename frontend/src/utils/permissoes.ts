@@ -15,6 +15,7 @@ export type AcaoPermissao =
   | 'os_desfazer'
   | 'tela_offline'
   | 'tela_mapa'
+  | 'firmwares'
 
 export const NOME_ACAO: Record<AcaoPermissao, string> = {
   coletor: 'Coletor de OLTs',
@@ -30,6 +31,7 @@ export const NOME_ACAO: Record<AcaoPermissao, string> = {
   os_desfazer: 'Desfazer etapa da OS',
   tela_offline: 'Clientes offline',
   tela_mapa: 'Mapa de CTOs',
+  firmwares: 'Firmwares',
 }
 
 export const DESCRICAO_ACAO: Partial<Record<AcaoPermissao, string>> = {
@@ -42,6 +44,7 @@ export const DESCRICAO_ACAO: Partial<Record<AcaoPermissao, string>> = {
   fin_ver: 'Faturas do cliente',
   fin_liberar: 'Libera a internet de cliente em atraso',
   os_desfazer: 'Resposta, início ou finalização',
+  firmwares: 'Baixar firmwares de equipamentos',
 }
 
 /** Ações agrupadas na ordem que o servidor manda. */

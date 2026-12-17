@@ -20,6 +20,7 @@ from .routers import (
     dp,
     enderecos,
     ferramentas,
+    firmwares,
     financeiro,
     mapa,
     onu,
@@ -96,6 +97,7 @@ app.include_router(clientes.router)
 app.include_router(enderecos.router)
 app.include_router(financeiro.router)
 app.include_router(ferramentas.router)
+app.include_router(firmwares.router)
 app.include_router(conexao.router)
 app.include_router(dp.router)
 app.include_router(mapa.router)

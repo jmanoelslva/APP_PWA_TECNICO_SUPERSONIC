@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import type { IconType } from 'react-icons'
-import { LuActivity, LuCalculator, LuChevronRight, LuExternalLink, LuFileSearch, LuGauge, LuGlobe, LuHammer, LuNetwork, LuPlug, LuRadar, LuShieldCheck, LuZap } from 'react-icons/lu'
+import { LuActivity, LuCalculator, LuChevronRight, LuExternalLink, LuFileSearch, LuGauge, LuGlobe, LuHammer, LuHardDriveDownload, LuNetwork, LuPlug, LuRadar, LuShieldCheck, LuZap } from 'react-icons/lu'
 import { acessoAuditoria, ApiError, consultarMeuIp, type MeuIpResponse } from '../api/client'
+import { usePermissao } from '../auth/usePermissao'
 import { useSessao } from '../auth/useSessao'
 import CabecalhoTela from '../components/CabecalhoTela'
 import { CORES } from '../utils/cores'
@@ -45,6 +46,7 @@ export default function Ferramentas() {
   // Auditoria e Permissões só para quem tem acesso (tela Permissões / ADMIN_USUARIOS).
   const [podeAuditoria, setPodeAuditoria] = useState(false)
   const admin = useSessao().tecnico?.admin === true
+  const { pode } = usePermissao()
   useEffect(() => {
     acessoAuditoria()
       .then((r) => setPodeAuditoria(r.permitido))
@@ -140,6 +142,20 @@ export default function Ferramentas() {
             <LuChevronRight size={20} className="ferramentas-item-seta" />
           </Link>
         </li>
+        {pode('firmwares') && (
+          <li>
+            <Link to="/ferramentas/firmwares" className="ferramentas-item" viewTransition>
+              <span className="ferramentas-item-icone">
+                <LuHardDriveDownload size={22} />
+              </span>
+              <span className="ferramentas-item-texto">
+                <strong>Firmwares</strong>
+                <span>Arquivos para atualizar ONU, roteador e OLT</span>
+              </span>
+              <LuChevronRight size={20} className="ferramentas-item-seta" />
+            </Link>
+          </li>
+        )}
         {podeAuditoria && (
           <li>
             <Link to="/auditoria" className="ferramentas-item" viewTransition>

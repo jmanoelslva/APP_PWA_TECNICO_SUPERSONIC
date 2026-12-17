@@ -1321,3 +1321,88 @@ export function inscreverAvisos(inscricao: PushSubscriptionJSON, confirmar = fal
 export function removerAvisos(endpoint: string): Promise<{ success: boolean }> {
   return post<{ success: boolean }>('avisos/remover', { endpoint })
 }
+
+// ---------------------------------------------------------------------
+// Firmwares (Ferramentas › Firmwares)
+// ---------------------------------------------------------------------
+
+export interface FirmwareItem {
+  /** Relativo à raiz, com "/" (ex.: "Datacom/DM956/v3.4.0.bin"). */
+  caminho: string
+  pasta: boolean
+  tamanho?: number
+  /** Unix, segundos. */
+  modificado?: number
+}
+
+export interface FirmwaresResponse {
+  itens: FirmwareItem[]
+  admin: boolean
+  max_mb: number
+}
+
+export function listarFirmwares(): Promise<FirmwaresResponse> {
+  return get<FirmwaresResponse>('firmwares')
+}
+
+/** Link direto: o navegador baixa com o cookie da sessão. */
+export function linkBaixarFirmware(caminho: string): string {
+  return `${API_BASE}/firmwares/baixar${querystring({ caminho })}`
+}
+
+export function criarPastaFirmware(pai: string, nome: string): Promise<{ caminho: string }> {
+  return post('firmwares/pasta', { pai, nome })
+}
+
+export function renomearFirmware(caminho: string, nome: string): Promise<{ caminho: string }> {
+  return post('firmwares/renomear', { caminho, nome })
+}
+
+export function excluirFirmware(caminho: string): Promise<{ success: boolean }> {
+  return post('firmwares/excluir', { caminho })
+}
+
+/** XHR em vez de fetch: o fetch não informa o progresso do envio. Corpo = arquivo cru. */
+export function enviarFirmware(
+  pasta: string,
+  arquivo: File,
+  aoProgresso: (fracao: number) => void,
+  sinal?: AbortSignal,
+): Promise<{ caminho: string; tamanho: number }> {
+  return new Promise((resolve, reject) => {
+    const xhr = new XMLHttpRequest()
+    xhr.open('PUT', `${API_BASE}/firmwares/arquivo${querystring({ pasta, nome: arquivo.name })}`)
+    xhr.withCredentials = true
+    xhr.setRequestHeader('Content-Type', 'application/octet-stream')
+    xhr.setRequestHeader('X-App', cabecalhoApp())
+    xhr.upload.onprogress = (e) => {
+      if (e.lengthComputable) aoProgresso(e.loaded / e.total)
+    }
+    xhr.onload = () => {
+      if (xhr.status === 401) {
+        ouvinteSessaoExpirada?.()
+        reject(new SessaoExpiradaError())
+        return
+      }
+      let corpo: { detail?: string; caminho?: string; tamanho?: number } = {}
+      try {
+        corpo = JSON.parse(xhr.responseText)
+      } catch {
+        // sem JSON: mensagem genérica abaixo
+      }
+      if (xhr.status >= 200 && xhr.status < 300) resolve(corpo as { caminho: string; tamanho: number })
+      else
+        reject(
+          new ApiError(
+            corpo.detail ??
+              (STATUS_SERVIDOR_FORA.includes(xhr.status) ? 'Servidor em atualização. Tente novamente em alguns segundos.' : `Erro ${xhr.status} ao enviar.`),
+            xhr.status,
+          ),
+        )
+    }
+    xhr.onerror = () => reject(new ApiError('Falha de conexão durante o envio. Verifique a internet e envie novamente.', 0))
+    xhr.onabort = () => reject(new DOMException('Envio cancelado.', 'AbortError'))
+    sinal?.addEventListener('abort', () => xhr.abort())
+    xhr.send(arquivo)
+  })
+}

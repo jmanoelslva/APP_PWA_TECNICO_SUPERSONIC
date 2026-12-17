@@ -426,6 +426,9 @@ chown "$SERVICE_USER:$SERVICE_USER" "$ENV_FILE"
 # O backend grava permissoes.json aqui (tela Permissões).
 chown "$SERVICE_USER:$SERVICE_USER" "$CONFIG_DIR"
 chmod 755 "$CONFIG_DIR"
+# Firmwares enviados pelo admin (Ferramentas › Firmwares).
+mkdir -p "$INSTALL_DIR/firmwares"
+chown "$SERVICE_USER:$SERVICE_USER" "$INSTALL_DIR/firmwares"
 
 # --------------------------------------------------------------------------
 # 10. Serviço systemd do backend

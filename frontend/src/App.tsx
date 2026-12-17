@@ -14,6 +14,7 @@ const BuscaCliente = lazy(() => import('./pages/BuscaCliente'))
 const ClientesOffline = lazy(() => import('./pages/ClientesOffline'))
 const Conexao = lazy(() => import('./pages/Conexao'))
 const Potencia = lazy(() => import('./pages/Potencia'))
+const Firmwares = lazy(() => import('./pages/Firmwares'))
 const DetalheChamado = lazy(() => import('./pages/DetalheChamado'))
 const DetalheCliente = lazy(() => import('./pages/DetalheCliente'))
 const DetalheOrdemServico = lazy(() => import('./pages/DetalheOrdemServico'))
@@ -137,6 +138,16 @@ function App() {
             element={
               <RotaProtegida>
                 <Potencia />
+              </RotaProtegida>
+            }
+          />
+          <Route
+            path="/ferramentas/firmwares"
+            element={
+              <RotaProtegida>
+                <RotaPermitida acao="firmwares">
+                  <Firmwares />
+                </RotaPermitida>
               </RotaProtegida>
             }
           />

@@ -32,6 +32,7 @@ ACOES: list[tuple[str, str, str]] = [
     ("os_desfazer", "Desfazer etapa da OS", "OS"),
     ("tela_offline", "Clientes offline", "Telas"),
     ("tela_mapa", "Mapa de CTOs", "Telas"),
+    ("firmwares", "Firmwares", "Telas"),
 ]
 CHAVES = [a[0] for a in ACOES]
 NOME = {a[0]: a[1] for a in ACOES}

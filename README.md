@@ -16,7 +16,7 @@ navegador nunca acessa o Controllr direto.
 - **Mapa de CTOs:** CTOs mais próximas, portas livres, rota e cadastro, edição ou exclusão de CTO (com permissão); posição pelo GPS, por toque no mapa ou por coordenadas.
 - **Clientes offline:** lista e mapa com o motivo de cada queda (queda na PON, sem energia, sem sinal, falha OMCC, sem PPPoE), filtros por motivo e por CTO e aviso de queda na PON no Início.
 - **Auditoria:** técnico, IP e ação; as ações de campo (OS, conexão, ONU, CTO e endereço) registram a localização do técnico. A permissão é pedida uma vez após o login e fica em Configurações › Localização.
-- **Outras telas:** Financeiro (atrasadas primeiro, conforme a permissão no Controllr), chamados de suporte e Ferramentas (Meu IP e potência óptica).
+- **Outras telas:** Financeiro (atrasadas primeiro, conforme a permissão no Controllr), chamados de suporte e Ferramentas (Meu IP, potência óptica e firmwares para download; o admin envia e organiza os arquivos, gravados em `/opt/supersonic-tecnico/firmwares`, até `FIRMWARE_MAX_MB`, padrão 1024).
 - **Avisos de OS nova** no celular (Web Push).
 
 ## Estrutura

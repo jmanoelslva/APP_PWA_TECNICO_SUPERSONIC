@@ -1,6 +1,6 @@
 import { useEffect, useState, type CSSProperties } from 'react'
 import type { IconType } from 'react-icons'
-import { LuArrowRight, LuBan, LuBanknote, LuClipboardList, LuX, LuCircleX, LuClipboardCheck, LuDownload, LuFileSearch, LuLink, LuLocateFixed, LuLogIn, LuMapPin, LuMapPinOff, LuMapPinPlus, LuNetwork, LuPencil, LuPhone, LuPlay, LuPlus, LuRotateCcw, LuRotateCw, LuRouter, LuShieldCheck, LuStickyNote, LuTrash2, LuUndo2, LuWifi } from 'react-icons/lu'
+import { LuArrowRight, LuBan, LuBanknote, LuClipboardList, LuX, LuCircleX, LuClipboardCheck, LuDownload, LuFolderPlus, LuUpload, LuFileSearch, LuLink, LuLocateFixed, LuLogIn, LuMapPin, LuMapPinOff, LuMapPinPlus, LuNetwork, LuPencil, LuPhone, LuPlay, LuPlus, LuRotateCcw, LuRotateCw, LuRouter, LuShieldCheck, LuStickyNote, LuTrash2, LuUndo2, LuWifi } from 'react-icons/lu'
 import { ApiError, listarAuditoria, type CampoFiltroAuditoria, type EventoAuditoria, type ProblemaAuditoria } from '../api/client'
 import { Link } from 'react-router-dom'
 import EstadoErro from '../components/EstadoErro'
@@ -245,11 +245,16 @@ const ACOES: { valor: string; rotulo: string; icone: IconType; cor: string }[] =
   { valor: 'auth.login', rotulo: 'Entrou no app', icone: LuLogIn, cor: CORES.textoSecundario },
   { valor: 'permissao.alterar', rotulo: 'Alterou permissão', icone: LuShieldCheck, cor: CORES.ferramentas },
   { valor: 'permissao.incluir', rotulo: 'Incluiu técnico em Permissões', icone: LuShieldCheck, cor: CORES.ferramentas },
+  { valor: 'firmware.baixar', rotulo: 'Baixou firmware', icone: LuDownload, cor: CORES.ferramentas },
+  { valor: 'firmware.enviar', rotulo: 'Enviou firmware', icone: LuUpload, cor: CORES.ferramentas },
+  { valor: 'firmware.pasta', rotulo: 'Criou pasta de firmware', icone: LuFolderPlus, cor: CORES.ferramentas },
+  { valor: 'firmware.renomear', rotulo: 'Renomeou firmware', icone: LuPencil, cor: CORES.ferramentas },
+  { valor: 'firmware.excluir', rotulo: 'Excluiu firmware', icone: LuTrash2, cor: CORES.erro },
   { valor: 'falha', rotulo: 'Ação recusada', icone: LuBan, cor: CORES.erro },
 ]
 const POR_ACAO = Object.fromEntries(ACOES.map((a) => [a.valor, a]))
 // Ações que apagam algo: borda vermelha no cartão.
-const GRAVES = new Set(['onu.remover', 'endereco.excluir', 'os.cancelar', 'cto.excluir', 'falha'])
+const GRAVES = new Set(['onu.remover', 'endereco.excluir', 'os.cancelar', 'cto.excluir', 'firmware.excluir', 'falha'])
 
 // O backend filtra pelo prefixo da ação ("onu." pega todas da ONU).
 const GRUPOS_ACAO: { grupo: string; opcoes: { valor: string; rotulo: string }[] }[] = [
@@ -310,6 +315,7 @@ const GRUPOS_ACAO: { grupo: string; opcoes: { valor: string; rotulo: string }[] 
     opcoes: [
       { valor: 'auth.login', rotulo: 'Entradas no app' },
       { valor: 'permissao.', rotulo: 'Permissões' },
+      { valor: 'firmware.', rotulo: 'Firmwares' },
     ],
   },
   {
