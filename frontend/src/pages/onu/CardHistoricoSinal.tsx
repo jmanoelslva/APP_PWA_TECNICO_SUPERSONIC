@@ -3,6 +3,7 @@ import { LuChevronDown, LuCircleAlert, LuRefreshCw, LuTriangleAlert, LuUnplug, L
 import { ApiError, buscarHistoricoSinal, lerOnuNoColetor, type HistoricoSinalDto } from '../../api/client'
 import { limiteCriticoOnu, SINAL_BOM_ONU } from '../../utils/formatacao'
 import FiltroSegmentado from '../../components/FiltroSegmentado'
+import { SINAL_OLT_BOM, SINAL_OLT_CRITICO } from './formato'
 import Skeleton from '../../components/Skeleton'
 import { useToast } from '../../components/Toast/useToast'
 import {
@@ -20,9 +21,9 @@ type Serie = 'onu' | 'olt'
 
 const HORAS: Record<Periodo, number> = { '24h': 24, '7d': 168, '30d': 720 }
 const ROTULO: Record<Periodo, string> = { '24h': '24 horas', '7d': '7 dias', '30d': '30 dias' }
-// Mesmos cortes do cartão de sinal (ONU: limite do servidor/−22; OLT −27/−25).
+// Mesmos cortes do cartão de sinal (ONU: limite do servidor/−22; OLT −29/−27).
 function cortesDa(serie: Serie): { critico: number; bom: number } {
-  return serie === 'onu' ? { critico: limiteCriticoOnu(), bom: SINAL_BOM_ONU } : { critico: -27, bom: -25 }
+  return serie === 'onu' ? { critico: limiteCriticoOnu(), bom: SINAL_BOM_ONU } : { critico: SINAL_OLT_CRITICO, bom: SINAL_OLT_BOM }
 }
 const LARGURA = 314
 const ALTURA = 150

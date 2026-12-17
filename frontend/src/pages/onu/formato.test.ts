@@ -3,7 +3,7 @@ import { formatarDuracao, formatarTempoDesdeColeta, formatarUltimaQueda, nivelSi
 
 describe('ONU', () => {
   it('faixa de sinal da OLT', () => {
-    expect([nivelSinalOlt(-24), nivelSinalOlt(-26), nivelSinalOlt(-28), nivelSinalOlt(undefined)]).toEqual([
+    expect([nivelSinalOlt(-26), nivelSinalOlt(-28), nivelSinalOlt(-30), nivelSinalOlt(undefined)]).toEqual([
       'boa', 'alerta', 'critica', 'desconhecida',
     ])
   })

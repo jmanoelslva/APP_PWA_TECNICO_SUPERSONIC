@@ -34,7 +34,7 @@ describe('verificarFechamento', () => {
   it('sinal crítico fica pendente; consultas em andamento', () => {
     const critico = verificarFechamento({
       cpe: cpeOk,
-      onu: { ...onuBoa, olt_omddm_rx_power: -28 },
+      onu: { ...onuBoa, olt_omddm_rx_power: -30 },
       carregandoOnu: false,
       online: null,
       clientPk: 7,
@@ -100,10 +100,13 @@ describe('ehRetirada e pendenciasFechamento', () => {
     expect(ehRetirada('Instalação FTTH')).toBe(false)
     expect(ehRetirada(undefined)).toBe(false)
   })
-  it('pendências = pendente e atenção', () => {
+  it('pendências = só pendente', () => {
     const itens = verificarFechamento({ cpe: null, onu: null, carregandoOnu: false, online: false, endereco: null })
     expect(pendenciasFechamento(itens).length).toBe(itens.length)
     const ok = verificarFechamento({ cpe: cpeOk, onu: onuBoa, carregandoOnu: false, online: true, clientPk: 7, endereco: endOk })
     expect(pendenciasFechamento(ok)).toEqual([])
+    const atencao = verificarFechamento({ cpe: cpeOk, onu: { ...onuBoa, olt_omddm_rx_power: -28 }, carregandoOnu: false, online: true, clientPk: 7, endereco: endOk })
+    expect(atencao.find((i) => i.chave === 'sinal')?.situacao).toBe('atencao')
+    expect(pendenciasFechamento(atencao)).toEqual([])
   })
 })

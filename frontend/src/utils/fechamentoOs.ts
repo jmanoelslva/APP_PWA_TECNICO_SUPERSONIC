@@ -35,9 +35,9 @@ export function ehRetirada(servico?: string | null): boolean {
   return /desinstala|recolh|retirad/i.test(servico ?? '')
 }
 
-/** Itens que pedem atenção antes de finalizar (janela de finalizar). */
+/** Itens pendentes na janela de finalizar; "atenção" fica só no quadro Antes de finalizar. */
 export function pendenciasFechamento(itens: ItemFechamento[]): ItemFechamento[] {
-  return itens.filter((item) => item.situacao === 'pendente' || item.situacao === 'atencao')
+  return itens.filter((item) => item.situacao === 'pendente')
 }
 
 /** Itens para fechar a OS sem voltar ao cliente. */

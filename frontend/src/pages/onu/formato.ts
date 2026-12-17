@@ -1,10 +1,13 @@
 import type { NivelSinal } from '../../utils/formatacao'
 
 /** Faixa da OLT (cortes diferentes da ONU). */
+export const SINAL_OLT_BOM = -27
+export const SINAL_OLT_CRITICO = -29
+
 export function nivelSinalOlt(rx: number | undefined): NivelSinal {
   if (rx == null) return 'desconhecida'
-  if (rx >= -25) return 'boa'
-  if (rx >= -27) return 'alerta'
+  if (rx >= SINAL_OLT_BOM) return 'boa'
+  if (rx >= SINAL_OLT_CRITICO) return 'alerta'
   return 'critica'
 }
 

@@ -2,9 +2,9 @@ import { useEffect, useState, type ReactNode } from 'react'
 import { buscarHistoricoSinal, type OnuDto } from '../../api/client'
 import FaixaSinal, { ROTULO } from '../../components/FaixaSinal'
 import { formatarDbm, limiteCriticoOnu, nivelSinalOnu, SINAL_BOM_ONU, type NivelSinal } from '../../utils/formatacao'
-import { nivelSinalOlt, TEXTO_SINAL } from './formato'
+import { nivelSinalOlt, SINAL_OLT_BOM, SINAL_OLT_CRITICO, TEXTO_SINAL } from './formato'
 
-/** Sinal da ONU e da OLT lado a lado (ONU: limite do servidor/−22; OLT −27/−25); `children` = rodapé (Atualizar agora).
+/** Sinal da ONU e da OLT lado a lado (ONU: limite do servidor/−22; OLT −29/−27); `children` = rodapé (Atualizar agora).
  *  TX da OLT: Controllr; sem ele, o TX da PON lido pelo Coletor. */
 export default function CardsSinal({ onu, children }: { onu: OnuDto; children?: ReactNode }) {
   const [txColetor, setTxColetor] = useState<number | null>(null)
@@ -40,8 +40,8 @@ export default function CardsSinal({ onu, children }: { onu: OnuDto; children?: 
             rx={onu.olt_omddm_rx_power}
             tx={txOlt}
             nivel={nivelSinalOlt(onu.olt_omddm_rx_power)}
-            corteCritico={-27}
-            corteBom={-25}
+            corteCritico={SINAL_OLT_CRITICO}
+            corteBom={SINAL_OLT_BOM}
           />
         )}
       </div>

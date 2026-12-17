@@ -7,6 +7,11 @@ e este projeto adere ao [Versionamento Semântico](https://semver.org/lang/pt-BR
 
 ## [Não lançado]
 
+### Alterado
+
+- **Sinal da OLT:** faixa do RX da OLT passou a ser boa até −27 dBm, atenção até −29 dBm e crítica abaixo disso.
+- **Pendências ao finalizar a OS:** só itens pendentes entram na lista; sinal em atenção aparece apenas no quadro "Antes de finalizar".
+
 ## [1.45.0] - 2026-12-16
 
 ### Adicionado
