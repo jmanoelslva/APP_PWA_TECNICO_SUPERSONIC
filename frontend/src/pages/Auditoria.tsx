@@ -198,6 +198,9 @@ function CartaoChamado({ ticket, eventos, aoFiltrar }: { ticket: string; eventos
                 <strong>{acao?.rotulo ?? ev.acao}</strong>
                 <span>
                   {ev.tecnico} · {hora(ev.quando)}
+                </span>
+                <span>
+                  IP {ev.ip}
                   {textoAparelho(ev) ? ` · ${textoAparelho(ev)}` : ''}
                 </span>
                 {ev.local !== undefined && <LocalDoTecnico local={ev.local} motivo={ev.local_motivo} distancia={ev.distancia_cliente_m} />}
