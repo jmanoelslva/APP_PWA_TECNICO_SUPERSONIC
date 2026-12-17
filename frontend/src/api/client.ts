@@ -89,8 +89,37 @@ async function get<T>(path: string, params?: Record<string, string | number | bo
 }
 
 // Cabeçalhos das ações (envios): localização do técnico para a auditoria.
+// Versão e modo do app para a auditoria (o aparelho sai do User-Agent).
+function cabecalhoApp(): string {
+  const instalado = typeof window !== 'undefined' && window.matchMedia?.('(display-mode: standalone)').matches
+  return `${__APP_VERSION__};${instalado ? 'instalado' : 'navegador'}`
+}
+
+// No Android o Chrome congela o User-Agent em "Android 10; K": modelo e versão reais vêm das Client Hints.
+interface DicasUa {
+  platform?: string
+  getHighEntropyValues?: (dicas: string[]) => Promise<{ model?: string; platformVersion?: string }>
+}
+let aparelho: string | null = null
+const lendoAparelho: Promise<void> = (async () => {
+  const dados = (typeof navigator !== 'undefined' ? (navigator as Navigator & { userAgentData?: DicasUa }).userAgentData : undefined)
+  if (dados?.platform !== 'Android' || !dados.getHighEntropyValues) return
+  try {
+    const { model, platformVersion } = await dados.getHighEntropyValues(['model', 'platformVersion'])
+    // Só ASCII: cabeçalho com outro caractere faria o fetch falhar.
+    const modelo = (model ?? '').replace(/[^\w .()-]/g, '').trim().slice(0, 40)
+    const versao = (platformVersion ?? '').split('.')[0].replace(/\D/g, '')
+    aparelho = modelo || versao ? `${modelo};${versao}` : null
+  } catch {
+    aparelho = null
+  }
+})()
+
 async function cabecalhosAcao(path: string, json: boolean): Promise<Record<string, string>> {
   const cabecalhos: Record<string, string> = json ? { 'Content-Type': 'application/json' } : {}
+  cabecalhos['X-App'] = cabecalhoApp()
+  await lendoAparelho
+  if (aparelho) cabecalhos['X-Aparelho'] = aparelho
   const local = await cabecalhoLocalizacaoAcao(path)
   if (local) cabecalhos['X-Localizacao'] = local
   else if (ehAcaoDeCampo(path)) cabecalhos['X-Localizacao-Motivo'] = motivoSemLocal()
@@ -143,6 +172,8 @@ export interface TecnicoDto {
   coletor_olt?: boolean
   /** Admin (ADMIN_USUARIOS no servidor): abre Permissões. */
   admin?: boolean
+  /** Abaixo disto o sinal da ONU é crítico (Coletor, plano no Controllr ou −25). */
+  sinal_critico_onu?: number
   /** Ações liberadas (tela Permissões). */
   permissoes?: Partial<Record<AcaoPermissao, boolean>>
 }
@@ -888,6 +919,11 @@ export function listarTodasOrdensServico(
   }, 200)
 }
 
+/** Todas as OS do cliente, mais novas primeiro (só admin; 403 para os demais). */
+export function listarOsDoCliente(clientPk: number): Promise<{ success: boolean; results: OrdemServicoDto[]; mais: boolean }> {
+  return get(`os/cliente/${clientPk}`)
+}
+
 export function listarOrdensServico(
   opcoes: { minhas?: boolean; abertas?: boolean; ticketPk?: number; start?: number; limit?: number },
 ): Promise<ListarOrdensServicoResponse> {
@@ -927,12 +963,13 @@ export function iniciarOrdemServico(
 
 export function finalizarOrdemServico(
   ticketPk: number,
-  parametros: { opOsPk: number; opDesc?: string; onuSerial?: string },
+  parametros: { opOsPk: number; opDesc?: string; onuSerial?: string; pendencias?: string[] },
 ): Promise<{ success: boolean; results: unknown }> {
   return post(`os/${ticketPk}/finalizar`, {
     op_os_pk: parametros.opOsPk,
     op_desc: parametros.opDesc,
     onu_serial: parametros.onuSerial || undefined,
+    pendencias: parametros.pendencias?.length ? parametros.pendencias.slice(0, 10) : undefined,
   })
 }
 
@@ -1168,7 +1205,15 @@ export interface EventoAuditoria {
   // Localização do técnico na ação (só ações de campo).
   local?: { lat: number; lng: number; precisao_m: number; idade_s: number } | null
   local_motivo?: string
+  // Distância do técnico até o endereço do cliente (início/fim da OS).
+  distancia_cliente_m?: number
+  app?: string
+  app_modo?: 'instalado' | 'navegador'
+  aparelho?: string
 }
+
+export type CampoFiltroAuditoria = 'ticket_pk' | 'client_pk' | 'cliente' | 'serial' | 'pppoe' | 'cto'
+export type ProblemaAuditoria = 'sem_local' | 'longe' | 'sinal_ruim' | 'offline'
 
 export interface PerfilPermissao {
   id: string
@@ -1252,6 +1297,10 @@ export function listarAuditoria(filtro: {
   limite?: number
   // Cliente, PPPoE, serial ou número do chamado/OS.
   busca?: string
+  // Toque num cartão: igualdade exata num campo.
+  campo?: CampoFiltroAuditoria
+  valor?: string
+  problema?: ProblemaAuditoria
 }): Promise<{ eventos: EventoAuditoria[]; mais: boolean }> {
   return get<{ eventos: EventoAuditoria[]; mais: boolean }>('auditoria', filtro)
 }

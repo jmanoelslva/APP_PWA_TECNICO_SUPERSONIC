@@ -7,6 +7,19 @@ e este projeto adere ao [Versionamento Semântico](https://semver.org/lang/pt-BR
 
 ## [Não lançado]
 
+### Adicionado
+
+- **Auditoria mais detalhada:** cada ação registra a versão do app e o aparelho; início e fim da OS registram a distância até o endereço do cliente e o tipo de serviço; a finalização registra deslocamento, duração, conexão online ou offline e as pendências do quadro "Antes de finalizar".
+- **Ações recusadas na auditoria:** tentativa que o Controllr recusou aparece com o que foi tentado e a resposta.
+- **Busca da auditoria:** ignora acentos, aceita várias palavras e procura só nos valores; tocar em chamado, cliente, serial, PPPoE ou CTO filtra por ele.
+- **Limite de sinal crítico configurável:** o sinal da ONU é crítico abaixo do limite do Coletor de OLTs; sem ele, do RX mínimo do plano no Controllr; sem os dois, −25 dBm. Vale nas cores de sinal do app e no filtro da auditoria, que guarda o limite usado na finalização.
+- **Todas as OS do cliente (só admin):** aba "OS" na tela do cliente com as OS abertas, encerradas e canceladas, mais novas primeiro; tocar abre a OS.
+- **Filtros de problema e agrupamento:** sem localização, longe do cliente, finalizada com sinal crítico ou offline; "Agrupar por chamado" junta as etapas num cartão com deslocamento e duração.
+
+### Corrigido
+
+- **Sinal na finalização:** o servidor lê a ONU pelo PPPoE da conexão da OS, inclusive a ONU ativada depois de abrir a OS; ONU sem leitura não aparece mais como 0 dBm.
+
 ## [1.44.0] - 2026-12-16
 
 ### Adicionado

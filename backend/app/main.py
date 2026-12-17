@@ -3,12 +3,14 @@ import contextlib
 import logging
 from collections.abc import AsyncIterator
 
-from fastapi import FastAPI, Request
+from fastapi import FastAPI, HTTPException, Request
+from fastapi.exception_handlers import http_exception_handler
 from fastapi.middleware.cors import CORSMiddleware
 
 from . import sessions, vigia_os
 from .brbyteapi import sessao_http
-from .config import APP_VERSION, CORS_ALLOW_ORIGINS
+from .audit import registrar_falha
+from .config import APP_VERSION, CORS_ALLOW_ORIGINS, SESSION_COOKIE_NAME
 from .routers import (
     auditoria,
     auth,
@@ -65,6 +67,19 @@ app = FastAPI(
     redoc_url=None,
     openapi_url=None,
 )
+
+@app.exception_handler(HTTPException)
+async def registrar_acao_recusada(request: Request, exc: HTTPException):
+    """Ação recusada vai para a auditoria (só 400/409/422/5xx com sessão; 401/403/404 não)."""
+    if exc.status_code in (400, 409, 422) or exc.status_code >= 500:
+        sessao = sessions.get_session(request.cookies.get(SESSION_COOKIE_NAME))
+        if sessao is not None:
+            try:
+                registrar_falha(request, sessao, exc.status_code, exc.detail)
+            except Exception:  # noqa: BLE001 — a auditoria não pode mudar a resposta
+                logging.getLogger(__name__).exception("Auditoria: falha ao registrar ação recusada")
+    return await http_exception_handler(request, exc)
+
 
 app.add_middleware(
     CORSMiddleware,

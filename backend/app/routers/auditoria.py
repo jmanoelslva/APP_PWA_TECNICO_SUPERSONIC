@@ -9,7 +9,7 @@ from typing import Any
 from fastapi import APIRouter, Depends, HTTPException, Query
 
 from .. import contexto_auditoria as contexto
-from ..audit import consultar
+from ..audit import CAMPOS_FILTRO, PROBLEMAS, consultar
 from .. import permissoes
 from ..deps import AuthContext, get_auth_context, get_current_session
 from ..sessions import TechnicianSession
@@ -111,15 +111,22 @@ async def listar(
     ate: str | None = Query(default=None, max_length=32, description="AAAA-MM-DD"),
     limite: int = Query(default=200, ge=1, le=1000),
     busca: str | None = Query(default=None, max_length=80),
+    campo: str | None = Query(default=None, max_length=20, description="Filtro exato: campo do alvo"),
+    valor: str | None = Query(default=None, max_length=120),
+    problema: str | None = Query(default=None, max_length=20),
     ctx: AuthContext = Depends(get_auth_context),
 ) -> dict[str, Any]:
     session = ctx.session
     if not _pode(session):
         raise HTTPException(status_code=403, detail="Seu usuário não tem acesso à auditoria.")
-    for nome, valor in (("de", de), ("ate", ate)):
-        if valor and not _DATA.match(valor):
+    for nome, data in (("de", de), ("ate", ate)):
+        if data and not _DATA.match(data):
             raise HTTPException(status_code=400, detail=f"Data inválida em '{nome}': use AAAA-MM-DD.")
-    eventos, mais = consultar(tecnico, acao, de, ate, limite, busca)
+    if campo and campo not in CAMPOS_FILTRO:
+        raise HTTPException(status_code=400, detail="Campo de filtro inválido.")
+    if problema and problema not in PROBLEMAS:
+        raise HTTPException(status_code=400, detail="Filtro de problema inválido.")
+    eventos, mais = consultar(tecnico, acao, de, ate, limite, busca, campo, valor, problema)
     # Completa em paralelo, limitado a BUSCAS_POR_CONSULTA ONUs.
     pendentes = [e.setdefault("alvo", {}) for e in eventos]
     pendentes = [a for a in pendentes if not a.get("olt_nome") and (a.get("onu_pk") or a.get("olt_pk"))]

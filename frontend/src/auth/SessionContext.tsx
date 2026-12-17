@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import { aoExpirarSessao, buscarTecnicoAtual, login as apiLogin, logout as apiLogout } from '../api/client'
+import { definirLimiteCriticoOnu } from '../utils/formatacao'
 import { useToast } from '../components/Toast/useToast'
 import { limparRecentes } from '../utils/buscaUnica'
 import { limparAtendimento } from '../utils/atendimento'
@@ -27,6 +28,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       .then((dado) => {
         setTecnico(dado)
         lembrarNome(dado.username, dado.nome)
+        definirLimiteCriticoOnu(dado.sinal_critico_onu)
         setLogado(true)
       })
       .catch(() => {
@@ -48,6 +50,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
           .then((dado) => {
             setTecnico(dado)
             lembrarNome(dado.username, dado.nome)
+            definirLimiteCriticoOnu(dado.sinal_critico_onu)
           })
           .catch(() => {})
         return true

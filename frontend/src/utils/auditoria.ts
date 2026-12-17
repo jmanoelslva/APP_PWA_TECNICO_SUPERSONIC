@@ -1,5 +1,5 @@
-import type { EventoAuditoria } from '../api/client'
-import { OPCOES_CRIPTOGRAFIA_WIFI } from './formatacao'
+import type { CampoFiltroAuditoria, EventoAuditoria } from '../api/client'
+import { formatarDbm, OPCOES_CRIPTOGRAFIA_WIFI } from './formatacao'
 
 /** Como cada evento aparece: o que mudou separado de onde. */
 
@@ -16,6 +16,60 @@ export interface Mudanca {
 export interface Detalhe {
   rotulo: string
   valor: string
+  // Tocar no valor filtra a auditoria por ele.
+  filtro?: { campo: CampoFiltroAuditoria; valor: string }
+  // Valor que pede atenção (offline, pendências).
+  alerta?: boolean
+}
+
+/** "45 min", "1 h 12 min", "40 s". */
+export function formatarDuracao(segundos: number): string {
+  if (segundos < 60) return `${Math.round(segundos)} s`
+  const minutos = Math.round(segundos / 60)
+  if (minutos < 60) return `${minutos} min`
+  const h = Math.floor(minutos / 60)
+  const m = minutos % 60
+  return m ? `${h} h ${m} min` : `${h} h`
+}
+
+/** "a 40 m do cliente", "a 3,2 km do cliente". */
+export function textoDistancia(metros: number): string {
+  if (metros < 1000) return `a ${Math.round(metros)} m do cliente`
+  return `a ${(metros / 1000).toLocaleString('pt-BR', { maximumFractionDigits: 1 })} km do cliente`
+}
+
+// Acima disso o local aparece em destaque (audit.LONGE_DO_CLIENTE_M no backend).
+export const LONGE_DO_CLIENTE_M = 500
+
+// Ação recusada: rota → o que o técnico tentou.
+const TENTATIVAS: [RegExp, string][] = [
+  [/^os\/\d+\/responder$/, 'Responder OS'],
+  [/^os\/\d+\/iniciar$/, 'Iniciar OS'],
+  [/^os\/\d+\/finalizar$/, 'Finalizar OS'],
+  [/^os\/\d+\/desfazer-resposta$/, 'Desfazer resposta da OS'],
+  [/^os\/\d+\/desfazer-inicio$/, 'Desfazer início da OS'],
+  [/^os\/\d+\/desfazer-finalizacao$/, 'Desfazer finalização da OS'],
+  [/^onu\/\d+\/reiniciar$/, 'Reiniciar ONU'],
+  [/^onu\/\d+\/remover$/, 'Remover ONU'],
+  [/^onu\/\d+\/renomear$/, 'Renomear ONU'],
+  [/^onu\/\d+\/associar-cliente$/, 'Associar ONU a cliente'],
+  [/^onu\/provisionar$/, 'Registrar ONU na OLT'],
+  [/^onu\/template$/, 'Trocar template da ONU'],
+  [/^cpe\/\d+\/wifi$/, 'Alterar Wi-Fi'],
+  [/^cpe\/\d+\/detalhes$/, 'Alterar dados da conexão'],
+  [/^dp\/criar$/, 'Cadastrar CTO'],
+  [/^dp\/\d+\/editar$/, 'Editar CTO'],
+  [/^dp\/\d+\/excluir$/, 'Excluir CTO'],
+  [/^enderecos\//, 'Editar endereço'],
+  [/^telefones$/, 'Adicionar telefone'],
+  [/^telefones\//, 'Editar telefone'],
+  [/^financeiro\//, 'Liberar fatura'],
+  [/^permissoes\//, 'Alterar permissões'],
+]
+
+export function rotuloTentativa(rota: unknown): string {
+  const texto = String(rota ?? '')
+  return TENTATIVAS.find(([padrao]) => padrao.test(texto))?.[1] ?? texto
 }
 
 const tem = (v: unknown) => v != null && v !== ''
@@ -90,22 +144,37 @@ export function detalhes(alvo: Alvo, acao?: string): Detalhe[] {
   }
   if (tem(alvo.permissao_de)) itens.push({ rotulo: 'Técnico', valor: texto(alvo.permissao_de) })
   if (tem(alvo.descricao)) itens.push({ rotulo: 'Alteração', valor: texto(alvo.descricao) })
-  if (tem(alvo.cto)) itens.push({ rotulo: 'CTO', valor: texto(alvo.cto) })
-  if (tem(alvo.serial)) itens.push({ rotulo: 'Serial', valor: texto(alvo.serial) })
+  if (acao === 'falha') {
+    itens.push({ rotulo: 'Tentou', valor: rotuloTentativa(alvo.rota) })
+    if (tem(alvo.erro)) itens.push({ rotulo: 'Resposta', valor: texto(alvo.erro), alerta: true })
+  }
+  if (tem(alvo.cto)) itens.push({ rotulo: 'CTO', valor: texto(alvo.cto), filtro: { campo: 'cto', valor: texto(alvo.cto) } })
+  if (tem(alvo.serial)) itens.push({ rotulo: 'Serial', valor: texto(alvo.serial), filtro: { campo: 'serial', valor: texto(alvo.serial) } })
   if (tem(alvo.modelo)) itens.push({ rotulo: 'Modelo', valor: texto(alvo.modelo) })
   if (associacao) return itens
   if (tem(alvo.endereco)) itens.push({ rotulo: 'Endereço', valor: texto(alvo.endereco) })
   if (tem(alvo.telefone)) itens.push({ rotulo: 'Telefone', valor: texto(alvo.telefone) })
-  if (tem(alvo.ticket_pk)) itens.push({ rotulo: 'Chamado', valor: `#${alvo.ticket_pk}` })
+  if (tem(alvo.ticket_pk)) {
+    itens.push({ rotulo: 'Chamado', valor: `#${alvo.ticket_pk}`, filtro: { campo: 'ticket_pk', valor: texto(alvo.ticket_pk) } })
+  }
+  if (tem(alvo.servico)) itens.push({ rotulo: 'Serviço', valor: texto(alvo.servico) })
   if (tem(alvo.motivo)) itens.push({ rotulo: ETAPAS_OS.has(acao ?? '') ? 'Descrição' : 'Motivo', valor: texto(alvo.motivo) })
-  // Sinal lido pelo servidor ao finalizar a OS.
-  if (tem(alvo.sinal_onu)) itens.push({ rotulo: 'Sinal na ONU', valor: `${texto(alvo.sinal_onu)} dBm` })
-  if (tem(alvo.sinal_olt)) itens.push({ rotulo: 'Sinal na OLT', valor: `${texto(alvo.sinal_olt)} dBm` })
+  // Sinal lido pelo servidor no início e no fim da OS.
+  if (tem(alvo.sinal_onu)) itens.push({ rotulo: 'Sinal na ONU', valor: `${formatarDbm(Number(alvo.sinal_onu))} dBm` })
+  if (tem(alvo.sinal_olt)) itens.push({ rotulo: 'Sinal na OLT', valor: `${formatarDbm(Number(alvo.sinal_olt))} dBm` })
+  if (typeof alvo.conexao_online === 'boolean') {
+    itens.push({ rotulo: 'Conexão ao finalizar', valor: alvo.conexao_online ? 'Online' : 'Offline', alerta: !alvo.conexao_online })
+  }
+  if (typeof alvo.deslocamento_s === 'number') itens.push({ rotulo: 'Deslocamento', valor: formatarDuracao(alvo.deslocamento_s) })
+  if (typeof alvo.duracao_s === 'number') itens.push({ rotulo: 'Duração do serviço', valor: formatarDuracao(alvo.duracao_s) })
+  if (Array.isArray(alvo.pendencias) && alvo.pendencias.length > 0) {
+    itens.push({ rotulo: 'Pendências ao finalizar', valor: alvo.pendencias.map(texto).join(' · '), alerta: true })
+  }
   if (tem(alvo.fatura)) itens.push({ rotulo: 'Fatura', valor: `#${alvo.fatura}` })
   if (tem(alvo.liberacao)) itens.push({ rotulo: 'Liberação', valor: texto(alvo.liberacao) })
   if (tem(alvo.observacao)) itens.push({ rotulo: 'Observação', valor: texto(alvo.observacao) })
-  if (tem(alvo.cliente)) itens.push({ rotulo: 'Cliente', valor: texto(alvo.cliente) })
-  if (tem(alvo.pppoe)) itens.push({ rotulo: 'PPPoE', valor: texto(alvo.pppoe) })
+  if (tem(alvo.cliente)) itens.push({ rotulo: 'Cliente', valor: texto(alvo.cliente), filtro: { campo: 'cliente', valor: texto(alvo.cliente) } })
+  if (tem(alvo.pppoe)) itens.push({ rotulo: 'PPPoE', valor: texto(alvo.pppoe), filtro: { campo: 'pppoe', valor: texto(alvo.pppoe) } })
   // Registros antigos de Wi-Fi/roteador só têm o número interno da conexão.
   if (tem(alvo.cpe_pk) && !tem(alvo.cliente) && !tem(alvo.pppoe)) itens.push({ rotulo: 'Conexão', valor: texto(alvo.cpe_pk) })
   return itens
@@ -169,3 +238,43 @@ export function datasDoPeriodo(
   return { de: diaLocal(inicio), ate: hoje }
 }
 
+
+// ------------------------------------------------------------- chamado
+
+/** Cartão solto ou as etapas de um chamado juntas (agrupar por chamado). */
+export type ItemAuditoria =
+  | { tipo: 'evento'; evento: EventoAuditoria }
+  | { tipo: 'chamado'; ticket: string; eventos: EventoAuditoria[] }
+
+/** No mesmo dia, junta as ações de OS do mesmo chamado na posição da mais recente; etapas em ordem de hora. */
+export function agruparPorChamado(eventos: EventoAuditoria[]): ItemAuditoria[] {
+  const itens: ItemAuditoria[] = []
+  const porTicket = new Map<string, EventoAuditoria[]>()
+  for (const ev of eventos) {
+    const ticket = ev.alvo?.ticket_pk
+    if (!ev.acao.startsWith('os.') || !tem(ticket)) {
+      itens.push({ tipo: 'evento', evento: ev })
+      continue
+    }
+    const chave = String(ticket)
+    const lista = porTicket.get(chave)
+    if (lista) {
+      lista.push(ev)
+      continue
+    }
+    const nova = [ev]
+    porTicket.set(chave, nova)
+    itens.push({ tipo: 'chamado', ticket: chave, eventos: nova })
+  }
+  return itens.map((item) => {
+    if (item.tipo !== 'chamado') return item
+    if (item.eventos.length === 1) return { tipo: 'evento', evento: item.eventos[0] }
+    return { ...item, eventos: [...item.eventos].reverse() }
+  })
+}
+
+/** Segundos entre dois "AAAA-MM-DD HH:mm:ss". */
+export function segundosEntre(de: string, ate: string): number {
+  const ms = (q: string) => new Date(q.replace(' ', 'T')).getTime()
+  return Math.max(0, Math.round((ms(ate) - ms(de)) / 1000))
+}

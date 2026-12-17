@@ -8,7 +8,7 @@ function celula(valor: string): string {
 }
 
 export function auditoriaParaCsv(eventos: EventoAuditoria[], rotuloDaAcao: (acao: string) => string): string {
-  const cabecalho = ['Quando', 'Técnico', 'Ação', 'O que mudou', 'Detalhes', 'Local', 'Precisão (m)', 'IP']
+  const cabecalho = ['Quando', 'Técnico', 'Ação', 'O que mudou', 'Detalhes', 'Local', 'Precisão (m)', 'Distância do cliente (m)', 'IP', 'App', 'Aparelho']
   const linhas = eventos.map((ev) => {
     const alvo = ev.alvo ?? {}
     const mudou = mudancas(alvo, ev.acao)
@@ -19,7 +19,9 @@ export function auditoriaParaCsv(eventos: EventoAuditoria[], rotuloDaAcao: (acao
       .join(' | ')
     const local = ev.local ? `${ev.local.lat},${ev.local.lng}` : ''
     const precisao = ev.local ? String(ev.local.precisao_m) : ''
-    return [ev.quando, ev.tecnico, rotuloDaAcao(ev.acao), mudou, det, local, precisao, ev.ip]
+    const distancia = ev.distancia_cliente_m != null ? String(ev.distancia_cliente_m) : ''
+    const app = ev.app ? `${ev.app}${ev.app_modo ? ` (${ev.app_modo})` : ''}` : ''
+    return [ev.quando, ev.tecnico, rotuloDaAcao(ev.acao), mudou, det, local, precisao, distancia, ev.ip, app, ev.aparelho ?? '']
   })
   return '﻿' + [cabecalho, ...linhas].map((l) => l.map(celula).join(';')).join('\r\n')
 }

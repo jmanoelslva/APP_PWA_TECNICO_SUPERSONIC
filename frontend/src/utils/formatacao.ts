@@ -122,11 +122,29 @@ export function iniciais(usuario: string | undefined): string {
 
 export type NivelSinal = 'boa' | 'alerta' | 'critica' | 'desconhecida'
 
-/** Faixa da ONU desta operação (OLT em pages/onu/formato.ts). */
+// Abaixo disto o sinal da ONU é crítico: vem do servidor (/auth/me: Coletor, plano no Controllr ou −25).
+const CHAVE_SINAL_CRITICO = 'supersonic-sinal-critico-onu'
+export const SINAL_BOM_ONU = -22
+let sinalCriticoOnu = (() => {
+  const guardado = Number(typeof localStorage !== 'undefined' ? localStorage.getItem(CHAVE_SINAL_CRITICO) : NaN)
+  return Number.isFinite(guardado) && guardado < SINAL_BOM_ONU && guardado >= -40 ? guardado : -25
+})()
+
+export function limiteCriticoOnu(): number {
+  return sinalCriticoOnu
+}
+
+export function definirLimiteCriticoOnu(valor: number | null | undefined): void {
+  if (valor == null || !Number.isFinite(valor) || valor >= SINAL_BOM_ONU || valor < -40) return
+  sinalCriticoOnu = valor
+  localStorage.setItem(CHAVE_SINAL_CRITICO, String(valor))
+}
+
+/** Faixa da ONU desta operação (OLT em pages/onu/formato.ts). Crítico só abaixo do limite. */
 export function nivelSinalOnu(rx: number | null | undefined): NivelSinal {
   if (rx == null) return 'desconhecida'
-  if (rx >= -22) return 'boa'
-  if (rx >= -24) return 'alerta'
+  if (rx >= SINAL_BOM_ONU) return 'boa'
+  if (rx >= sinalCriticoOnu) return 'alerta'
   return 'critica'
 }
 

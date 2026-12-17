@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { LuChevronDown, LuCircleAlert, LuRefreshCw, LuTriangleAlert, LuUnplug, LuZapOff } from 'react-icons/lu'
 import { ApiError, buscarHistoricoSinal, lerOnuNoColetor, type HistoricoSinalDto } from '../../api/client'
+import { limiteCriticoOnu, SINAL_BOM_ONU } from '../../utils/formatacao'
 import FiltroSegmentado from '../../components/FiltroSegmentado'
 import Skeleton from '../../components/Skeleton'
 import { useToast } from '../../components/Toast/useToast'
@@ -19,10 +20,9 @@ type Serie = 'onu' | 'olt'
 
 const HORAS: Record<Periodo, number> = { '24h': 24, '7d': 168, '30d': 720 }
 const ROTULO: Record<Periodo, string> = { '24h': '24 horas', '7d': '7 dias', '30d': '30 dias' }
-// Mesmos cortes do cartão de sinal (ONU −24/−22, OLT −27/−25).
-const CORTES: Record<Serie, { critico: number; bom: number }> = {
-  onu: { critico: -24, bom: -22 },
-  olt: { critico: -27, bom: -25 },
+// Mesmos cortes do cartão de sinal (ONU: limite do servidor/−22; OLT −27/−25).
+function cortesDa(serie: Serie): { critico: number; bom: number } {
+  return serie === 'onu' ? { critico: limiteCriticoOnu(), bom: SINAL_BOM_ONU } : { critico: -27, bom: -25 }
 }
 const LARGURA = 314
 const ALTURA = 150
@@ -155,7 +155,7 @@ export default function CardHistoricoSinal({ sn, rodada = 0 }: { sn: string | nu
   // Sem Coletor, ONU desconhecida ou antes da primeira resposta: nada.
   if (!sn || atual === null || Object.keys(dados).length === 0) return null
 
-  const cortes = CORTES[serie]
+  const cortes = cortesDa(serie)
   const yBom = y(cortes.bom)
   const yCrit = y(cortes.critico)
 

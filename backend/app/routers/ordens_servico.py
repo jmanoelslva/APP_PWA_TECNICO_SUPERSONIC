@@ -1,20 +1,23 @@
 """Ordem de Serviço: trabalho de campo de um ticket. Etapas: responder, iniciar e finalizar (com desfazer); fechar é só
 do escritório. A etapa vem do evento mais recente em /support_ctl/op/list. Nome evita colisão com o módulo os."""
 
+import asyncio
 import re
+import time
 from typing import Any
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 from .. import contexto_auditoria as contexto
+from .. import limites_sinal, permissoes
 from ..audit import registrar_auditoria, ultimo_evento
 from ..deps import AuthContext, get_auth_context, get_current_session
 from .permissoes import exigir
 from ..sessions import TechnicianSession
 from ..http_errors import detalhe_erro
 from ..where import OPER_EQ, OPER_GTE, OPER_LTE, corpo, where_and, where_in
-from .onu import _corpo_busca_wizard
+from .onu import _corpo_busca_wizard, pppoe_igual
 
 router = APIRouter(prefix="/os", tags=["ordem-servico"])
 
@@ -73,6 +76,42 @@ async def listar_ordens_servico(
         await _marcar_etapas(ctx, resultados)
 
     return {"success": True, "results": resultados, "total": total, "total_controllr": total_controllr}
+
+
+# Campo do cliente no where de os/list: o nome puro pode ser ambíguo (CONTROLLR_API_NOTES.md §1); vale o primeiro que
+# devolver OS do próprio cliente.
+_CAMPOS_CLIENTE_OS = ("support_ticket.client_pk", "support_op.client_pk", "client_pk")
+_LIMITE_OS_CLIENTE = 200
+
+
+@router.get("/cliente/{client_pk}")
+async def ordens_do_cliente(client_pk: int, ctx: AuthContext = Depends(get_auth_context)) -> dict[str, Any]:
+    """Todas as OS do cliente (abertas, encerradas e canceladas), mais novas primeiro. Só o admin."""
+    if not permissoes.eh_admin(ctx.session.username):
+        raise HTTPException(status_code=403, detail="Só o admin vê todas as OS do cliente.")
+    vazio = False
+    for campo in _CAMPOS_CLIENTE_OS:
+        where = where_and(
+            {"field": campo, "oper": OPER_EQ, "value": client_pk},
+            {"field": "op_deleted", "oper": _OPER_IGUAL_OU_NULO, "value": False},
+        )
+        try:
+            resposta = await ctx.controllr.call_api_post(
+                "/support_ctl/os/list", corpo(where, start=0, limit=_LIMITE_OS_CLIENTE, sort="op_date_sched", dir="DESC"))
+        except Exception:  # noqa: BLE001 — campo recusado: tenta o próximo
+            continue
+        if not resposta.success:
+            continue
+        # Campo ignorado devolve OS de outros clientes: só vale se todas forem deste.
+        if not resposta.results:
+            vazio = True
+            continue
+        if all(str(o.get("client_pk")) == str(client_pk) for o in resposta.results):
+            return {"success": True, "results": resposta.results, "total": len(resposta.results),
+                    "mais": resposta.total > _LIMITE_OS_CLIENTE}
+    if vazio:
+        return {"success": True, "results": [], "total": 0, "mais": False}
+    raise HTTPException(status_code=400, detail="Não foi possível listar as OS do cliente.")
 
 
 async def _marcar_etapas(ctx: AuthContext, ordens: list[dict[str, Any]]) -> bool:
@@ -179,37 +218,106 @@ async def resumo_do_dia(
 class AcaoOSPayload(BaseModel):
     op_os_pk: int
     op_desc: str | None = None
-    # No iniciar e no finalizar: serial para registrar o sinal na auditoria (antes × depois).
+    # Serial que o app tem da ONU; o servidor prefere a ONU achada pelo PPPoE da conexão da OS.
     onu_serial: str | None = None
+    # No finalizar: itens do quadro "Antes de finalizar" ainda pendentes no app.
+    pendencias: list[str] | None = Field(default=None, max_length=10)
 
 
 def _sinal(valor: Any) -> float | None:
-    return float(valor) if isinstance(valor, (int, float)) and not isinstance(valor, bool) else None
+    """dBm lido; 0 é ONU sem leitura (offline), não sinal."""
+    if not isinstance(valor, (int, float)) or isinstance(valor, bool) or valor == 0:
+        return None
+    return float(valor)
 
 
-async def _leitura_sinal_onu(ctx: AuthContext, serial: str) -> dict[str, Any]:
-    """Sinal lido pelo servidor na finalização; falha não impede."""
-    serial = serial.strip().upper()[:40]
-    leitura: dict[str, Any] = {"serial": serial}
-    try:
-        resposta = await ctx.controllr.onu_list(
-            _corpo_busca_wizard("onu_serial", serial, sort="onu_ponid"), model_return=True, model_extended=True
-        )
-    except Exception:  # noqa: BLE001 — leitura é complemento, não pode derrubar a finalização
-        return leitura
-    if not resposta.success:
-        return leitura
-    for onu in resposta.results:
-        dados = onu.model_dump(mode="json")
-        if str(dados.get("sn") or "").strip().upper() != serial:
+def _leitura(dados: dict[str, Any]) -> dict[str, Any]:
+    leitura: dict[str, Any] = {"serial": str(dados.get("sn") or "").strip().upper()}
+    rx_onu, rx_olt = _sinal(dados.get("omddm_rx_power")), _sinal(dados.get("olt_omddm_rx_power"))
+    if rx_onu is not None:
+        leitura["sinal_onu"] = rx_onu
+    if rx_olt is not None:
+        leitura["sinal_olt"] = rx_olt
+    return {k: v for k, v in leitura.items() if v not in (None, "")}
+
+
+async def _leitura_sinal_onu(ctx: AuthContext, serial: str | None, pppoe: str | None = None) -> dict[str, Any]:
+    """Serial e sinal lidos pelo servidor: pela ONU do PPPoE da OS; sem ela, pelo serial do app. Falha não impede."""
+    tentativas = []
+    if pppoe and pppoe.strip():
+        tentativas.append(("onu_wancfg_pppoe_username", pppoe.strip(), "onu_pk"))
+    if serial and serial.strip():
+        tentativas.append(("onu_serial", serial.strip().upper()[:40], "onu_ponid"))
+    for campo, valor, ordem in tentativas:
+        try:
+            resposta = await ctx.controllr.onu_list(
+                _corpo_busca_wizard(campo, valor, sort=ordem), model_return=True, model_extended=True
+            )
+        except Exception:  # noqa: BLE001 — leitura é complemento, não pode derrubar a etapa
             continue
-        rx_onu, rx_olt = _sinal(dados.get("omddm_rx_power")), _sinal(dados.get("olt_omddm_rx_power"))
-        if rx_onu is not None:
-            leitura["sinal_onu"] = rx_onu
-        if rx_olt is not None:
-            leitura["sinal_olt"] = rx_olt
-        break
-    return leitura
+        if not resposta.success:
+            continue
+        for onu in resposta.results:
+            dados = onu.model_dump(mode="json")
+            if campo == "onu_serial" and str(dados.get("sn") or "").strip().upper() != valor:
+                continue
+            if campo != "onu_serial" and not pppoe_igual(onu, valor):
+                continue
+            return _leitura(dados)
+    return {"serial": serial.strip().upper()[:40]} if serial and serial.strip() else {}
+
+
+async def _online(ctx: AuthContext, cpe_pk: int) -> bool | None:
+    try:
+        resposta = await ctx.controllr.session_online_list_wizard(search_term="cpe_pk", search_value=str(cpe_pk))
+    except Exception:  # noqa: BLE001
+        return None
+    return len(resposta.results) > 0 if resposta.success else None
+
+
+def _segundos_desde(quando: str | None, agora: float) -> int | None:
+    try:
+        return max(0, round(agora - time.mktime(time.strptime(str(quando), "%Y-%m-%d %H:%M:%S"))))
+    except (TypeError, ValueError, OverflowError):
+        return None
+
+
+async def _contexto_etapa(
+    ctx: AuthContext, linha: dict[str, Any], payload: "AcaoOSPayload", finalizar: bool
+) -> tuple[dict[str, Any], tuple[float, float] | None]:
+    """Sinal da ONU da conexão, conexão online (no finalizar) e coordenada do cliente para a distância."""
+    cpe_pk, address_pk = linha.get("cpe_pk"), linha.get("address_pk")
+    cpe, endereco, online = await asyncio.gather(
+        contexto.cpe(ctx, int(cpe_pk)) if cpe_pk else asyncio.sleep(0, None),
+        contexto.endereco(ctx, int(address_pk)) if address_pk else asyncio.sleep(0, None),
+        _online(ctx, int(cpe_pk)) if finalizar and cpe_pk else asyncio.sleep(0, None),
+    )
+    extra = await _leitura_sinal_onu(ctx, payload.onu_serial, (cpe or {}).get("cpe_username"))
+    if (cpe or {}).get("cpe_username"):
+        extra["pppoe"] = cpe["cpe_username"]
+    if online is not None:
+        extra["conexao_online"] = online
+    if finalizar:
+        # Limite da época: o filtro "sinal crítico" da auditoria compara com ele.
+        extra["sinal_critico_dbm"], _ = await limites_sinal.critico(ctx, (cpe or {}).get("plan_pk"))
+    ref = contexto.coordenada((endereco or {}).get("address_latitude"), (endereco or {}).get("address_longitude"))
+    return extra, ref
+
+
+def _tempos(ticket_pk: int, op_os_pk: int) -> dict[str, int]:
+    """No finalizar: duração (início → agora) e deslocamento (resposta → início), pela própria auditoria."""
+    agora = time.time()
+    inicio = ultimo_evento("os.iniciar", ticket_pk=ticket_pk, op_os_pk=op_os_pk)
+    resposta = ultimo_evento("os.responder", ticket_pk=ticket_pk, op_os_pk=op_os_pk)
+    tempos: dict[str, int] = {}
+    duracao = _segundos_desde((inicio or {}).get("quando"), agora)
+    if duracao is not None:
+        tempos["duracao_s"] = duracao
+    if inicio and resposta and str(resposta.get("quando")) <= str(inicio.get("quando")):
+        ate_inicio = _segundos_desde(resposta.get("quando"), agora)
+        if ate_inicio is not None and duracao is not None:
+            tempos["deslocamento_s"] = ate_inicio - duracao
+    return tempos
 
 
 def _alvo_os(ticket_pk: int, payload: AcaoOSPayload) -> dict[str, Any]:
@@ -235,15 +343,14 @@ async def responder_ordem_servico(
 async def iniciar_ordem_servico(
     ticket_pk: int, payload: AcaoOSPayload, request: Request, ctx: AuthContext = Depends(get_auth_context)
 ) -> dict[str, Any]:
-    cliente = await contexto.cliente_da_os(ctx, ticket_pk, payload.op_os_pk)
+    cliente, linha = await contexto.os_do_chamado(ctx, ticket_pk, payload.op_os_pk)
     corpo_req = corpo(None, op_os_pk=payload.op_os_pk, op_desc=payload.op_desc or "")
     resposta = await ctx.controllr.call_api_post("/support_ctl/os/set_start", corpo_req)
     if not resposta.success:
         raise HTTPException(status_code=400, detail=detalhe_erro("Não foi possível iniciar a OS.", resposta))
-    alvo = {**_alvo_os(ticket_pk, payload), **cliente}
-    if payload.onu_serial and payload.onu_serial.strip():
-        alvo.update(await _leitura_sinal_onu(ctx, payload.onu_serial))
-    registrar_auditoria(request, ctx.session, "os.iniciar", alvo)
+    extra, ref = await _contexto_etapa(ctx, linha, payload, finalizar=False)
+    alvo = {**_alvo_os(ticket_pk, payload), **cliente, **extra}
+    registrar_auditoria(request, ctx.session, "os.iniciar", alvo, referencia=ref)
     return {"success": True, "results": resposta.results}
 
 
@@ -268,15 +375,17 @@ async def sinal_no_inicio(
 async def finalizar_ordem_servico(
     ticket_pk: int, payload: AcaoOSPayload, request: Request, ctx: AuthContext = Depends(get_auth_context)
 ) -> dict[str, Any]:
-    cliente = await contexto.cliente_da_os(ctx, ticket_pk, payload.op_os_pk)
+    cliente, linha = await contexto.os_do_chamado(ctx, ticket_pk, payload.op_os_pk)
     corpo_req = corpo(None, op_os_pk=payload.op_os_pk, op_desc=payload.op_desc or "")
     resposta = await ctx.controllr.call_api_post("/support_ctl/os/set_finish", corpo_req)
     if not resposta.success:
         raise HTTPException(status_code=400, detail=detalhe_erro("Não foi possível finalizar a OS.", resposta))
-    alvo = {**_alvo_os(ticket_pk, payload), **cliente}
-    if payload.onu_serial and payload.onu_serial.strip():
-        alvo.update(await _leitura_sinal_onu(ctx, payload.onu_serial))
-    registrar_auditoria(request, ctx.session, "os.finalizar", alvo)
+    extra, ref = await _contexto_etapa(ctx, linha, payload, finalizar=True)
+    alvo = {**_alvo_os(ticket_pk, payload), **cliente, **extra, **_tempos(ticket_pk, payload.op_os_pk)}
+    pendencias = [str(p).strip()[:120] for p in payload.pendencias or [] if str(p).strip()]
+    if pendencias:
+        alvo["pendencias"] = pendencias
+    registrar_auditoria(request, ctx.session, "os.finalizar", alvo, referencia=ref)
     return {"success": True, "results": resposta.results}
 
 

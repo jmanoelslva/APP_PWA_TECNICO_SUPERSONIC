@@ -587,6 +587,11 @@ function DetalheOrdemServicoConteudo() {
         // Sinal no iniciar e no finalizar: "antes × depois" na janela de finalizar.
         onuSerial:
           (etapa.chave === 'finalizar' || etapa.chave === 'iniciar') && !acaoConfirmando.desfazer ? onuOs?.sn : undefined,
+        // O que o quadro "Antes de finalizar" ainda apontava (vai para a auditoria).
+        pendencias:
+          etapa.chave === 'finalizar' && !acaoConfirmando.desfazer
+            ? pendencias.map((item) => `${item.rotulo}: ${item.detalhe}`)
+            : undefined,
       }
       await chamada(pk, parametros)
       toast(

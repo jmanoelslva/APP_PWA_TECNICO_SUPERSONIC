@@ -1,12 +1,15 @@
 import { describe, expect, it } from 'vitest'
 import type { EventoAuditoria } from '../api/client'
-import { agruparPorDia, detalhes, mudancas, tituloDia } from './auditoria'
+import { agruparPorChamado, agruparPorDia, detalhes, formatarDuracao, mudancas, rotuloTentativa, segundosEntre, textoDistancia, tituloDia } from './auditoria'
 
 const AGORA = new Date(2026, 9, 5, 9, 30) // segunda, 05/10/2026
 
 function ev(quando: string): EventoAuditoria {
   return { quando, tecnico: 'joao', ip: '200.1.1.1', acao: 'onu.reiniciar', alvo: {} }
 }
+
+// Rótulo e valor; o filtro do toque tem teste próprio.
+const semFiltro = (itens: { rotulo: string; valor: string }[]) => itens.map(({ rotulo, valor }) => ({ rotulo, valor }))
 
 describe('mudancas', () => {
   it('nome da ONU: antes → depois', () => {
@@ -74,7 +77,7 @@ describe('associação de ONU', () => {
 
 describe('detalhes', () => {
   it('ONU: OLT, PON e número, serial', () => {
-    expect(detalhes({ onu_pk: 55, olt_pk: 3, olt_nome: 'OLT-FLX', porta: 2, onu_id: 12, serial: 'ZTEG1' })).toEqual([
+    expect(semFiltro(detalhes({ onu_pk: 55, olt_pk: 3, olt_nome: 'OLT-FLX', porta: 2, onu_id: 12, serial: 'ZTEG1' }))).toEqual([
       { rotulo: 'OLT', valor: 'OLT-FLX' },
       { rotulo: 'ONU', valor: 'PON 2 · nº 12' },
       { rotulo: 'Serial', valor: 'ZTEG1' },
@@ -82,7 +85,7 @@ describe('detalhes', () => {
   })
 
   it('conexão: cliente e PPPoE; registro antigo cai para o número interno', () => {
-    expect(detalhes({ cpe_pk: 9, cliente: 'Maria', pppoe: 'maria.silva' })).toEqual([
+    expect(semFiltro(detalhes({ cpe_pk: 9, cliente: 'Maria', pppoe: 'maria.silva' }))).toEqual([
       { rotulo: 'Cliente', valor: 'Maria' },
       { rotulo: 'PPPoE', valor: 'maria.silva' },
     ])
@@ -116,7 +119,7 @@ describe('endereço, telefone e OS', () => {
       { rotulo: 'Logradouro', antes: 'Rua A', depois: 'Rua B' },
       { rotulo: 'Localização', antes: undefined, depois: '-5, -42' },
     ])
-    expect(detalhes(alvo, 'endereco.editar')).toEqual([
+    expect(semFiltro(detalhes(alvo, 'endereco.editar'))).toEqual([
       { rotulo: 'Endereço', valor: 'Rua B, 12 - Centro' },
       { rotulo: 'Cliente', valor: 'Maria' },
     ])
@@ -124,7 +127,7 @@ describe('endereço, telefone e OS', () => {
 
   it('telefone e OS nos detalhes; lista malformada é ignorada', () => {
     expect(detalhes({ telefone: 'Casa: 8632220000' })).toEqual([{ rotulo: 'Telefone', valor: 'Casa: 8632220000' }])
-    expect(detalhes({ ticket_pk: 300, op_os_pk: 31, motivo: 'Cliente desistiu' })).toEqual([
+    expect(semFiltro(detalhes({ ticket_pk: 300, op_os_pk: 31, motivo: 'Cliente desistiu' }))).toEqual([
       { rotulo: 'Chamado', valor: '#300' },
       { rotulo: 'Motivo', valor: 'Cliente desistiu' },
     ])
@@ -145,12 +148,66 @@ describe('ONU registrada na OLT pelo app', () => {
   const alvo = { olt_pk: 1, olt_nome: 'OLT_C610-01', slot: 3, porta: 5, serial: 'ZTEG1', onu_name: 'ONU_ZTEG1', modelo: 'ZTE-F601' }
 
   it('mostra OLT, PON, serial e modelo; o nome é a mudança', () => {
-    expect(detalhes(alvo, 'onu.provisionar')).toEqual([
+    expect(semFiltro(detalhes(alvo, 'onu.provisionar'))).toEqual([
       { rotulo: 'OLT', valor: 'OLT_C610-01' },
       { rotulo: 'ONU', valor: 'PON 3/5' },
       { rotulo: 'Serial', valor: 'ZTEG1' },
       { rotulo: 'Modelo', valor: 'ZTE-F601' },
     ])
     expect(mudancas(alvo, 'onu.provisionar')).toEqual([{ rotulo: 'Nome', antes: undefined, depois: 'ONU_ZTEG1' }])
+  })
+})
+
+describe('rodada de detalhes da auditoria', () => {
+  it('toque filtra por chamado, cliente, serial e PPPoE', () => {
+    const filtros = detalhes({ ticket_pk: 8283, cliente: 'João', serial: 'VSOL1', pppoe: 'joao' }).flatMap((d) => (d.filtro ? [d.filtro] : []))
+    expect(filtros).toEqual([
+      { campo: 'serial', valor: 'VSOL1' },
+      { campo: 'ticket_pk', valor: '8283' },
+      { campo: 'cliente', valor: 'João' },
+      { campo: 'pppoe', valor: 'joao' },
+    ])
+  })
+
+  it('finalização: serviço, tempos, conexão e pendências; sinal com vírgula', () => {
+    const alvo = { servico: 'Instalação Fibra', sinal_onu: -21.5, conexao_online: false, deslocamento_s: 1200, duracao_s: 4320, pendencias: ['Sinal: sem leitura'] }
+    const itens = detalhes(alvo, 'os.finalizar')
+    const valor = (r: string) => itens.find((d) => d.rotulo === r)
+    expect(valor('Serviço')?.valor).toBe('Instalação Fibra')
+    expect(valor('Sinal na ONU')?.valor).toBe('−21,5 dBm')
+    expect(valor('Conexão ao finalizar')).toMatchObject({ valor: 'Offline', alerta: true })
+    expect(valor('Deslocamento')?.valor).toBe('20 min')
+    expect(valor('Duração do serviço')?.valor).toBe('1 h 12 min')
+    expect(valor('Pendências ao finalizar')?.valor).toBe('Sinal: sem leitura')
+  })
+
+  it('ação recusada mostra o que foi tentado', () => {
+    expect(rotuloTentativa('os/8283/finalizar')).toBe('Finalizar OS')
+    expect(rotuloTentativa('desconhecida/x')).toBe('desconhecida/x')
+    expect(detalhes({ rota: 'onu/5/remover', erro: 'ONU offline', ticket_pk: undefined }, 'falha').slice(0, 2)).toEqual([
+      { rotulo: 'Tentou', valor: 'Remover ONU' },
+      { rotulo: 'Resposta', valor: 'ONU offline', alerta: true },
+    ])
+  })
+
+  it('distância e duração', () => {
+    expect(textoDistancia(40)).toBe('a 40 m do cliente')
+    expect(textoDistancia(3240)).toBe('a 3,2 km do cliente')
+    expect(formatarDuracao(40)).toBe('40 s')
+    expect(formatarDuracao(7200)).toBe('2 h')
+  })
+
+  it('agrupa as etapas do mesmo chamado na posição da mais recente, em ordem de hora', () => {
+    const ev = (quando: string, acao: string, ticket?: number) => ({ quando, tecnico: 'j', ip: '1', acao, alvo: ticket ? { ticket_pk: ticket } : {} })
+    const itens = agruparPorChamado([
+      ev('2026-12-16 17:03:00', 'os.finalizar', 1),
+      ev('2026-12-16 17:02:00', 'endereco.editar'),
+      ev('2026-12-16 17:00:00', 'os.iniciar', 1),
+      ev('2026-12-16 16:50:00', 'os.iniciar', 2),
+    ])
+    expect(itens.map((i) => i.tipo)).toEqual(['chamado', 'evento', 'evento'])
+    const primeiro = itens[0]
+    expect(primeiro.tipo === 'chamado' && primeiro.eventos.map((e) => e.acao)).toEqual(['os.iniciar', 'os.finalizar'])
+    expect(segundosEntre('2026-12-16 17:00:00', '2026-12-16 17:45:30')).toBe(2730)
   })
 })

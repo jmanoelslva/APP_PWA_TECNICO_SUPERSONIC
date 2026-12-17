@@ -40,19 +40,27 @@ async def nome_cliente(ctx: AuthContext, client_pk: int | None) -> str | None:
 async def cliente_da_os(ctx: AuthContext, ticket_pk: int, op_os_pk: int | None = None) -> dict[str, Any]:
     """Cliente do chamado, lido antes da etapa. OS de outro chamado: 400 (a auditoria gravaria o chamado errado).
     Falha de leitura não bloqueia."""
+    alvo, _ = await os_do_chamado(ctx, ticket_pk, op_os_pk)
+    return alvo
+
+
+async def os_do_chamado(ctx: AuthContext, ticket_pk: int, op_os_pk: int | None = None) -> tuple[dict[str, Any], dict[str, Any]]:
+    """(cliente e tipo de serviço para o alvo, linha da OS no Controllr ou {})."""
     try:
         resposta = await ctx.controllr.call_api_post(
             "/support_ctl/os/list", corpo(where_eq("ticket_pk", ticket_pk), start=0, limit=50))
     except Exception:
         logger.exception("Auditoria: não foi possível ler as OS do chamado %s", ticket_pk)
-        return {}
+        return {}, {}
     linhas = [r for r in resposta.results if _mesmo(r.get("ticket_pk"), ticket_pk)] if resposta.success else []
     oss = [r for r in linhas if r.get("op_pk") is not None]
     if op_os_pk is not None and oss and not any(_mesmo(r.get("op_pk"), op_os_pk) for r in oss):
         raise HTTPException(status_code=400, detail="Esta OS não pertence a este chamado. Atualize a tela.")
     linha = linhas[0] if linhas else {}
-    alvo = {"cliente": linha.get("client_complete_name"), "client_pk": linha.get("client_pk")}
-    return {k: v for k, v in alvo.items() if v not in (None, "")}
+    da_os = next((r for r in oss if _mesmo(r.get("op_pk"), op_os_pk)), {}) if op_os_pk is not None else {}
+    alvo = {"cliente": linha.get("client_complete_name"), "client_pk": linha.get("client_pk"),
+            "servico": str(da_os.get("task_name") or "").strip()}
+    return {k: v for k, v in alvo.items() if v not in (None, "")}, da_os
 
 
 async def endereco(ctx: AuthContext, address_pk: int) -> dict[str, Any] | None:
@@ -121,6 +129,17 @@ def alteracoes(antes: dict[str, Any] | None, depois: dict[str, Any], campos: dic
             item["antes"] = antes[campo]
         lista.append(item)
     return lista
+
+
+def coordenada(lat: Any, lon: Any) -> tuple[float, float] | None:
+    """(lat, lng) válida do Controllr; 0,0 e vazio contam como sem coordenada."""
+    try:
+        la, lo = float(lat), float(lon)
+    except (TypeError, ValueError):
+        return None
+    if (la == 0 and lo == 0) or not (-90 <= la <= 90 and -180 <= lo <= 180):
+        return None
+    return la, lo
 
 
 def localizacao(lat: Any, lon: Any) -> str | None:

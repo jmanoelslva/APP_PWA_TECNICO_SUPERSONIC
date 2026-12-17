@@ -218,3 +218,110 @@
   font-weight: 700;
   cursor: pointer;
 }
+
+/* Toque no valor filtra a auditoria por ele. */
+.auditoria-filtrar {
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  color: var(--cor-primaria);
+  text-align: left;
+  text-decoration: underline;
+  text-decoration-color: color-mix(in srgb, var(--cor-primaria) 35%, transparent);
+  text-underline-offset: 3px;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+
+.auditoria-detalhes dd.auditoria-alerta,
+.auditoria-local .auditoria-longe {
+  /* Laranja puro não passa 4,5:1 em texto; misturado ao texto, passa nos dois temas. */
+  color: color-mix(in srgb, var(--cor-alerta) 55%, var(--cor-texto));
+}
+
+.auditoria-agrupar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  min-height: 48px;
+  padding: 0 12px;
+  border: 1.5px solid var(--cor-borda);
+  border-radius: 12px;
+  background: var(--cor-superficie);
+  color: var(--cor-texto-secundario);
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+}
+
+.auditoria-chip {
+  display: inline-flex;
+  align-items: center;
+  align-self: flex-start;
+  gap: 2px;
+  max-width: 100%;
+  padding-left: 12px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--cor-primaria) 12%, var(--cor-superficie));
+  color: var(--cor-primaria);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.auditoria-chip span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.auditoria-chip button {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  color: inherit;
+  cursor: pointer;
+}
+
+/* Etapas do chamado, uma por linha, em ordem de hora. */
+.auditoria-etapas {
+  list-style: none;
+  margin: 0;
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: var(--cor-fundo);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.auditoria-etapas li {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+}
+
+.auditoria-etapa-icone {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  color: var(--acao-cor);
+  background: color-mix(in srgb, var(--acao-cor) 15%, var(--cor-superficie));
+}
+
+.auditoria-etapas .auditoria-local {
+  min-height: 28px;
+}

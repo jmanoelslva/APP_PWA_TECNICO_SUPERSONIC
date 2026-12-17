@@ -45,6 +45,8 @@ import {
   TEXTO_SINAL_ONU,
 } from '../utils/formatacao'
 import './DetalheCliente.css'
+import OsDoCliente from './OsDoCliente'
+import { useSessao } from '../auth/useSessao'
 import { formatarTempoDesdeColeta } from './onu/formato'
 import { useFecharComVoltar } from '../hooks/useFecharComVoltar'
 import { useCopiar } from '../hooks/useCopiar'
@@ -84,17 +86,21 @@ function camposAssinaturaExtra(contrato: ContratoDto): Array<[string, string, st
     .map(([chave, valor]) => [chave, rotuloCampoAssinatura(chave), String(valor)])
 }
 
-type AbaCliente = 'conexoes' | 'contratos' | 'contato'
+type AbaCliente = 'conexoes' | 'contratos' | 'contato' | 'os'
 
 const ABAS: Aba<AbaCliente>[] = [
   { chave: 'conexoes', rotulo: 'Conexões' },
   { chave: 'contratos', rotulo: 'Contratos' },
   { chave: 'contato', rotulo: 'Contato' },
 ]
+const ABA_OS: Aba<AbaCliente> = { chave: 'os', rotulo: 'OS' }
 
 function DetalheClienteConteudo() {
   const { clientPk } = useParams<{ clientPk: string }>()
-  const [aba, setAba] = useAbaLembrada('supersonic-tecnico-aba-cliente', ABAS, clientPk)
+  // Aba "OS" (todas as OS do cliente) só para o admin.
+  const admin = useSessao().tecnico?.admin === true
+  const abas = admin ? [...ABAS, ABA_OS] : ABAS
+  const [aba, setAba] = useAbaLembrada('supersonic-tecnico-aba-cliente', abas, clientPk)
   const pk = Number(clientPk)
   const { toast } = useToast()
   const copiar = useCopiar()
@@ -232,7 +238,9 @@ function DetalheClienteConteudo() {
             {/* OS e Financeiro do cliente ficam na barra do atendimento
                 (topo); Conexão e ONU, nos botões de cada conexão abaixo. */}
 
-            <Abas abas={ABAS} ativa={aba} onEscolher={setAba} rotulo="Partes do cliente" />
+            <Abas abas={abas} ativa={aba} onEscolher={setAba} rotulo="Partes do cliente" />
+
+            {aba === 'os' && admin && <OsDoCliente clientPk={pk} />}
 
             {aba === 'conexoes' && (
               <section className="detalhe-cliente-secao">

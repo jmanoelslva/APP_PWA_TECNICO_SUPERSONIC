@@ -5,7 +5,7 @@ from typing import Any
 from fastapi import APIRouter, Cookie, Depends, Request, Response
 from pydantic import BaseModel
 
-from .. import limite_login
+from .. import limite_login, limites_sinal
 from ..audit import obter_ip_origem, registrar_auditoria
 from ..brbyteapi.controllr.login import ControllrLogin
 from .. import permissoes
@@ -34,6 +34,8 @@ class TecnicoDto(BaseModel):
     admin: bool = False
     # Ações liberadas para este técnico (app/permissoes.py ACOES).
     permissoes: dict[str, bool] = {}
+    # Abaixo disto o sinal da ONU é crítico (Coletor, senão -25; app/limites_sinal.py).
+    sinal_critico_onu: float = -25.0
 
 
 class LoginResponse(BaseModel):
@@ -129,5 +131,6 @@ async def me(ctx: AuthContext = Depends(get_auth_context)) -> TecnicoDto:
     nome = await resolver_nome(ctx.session)
     permissoes.visto(usuario, nome)
     acoes = permissoes.efetivas(usuario)
+    critico, _ = await limites_sinal.critico()
     return TecnicoDto(username=usuario, nome=nome, coletor_olt=acoes["coletor"],
-                      admin=permissoes.eh_admin(usuario), permissoes=acoes)
+                      admin=permissoes.eh_admin(usuario), permissoes=acoes, sinal_critico_onu=critico)

@@ -1,7 +1,7 @@
 import { useEffect, useState, type CSSProperties } from 'react'
 import type { IconType } from 'react-icons'
-import { LuArrowRight, LuBanknote, LuCircleX, LuClipboardCheck, LuDownload, LuFileSearch, LuLink, LuLocateFixed, LuLogIn, LuMapPin, LuMapPinOff, LuMapPinPlus, LuNetwork, LuPencil, LuPhone, LuPlay, LuPlus, LuRotateCcw, LuRotateCw, LuRouter, LuShieldCheck, LuStickyNote, LuTrash2, LuUndo2, LuWifi } from 'react-icons/lu'
-import { ApiError, listarAuditoria, type EventoAuditoria } from '../api/client'
+import { LuArrowRight, LuBan, LuBanknote, LuClipboardList, LuX, LuCircleX, LuClipboardCheck, LuDownload, LuFileSearch, LuLink, LuLocateFixed, LuLogIn, LuMapPin, LuMapPinOff, LuMapPinPlus, LuNetwork, LuPencil, LuPhone, LuPlay, LuPlus, LuRotateCcw, LuRotateCw, LuRouter, LuShieldCheck, LuStickyNote, LuTrash2, LuUndo2, LuWifi } from 'react-icons/lu'
+import { ApiError, listarAuditoria, type CampoFiltroAuditoria, type EventoAuditoria, type ProblemaAuditoria } from '../api/client'
 import EstadoErro from '../components/EstadoErro'
 import LidoHa from '../components/LidoHa'
 import FiltroSegmentado, { type OpcaoSegmentada } from '../components/FiltroSegmentado'
@@ -11,11 +11,17 @@ import PullToRefresh from '../components/PullToRefresh'
 import EstadoVazio from '../components/EstadoVazio'
 import Skeleton from '../components/Skeleton'
 import {
+  agruparPorChamado,
   agruparPorDia,
   datasDoPeriodo,
   detalhes,
+  formatarDuracao,
   hora,
+  LONGE_DO_CLIENTE_M,
   mudancas,
+  segundosEntre,
+  textoDistancia,
+  type Detalhe,
   type DiaAuditoria,
   type PeriodoAuditoria,
 } from '../utils/auditoria'
@@ -32,7 +38,7 @@ const MOTIVO_SEM_LOCAL: Record<string, string> = {
   'sem-suporte': 'navegador sem GPS',
 }
 
-function LocalDoTecnico({ local, motivo }: { local: EventoAuditoria['local']; motivo?: string }) {
+function LocalDoTecnico({ local, motivo, distancia }: { local: EventoAuditoria['local']; motivo?: string; distancia?: number }) {
   if (!local) {
     const texto = motivo ? MOTIVO_SEM_LOCAL[motivo] : undefined
     return <span className="auditoria-local-sem">Sem localização{texto ? ` (${texto})` : ''}</span>
@@ -46,7 +52,157 @@ function LocalDoTecnico({ local, motivo }: { local: EventoAuditoria['local']; mo
       rel="noopener noreferrer"
     >
       <LuMapPin size={14} /> Local ± {local.precisao_m} m · leitura de {idade} antes
+      {distancia != null && (
+        <span className={distancia > LONGE_DO_CLIENTE_M ? 'auditoria-longe' : undefined}> · {textoDistancia(distancia)}</span>
+      )}
     </a>
+  )
+}
+
+/** "App 1.45.0 · Android 14 · Chrome 131"; "(navegador)" quando não é o app instalado. */
+function textoAparelho(ev: EventoAuditoria): string | null {
+  const app = ev.app ? `App ${ev.app}${ev.app_modo === 'navegador' ? ' (navegador)' : ''}` : null
+  const partes = [app, ev.aparelho].filter(Boolean)
+  return partes.length ? partes.join(' · ') : null
+}
+
+type Filtrar = (campo: CampoFiltroAuditoria, valor: string) => void
+
+function ListaDetalhes({ itens, aoFiltrar }: { itens: Detalhe[]; aoFiltrar: Filtrar }) {
+  if (itens.length === 0) return null
+  return (
+    <dl className="auditoria-detalhes">
+      {itens.map((d) => (
+        <div key={d.rotulo}>
+          <dt>{d.rotulo}</dt>
+          <dd className={d.alerta ? 'auditoria-alerta' : undefined}>
+            {d.filtro ? (
+              <button
+                type="button"
+                className="auditoria-filtrar"
+                onClick={() => aoFiltrar(d.filtro!.campo, d.filtro!.valor)}
+                aria-label={`Ver só ${d.rotulo.toLowerCase()} ${d.valor}`}
+              >
+                {d.valor}
+              </button>
+            ) : (
+              d.valor
+            )}
+          </dd>
+        </div>
+      ))}
+    </dl>
+  )
+}
+
+function CartaoEvento({ ev, aoFiltrar }: { ev: EventoAuditoria; aoFiltrar: Filtrar }) {
+  const acao = POR_ACAO[ev.acao]
+  const Icone = acao?.icone ?? LuFileSearch
+  const alvo = ev.alvo ?? {}
+  const listaMudancas = mudancas(alvo, ev.acao)
+  const aparelho = textoAparelho(ev)
+  return (
+    <li
+      className={`auditoria-item${GRAVES.has(ev.acao) ? ' auditoria-item-grave' : ''}`}
+      style={{ '--acao-cor': acao?.cor ?? CORES.ferramentas } as CSSProperties}
+    >
+      <div className="auditoria-topo">
+        <span className="auditoria-icone" aria-hidden="true">
+          <Icone size={20} />
+        </span>
+        <div className="auditoria-titulo">
+          <strong>{acao?.rotulo ?? ev.acao}</strong>
+          <span>
+            {ev.tecnico} · {hora(ev.quando)}
+          </span>
+          <span>IP {ev.ip}</span>
+          {aparelho && <span>{aparelho}</span>}
+          {ev.local !== undefined && <LocalDoTecnico local={ev.local} motivo={ev.local_motivo} distancia={ev.distancia_cliente_m} />}
+        </div>
+      </div>
+
+      {listaMudancas.length > 0 && (
+        <div className="auditoria-mudancas">
+          {listaMudancas.map((m) => (
+            <div key={m.rotulo} className="auditoria-mudanca">
+              <span className="auditoria-rotulo">{m.rotulo}</span>
+              {m.antes !== undefined && (
+                <>
+                  <s className="auditoria-antes">{m.antes}</s>
+                  <LuArrowRight size={16} aria-label="para" />
+                </>
+              )}
+              <strong className="auditoria-depois">{m.depois}</strong>
+              {m.nota && <span className="auditoria-nota">({m.nota})</span>}
+            </div>
+          ))}
+        </div>
+      )}
+
+      <ListaDetalhes itens={detalhes(alvo, ev.acao)} aoFiltrar={aoFiltrar} />
+    </li>
+  )
+}
+
+// No cartão do chamado, estes já estão no cabeçalho.
+const NO_CABECALHO = new Set(['Chamado', 'Serviço'])
+
+/** Etapas de um chamado num cartão só, com deslocamento e duração. */
+function CartaoChamado({ ticket, eventos, aoFiltrar }: { ticket: string; eventos: EventoAuditoria[]; aoFiltrar: Filtrar }) {
+  const ultimo = eventos[eventos.length - 1]
+  const comCliente = [...eventos].reverse().find((e) => e.alvo?.cliente) ?? ultimo
+  const servico = eventos.map((e) => e.alvo?.servico).find(Boolean)
+  const itens = detalhes({ ...comCliente.alvo, ...ultimo.alvo }, ultimo.acao).filter((d) => !NO_CABECALHO.has(d.rotulo))
+  // Registros sem os tempos gravados: calcula pelas próprias etapas.
+  const resposta = eventos.find((e) => e.acao === 'os.responder')
+  const inicio = [...eventos].reverse().find((e) => e.acao === 'os.iniciar')
+  const fim = [...eventos].reverse().find((e) => e.acao === 'os.finalizar')
+  const rotulos = new Set(itens.map((d) => d.rotulo))
+  if (!rotulos.has('Deslocamento') && resposta && inicio && resposta.quando <= inicio.quando) {
+    itens.push({ rotulo: 'Deslocamento', valor: formatarDuracao(segundosEntre(resposta.quando, inicio.quando)) })
+  }
+  if (!rotulos.has('Duração do serviço') && inicio && fim && inicio.quando <= fim.quando) {
+    itens.push({ rotulo: 'Duração do serviço', valor: formatarDuracao(segundosEntre(inicio.quando, fim.quando)) })
+  }
+  return (
+    <li className="auditoria-item" style={{ '--acao-cor': fim ? CORES.sucesso : CORES.suporte } as CSSProperties}>
+      <div className="auditoria-topo">
+        <span className="auditoria-icone" aria-hidden="true">
+          <LuClipboardList size={20} />
+        </span>
+        <div className="auditoria-titulo">
+          <strong>
+            <button type="button" className="auditoria-filtrar" onClick={() => aoFiltrar('ticket_pk', ticket)}>
+              Chamado #{ticket}
+            </button>
+          </strong>
+          {servico ? <span>{String(servico)}</span> : null}
+          <span>{plural(eventos.length)}</span>
+        </div>
+      </div>
+      <ol className="auditoria-etapas">
+        {eventos.map((ev, i) => {
+          const acao = POR_ACAO[ev.acao]
+          const Icone = acao?.icone ?? LuFileSearch
+          return (
+            <li key={`${ev.quando}-${i}`} style={{ '--acao-cor': acao?.cor ?? CORES.suporte } as CSSProperties}>
+              <span className="auditoria-etapa-icone" aria-hidden="true">
+                <Icone size={16} />
+              </span>
+              <div className="auditoria-titulo">
+                <strong>{acao?.rotulo ?? ev.acao}</strong>
+                <span>
+                  {ev.tecnico} · {hora(ev.quando)}
+                  {textoAparelho(ev) ? ` · ${textoAparelho(ev)}` : ''}
+                </span>
+                {ev.local !== undefined && <LocalDoTecnico local={ev.local} motivo={ev.local_motivo} distancia={ev.distancia_cliente_m} />}
+              </div>
+            </li>
+          )
+        })}
+      </ol>
+      <ListaDetalhes itens={itens} aoFiltrar={aoFiltrar} />
+    </li>
   )
 }
 
@@ -84,10 +240,11 @@ const ACOES: { valor: string; rotulo: string; icone: IconType; cor: string }[] =
   { valor: 'auth.login', rotulo: 'Entrou no app', icone: LuLogIn, cor: CORES.textoSecundario },
   { valor: 'permissao.alterar', rotulo: 'Alterou permissão', icone: LuShieldCheck, cor: CORES.ferramentas },
   { valor: 'permissao.incluir', rotulo: 'Incluiu técnico em Permissões', icone: LuShieldCheck, cor: CORES.ferramentas },
+  { valor: 'falha', rotulo: 'Ação recusada', icone: LuBan, cor: CORES.erro },
 ]
 const POR_ACAO = Object.fromEntries(ACOES.map((a) => [a.valor, a]))
 // Ações que apagam algo: borda vermelha no cartão.
-const GRAVES = new Set(['onu.remover', 'endereco.excluir', 'os.cancelar', 'cto.excluir'])
+const GRAVES = new Set(['onu.remover', 'endereco.excluir', 'os.cancelar', 'cto.excluir', 'falha'])
 
 // O backend filtra pelo prefixo da ação ("onu." pega todas da ONU).
 const GRUPOS_ACAO: { grupo: string; opcoes: { valor: string; rotulo: string }[] }[] = [
@@ -150,7 +307,27 @@ const GRUPOS_ACAO: { grupo: string; opcoes: { valor: string; rotulo: string }[] 
       { valor: 'permissao.', rotulo: 'Permissões' },
     ],
   },
+  {
+    grupo: 'Erros',
+    opcoes: [{ valor: 'falha', rotulo: 'Ações recusadas' }],
+  },
 ]
+
+const PROBLEMAS: { valor: ProblemaAuditoria; rotulo: string }[] = [
+  { valor: 'sem_local', rotulo: 'Sem localização' },
+  { valor: 'longe', rotulo: `Longe do cliente (mais de ${LONGE_DO_CLIENTE_M} m)` },
+  { valor: 'sinal_ruim', rotulo: 'Finalizada com sinal crítico' },
+  { valor: 'offline', rotulo: 'Finalizada com conexão offline' },
+]
+
+const ROTULO_CAMPO: Record<CampoFiltroAuditoria, (valor: string) => string> = {
+  ticket_pk: (v) => `Chamado #${v}`,
+  client_pk: (v) => `Cliente nº ${v}`,
+  cliente: (v) => v,
+  serial: (v) => `Serial ${v}`,
+  pppoe: (v) => `PPPoE ${v}`,
+  cto: (v) => `CTO ${v}`,
+}
 
 const PERIODOS: OpcaoSegmentada<PeriodoAuditoria>[] = [
   { chave: 'tudo', rotulo: 'Tudo' },
@@ -160,9 +337,19 @@ const PERIODOS: OpcaoSegmentada<PeriodoAuditoria>[] = [
   { chave: 'periodo', rotulo: 'Período' },
 ]
 
-const FILTRO_VAZIO = { tecnico: '', acao: '', de: '', ate: '', busca: '' }
+const FILTRO_VAZIO = {
+  tecnico: '',
+  acao: '',
+  de: '',
+  ate: '',
+  busca: '',
+  campo: '' as CampoFiltroAuditoria | '',
+  valor: '',
+  problema: '' as ProblemaAuditoria | '',
+}
 
 const PASSO = 100
+const CHAVE_AGRUPAR = 'supersonic-auditoria-agrupar'
 
 function plural(n: number): string {
   return n === 1 ? '1 ação' : `${n} ações`
@@ -181,6 +368,7 @@ export default function Auditoria() {
   const [carregando, setCarregando] = useState(true)
   const [recarga, setRecarga] = useState(0)
   const [atualizadoEm, setAtualizadoEm] = useState<number | null>(null)
+  const [agrupar, setAgrupar] = useState(() => localStorage.getItem(CHAVE_AGRUPAR) === '1')
 
   useEffect(() => {
     let cancelado = false
@@ -191,6 +379,9 @@ export default function Auditoria() {
       de: filtro.de || undefined,
       ate: filtro.ate || undefined,
       busca: filtro.busca || undefined,
+      campo: filtro.campo || undefined,
+      valor: filtro.campo ? filtro.valor : undefined,
+      problema: filtro.problema || undefined,
       limite,
     })
       .then((r) => {
@@ -229,6 +420,18 @@ export default function Auditoria() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [busca])
 
+  function filtrarPor(campo: CampoFiltroAuditoria, valor: string) {
+    mudarFiltro({ campo, valor })
+    window.scrollTo({ top: 0, behavior: 'smooth' })
+  }
+
+  function mudarAgrupar() {
+    setAgrupar((atual) => {
+      localStorage.setItem(CHAVE_AGRUPAR, atual ? '0' : '1')
+      return !atual
+    })
+  }
+
   function exportarCsv() {
     const eventos = dias?.flatMap((d) => d.eventos) ?? []
     const csv = auditoriaParaCsv(eventos, (a) => POR_ACAO[a]?.rotulo ?? a)
@@ -255,7 +458,7 @@ export default function Auditoria() {
     setFiltro(FILTRO_VAZIO)
   }
 
-  const comFiltro = !!(filtro.tecnico || filtro.acao || filtro.de || filtro.ate || filtro.busca)
+  const comFiltro = !!(filtro.tecnico || filtro.acao || filtro.de || filtro.ate || filtro.busca || filtro.campo || filtro.problema)
   const totalEventos = dias?.reduce((soma, dia) => soma + dia.eventos.length, 0) ?? 0
 
   return (
@@ -321,7 +524,32 @@ export default function Auditoria() {
               spellCheck={false}
               enterKeyHint="search"
             />
+            <select
+              className="campo"
+              value={filtro.problema}
+              onChange={(e) => mudarFiltro({ problema: e.target.value as ProblemaAuditoria | '' })}
+              aria-label="Problema"
+            >
+              <option value="">Todos</option>
+              {PROBLEMAS.map((o) => (
+                <option key={o.valor} value={o.valor}>
+                  {o.rotulo}
+                </option>
+              ))}
+            </select>
+            <button type="button" className="auditoria-agrupar" role="switch" aria-checked={agrupar} onClick={mudarAgrupar}>
+              Agrupar por chamado
+              <span className="interruptor" data-ligado={agrupar} aria-hidden="true" />
+            </button>
           </div>
+          {filtro.campo && (
+            <div className="auditoria-chip">
+              <span>{ROTULO_CAMPO[filtro.campo](filtro.valor)}</span>
+              <button type="button" onClick={() => mudarFiltro({ campo: '', valor: '' })} aria-label="Tirar este filtro">
+                <LuX size={16} />
+              </button>
+            </div>
+          )}
           <div className="auditoria-resumo">
             <span>
               {dias ? plural(totalEventos) : ''}
@@ -364,63 +592,14 @@ export default function Auditoria() {
                 <span>{plural(grupo.eventos.length)}</span>
               </h2>
               <ul className="auditoria-lista">
-                {grupo.eventos.map((ev, i) => {
-                  const acao = POR_ACAO[ev.acao]
-                  const Icone = acao?.icone ?? LuFileSearch
-                  const alvo = ev.alvo ?? {}
-                  const listaMudancas = mudancas(alvo, ev.acao)
-                  const listaDetalhes = detalhes(alvo, ev.acao)
-                  return (
-                    <li
-                      key={`${ev.quando}-${i}`}
-                      className={`auditoria-item${GRAVES.has(ev.acao) ? ' auditoria-item-grave' : ''}`}
-                      style={{ '--acao-cor': acao?.cor ?? CORES.ferramentas } as CSSProperties}
-                    >
-                      <div className="auditoria-topo">
-                        <span className="auditoria-icone" aria-hidden="true">
-                          <Icone size={20} />
-                        </span>
-                        <div className="auditoria-titulo">
-                          <strong>{acao?.rotulo ?? ev.acao}</strong>
-                          <span>
-                            {ev.tecnico} · {hora(ev.quando)}
-                          </span>
-                          <span>IP {ev.ip}</span>
-                          {ev.local !== undefined && <LocalDoTecnico local={ev.local} motivo={ev.local_motivo} />}
-                        </div>
-                      </div>
-
-                      {listaMudancas.length > 0 && (
-                        <div className="auditoria-mudancas">
-                          {listaMudancas.map((m) => (
-                            <div key={m.rotulo} className="auditoria-mudanca">
-                              <span className="auditoria-rotulo">{m.rotulo}</span>
-                              {m.antes !== undefined && (
-                                <>
-                                  <s className="auditoria-antes">{m.antes}</s>
-                                  <LuArrowRight size={16} aria-label="para" />
-                                </>
-                              )}
-                              <strong className="auditoria-depois">{m.depois}</strong>
-                              {m.nota && <span className="auditoria-nota">({m.nota})</span>}
-                            </div>
-                          ))}
-                        </div>
-                      )}
-
-                      {listaDetalhes.length > 0 && (
-                        <dl className="auditoria-detalhes">
-                          {listaDetalhes.map((d) => (
-                            <div key={d.rotulo}>
-                              <dt>{d.rotulo}</dt>
-                              <dd>{d.valor}</dd>
-                            </div>
-                          ))}
-                        </dl>
-                      )}
-                    </li>
-                  )
-                })}
+                {(agrupar ? agruparPorChamado(grupo.eventos) : grupo.eventos.map((evento) => ({ tipo: 'evento' as const, evento }))).map(
+                  (item, i) =>
+                    item.tipo === 'chamado' ? (
+                      <CartaoChamado key={`c-${item.ticket}-${i}`} ticket={item.ticket} eventos={item.eventos} aoFiltrar={filtrarPor} />
+                    ) : (
+                      <CartaoEvento key={`${item.evento.quando}-${i}`} ev={item.evento} aoFiltrar={filtrarPor} />
+                    ),
+                )}
               </ul>
             </section>
           ))}

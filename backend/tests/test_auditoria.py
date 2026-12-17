@@ -327,7 +327,7 @@ def test_etapas_da_os_liberacao_e_login_entram_na_auditoria(pasta, monkeypatch):
 
     lib, desfez, fim, entrou = audit.consultar()[0]
     assert (entrou["tecnico"], entrou["acao"], entrou["alvo"]) == ("maria", "auth.login", {})
-    assert fim["acao"] == "os.finalizar" and fim["alvo"] == {"ticket_pk": 7, "op_os_pk": 70, "motivo": "Troca de conector"}
+    assert fim["acao"] == "os.finalizar" and fim["alvo"] == {"ticket_pk": 7, "op_os_pk": 70, "motivo": "Troca de conector", "sinal_critico_dbm": -25.0}
     assert desfez["acao"] == "os.desfazer_finalizacao"
     assert lib["acao"] == "financeiro.liberacao" and lib["alvo"] == {
         "client_pk": 5, "cliente": "Maria da Silva", "fatura": 99, "liberacao": "3 dia(s)", "observacao": "Promessa de pagamento"}
@@ -387,7 +387,7 @@ def test_login_cookie_seguro_e_sem_lista_de_usuarios(monkeypatch):
 
     monkeypatch.setattr(auth.ControllrLogin, "login", falso_login)
     r = TestClient(app).post("/auth/login", json={"username": "joao", "password": "x"})
-    assert r.json() == {"success": True, "message": None, "tecnico": {"username": "joao", "nome": None, "coletor_olt": False, "admin": False, "permissoes": {}}}
+    assert r.json() == {"success": True, "message": None, "tecnico": {"username": "joao", "nome": None, "coletor_olt": False, "admin": False, "permissoes": {}, "sinal_critico_onu": -25.0}}
     cookie = r.headers["set-cookie"].lower()
     assert "secure" in cookie and "httponly" in cookie
 
@@ -417,7 +417,7 @@ def test_finalizar_registra_sinal_lido_pelo_servidor(pasta, monkeypatch):
 
     (fim,), _ = audit.consultar()
     assert fim["alvo"] == {"ticket_pk": 7, "op_os_pk": 70, "motivo": "Ok", "serial": "ZTEG1234ABCD",
-                           "sinal_onu": -21.5, "sinal_olt": -24.1}
+                           "sinal_onu": -21.5, "sinal_olt": -24.1, "sinal_critico_dbm": -25.0}
 
 
 def test_nome_do_usuario_pelo_username():
@@ -484,3 +484,206 @@ def test_me_informa_acesso_ao_coletor(monkeypatch, lista, usuario, esperado):
         assert TestClient(app).get("/auth/me").json()["coletor_olt"] is esperado
     finally:
         app.dependency_overrides.clear()
+
+
+def test_finalizar_le_onu_pelo_pppoe_tempos_distancia_e_conexao(pasta, monkeypatch):
+    from app.brbyteapi.controllr import AsyncControllr
+    from app.deps import get_current_session
+    from app.main import app
+
+    os_linha = {"ticket_pk": 7, "op_pk": 70, "client_pk": 5, "client_complete_name": "Maria", "task_name": "Instalação Fibra ",
+                "cpe_pk": 9, "address_pk": 3}
+
+    async def falso_post(self, caminho, body):
+        if caminho == "/support_ctl/os/list":
+            return SimpleNamespace(success=True, results=[os_linha])
+        if caminho == "/aaa_ctl/cpe/list":
+            return SimpleNamespace(success=True, results=[{"cpe_pk": 9, "cpe_username": "maria@supersonic"}])
+        if caminho == "/controllrctl/addresses/list":
+            return SimpleNamespace(success=True, results=[{"address_pk": 3, "address_latitude": "-9.6658", "address_longitude": "-35.7353"}])
+        if caminho == "/aaa_ctl/session_online/list":
+            return SimpleNamespace(success=True, results=[])
+        return SimpleNamespace(success=True, results=[])
+
+    async def falsa_onu_list(self, body, model_return=False, model_extended=False):
+        # Pelo PPPoE acha a ONU nova (o app ainda tinha a antiga); OLT sem leitura (0) não vira sinal.
+        if "pppoe" in body:
+            onu = SimpleNamespace(wancfg_pppoe_username="maria@supersonic", model_dump=lambda mode=None: {
+                "sn": "NOVA1234", "omddm_rx_power": -21.5, "olt_omddm_rx_power": 0})
+            return SimpleNamespace(success=True, results=[onu])
+        return SimpleNamespace(success=True, results=[])
+
+    monkeypatch.setattr(AsyncControllr, "call_api_post", falso_post)
+    monkeypatch.setattr(AsyncControllr, "onu_list", falsa_onu_list)
+    audit.registrar_auditoria(req(), sessao(), "os.responder", {"ticket_pk": 7, "op_os_pk": 70})
+    audit.registrar_auditoria(req(), sessao(), "os.iniciar", {"ticket_pk": 7, "op_os_pk": 70})
+    agora = audit.time.time()
+    monkeypatch.setattr(audit.time, "time", lambda: agora)
+    app.dependency_overrides[get_current_session] = lambda: sessao("joao")
+    try:
+        c = TestClient(app)
+        r = c.post("/os/7/finalizar", json={"op_os_pk": 70, "op_desc": "Ok", "onu_serial": "ANTIGA", "pendencias": ["Sinal da ONU"]},
+                   headers={"X-Localizacao": "-9.6700;-35.7353;8;5", "X-App": "1.45.0;instalado",
+                            "User-Agent": "Mozilla/5.0 (Linux; Android 14; K) AppleWebKit/537.36 Chrome/131.0 Mobile Safari/537.36"})
+        assert r.status_code == 200
+    finally:
+        app.dependency_overrides.clear()
+
+    fim = audit.consultar(acao="os.finalizar")[0][0]
+    alvo = fim["alvo"]
+    assert (alvo["serial"], alvo["sinal_onu"], alvo["servico"], alvo["pppoe"]) == ("NOVA1234", -21.5, "Instalação Fibra", "maria@supersonic")
+    assert "sinal_olt" not in alvo and alvo["conexao_online"] is False and alvo["pendencias"] == ["Sinal da ONU"]
+    assert alvo["duracao_s"] >= 0 and alvo["deslocamento_s"] >= 0
+    assert 450 < fim["distancia_cliente_m"] < 480
+    assert (fim["app"], fim["app_modo"], fim["aparelho"]) == ("1.45.0", "instalado", "Android 14 · Chrome 131")
+
+
+@pytest.mark.parametrize("ua,esperado", [
+    ("Mozilla/5.0 (iPhone; CPU iPhone OS 17_2 like Mac OS X) AppleWebKit/605.1.15 Version/17.2 Mobile/15E148 Safari/604.1",
+     "iPhone · iOS 17.2 · Safari 17"),
+    ("Mozilla/5.0 (Linux; Android 13; SM-A135M) AppleWebKit/537.36 SamsungBrowser/23.0 Chrome/115.0 Mobile Safari/537.36",
+     "Android 13 · Samsung Internet 23"),
+    ("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/131.0 Safari/537.36 Edg/131.0", "Windows · Edge 131"),
+    ("", None),
+])
+def test_resumo_aparelho(ua, esperado):
+    assert audit.resumo_aparelho(ua) == esperado
+
+
+def test_busca_sem_acento_varias_palavras_e_campo_exato(pasta):
+    audit.registrar_auditoria(req(), sessao(), "os.iniciar", {"ticket_pk": 8283, "cliente": "João Araújo", "serial": "VSOL1"})
+    audit.registrar_auditoria(req(), sessao(), "os.iniciar", {"ticket_pk": 82830, "cliente": "Ana Araujo"})
+    assert [e["alvo"]["ticket_pk"] for e in audit.consultar(busca="joao araujo")[0]] == [8283]
+    assert len(audit.consultar(busca="ARAÚJO")[0]) == 2
+    # Nome do campo não é valor.
+    assert audit.consultar(busca="serial")[0] == []
+    assert [e["alvo"]["ticket_pk"] for e in audit.consultar(campo="ticket_pk", valor="8283")[0]] == [8283]
+    assert [e["alvo"]["ticket_pk"] for e in audit.consultar(campo="cliente", valor="joao araujo")[0]] == [8283]
+
+
+def test_filtros_de_problema(pasta):
+    perto = req({"X-Localizacao": "-9.6658;-35.7353;8;5"})
+    audit.registrar_auditoria(req(), sessao(), "os.iniciar", {"ticket_pk": 1})
+    audit.registrar_auditoria(perto, sessao(), "os.iniciar", {"ticket_pk": 2}, referencia=(-9.70, -35.7353))
+    audit.registrar_auditoria(perto, sessao(), "os.finalizar", {"ticket_pk": 3, "sinal_onu": -26.1, "conexao_online": False},
+                              referencia=(-9.6659, -35.7353))
+    audit.registrar_auditoria(req(), sessao(), "auth.login", {})
+    # -25 em ponto não é crítico; só abaixo.
+    audit.registrar_auditoria(perto, sessao(), "os.finalizar", {"ticket_pk": 4, "sinal_onu": -25.0})
+    def tickets(problema):
+        return sorted(e["alvo"].get("ticket_pk") for e in audit.consultar(problema=problema)[0])
+    assert tickets("sem_local") == [1]
+    assert tickets("longe") == [2]
+    assert tickets("sinal_ruim") == [3] and tickets("offline") == [3]
+
+
+def test_acao_recusada_entra_na_auditoria(pasta, monkeypatch):
+    from app import sessions
+    from app.brbyteapi.controllr import AsyncControllr
+    from app.main import app
+
+    async def falso_post(self, caminho, body):
+        if caminho == "/support_ctl/os/set_finish":
+            return SimpleNamespace(success=False, results=[], status=400, message="OS já finalizada")
+        return SimpleNamespace(success=True, results=[])
+
+    monkeypatch.setattr(AsyncControllr, "call_api_post", falso_post)
+    from app.deps import get_current_session
+
+    monkeypatch.setattr(sessions, "get_session", lambda sid: sessao("joao"))
+    app.dependency_overrides[get_current_session] = lambda: sessao("joao")
+    try:
+        c = TestClient(app)
+        c.cookies.set("TECSESSION", "s")
+        assert c.post("/os/7/finalizar", json={"op_os_pk": 70}).status_code == 400
+        # Consulta por POST não conta.
+        c.post("/cpe/offline/motivos", json={})
+    finally:
+        app.dependency_overrides.clear()
+    eventos, _ = audit.consultar(acao="falha")
+    assert len(eventos) == 1
+    alvo = eventos[0]["alvo"]
+    assert (alvo["rota"], alvo["status"], alvo["ticket_pk"]) == ("os/7/finalizar", 400, 7) and alvo["erro"]
+
+
+def test_rota_aplica_filtro_exato_e_problema(pasta, monkeypatch):
+    import asyncio
+    from app.routers import auditoria as rota
+
+    monkeypatch.setattr(rota, "_pode", lambda s: True)
+    audit.registrar_auditoria(req(), sessao(), "os.iniciar", {"ticket_pk": 2348})
+    audit.registrar_auditoria(req(), sessao(), "auth.login", {})
+    ctx = SimpleNamespace(session=sessao(), controllr=None)
+    r = asyncio.run(rota.listar(tecnico=None, acao=None, de="2026-01-01", ate=None, limite=10, busca=None,
+                                campo="ticket_pk", valor="2348", problema=None, ctx=ctx))
+    assert [e["acao"] for e in r["eventos"]] == ["os.iniciar"]
+    r = asyncio.run(rota.listar(tecnico=None, acao=None, de=None, ate=None, limite=10, busca=None,
+                                campo=None, valor=None, problema="sem_local", ctx=ctx))
+    assert [e["acao"] for e in r["eventos"]] == ["os.iniciar"]
+
+
+def test_aparelho_pelas_client_hints(pasta):
+    ua = "Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 Chrome/131.0 Mobile Safari/537.36"
+    audit.registrar_auditoria(req({"User-Agent": ua, "X-Aparelho": "SM-A135M;14"}), sessao(), "auth.login")
+    audit.registrar_auditoria(req({"User-Agent": ua, "X-Aparelho": "<script>;14"}), sessao(), "auth.login")
+    eventos, _ = audit.consultar()
+    assert sorted(e["aparelho"] for e in eventos) == ["Android 10 · Chrome 131", "SM-A135M · Android 14 · Chrome 131"]
+
+
+def test_limite_critico_coletor_plano_ou_padrao(monkeypatch):
+    import asyncio
+    from app import limites_sinal as lim
+
+    async def sem_coletor():
+        return None
+
+    async def plano_list(body):
+        return SimpleNamespace(success=True, results=[{"plan_pk": 7, "plan_rx_min": -27}, {"plan_pk": 8, "plan_rx_min": 0}])
+
+    ctx = SimpleNamespace(controllr=SimpleNamespace(plan_list=plano_list))
+    monkeypatch.setattr(lim, "_planos", {})
+    monkeypatch.setattr(lim, "do_coletor", sem_coletor)
+    assert asyncio.run(lim.critico(ctx, 7)) == (-27.0, "controllr")
+    # Plano sem limite (0) e sem plano: padrão.
+    assert asyncio.run(lim.critico(ctx, 8)) == (-25.0, "padrao")
+    assert asyncio.run(lim.critico()) == (-25.0, "padrao")
+
+    async def coletor_28():
+        return -28.0
+
+    monkeypatch.setattr(lim, "do_coletor", coletor_28)
+    assert asyncio.run(lim.critico(ctx, 7)) == (-28.0, "coletor")
+
+
+def test_filtro_sinal_critico_usa_limite_gravado(pasta):
+    audit.registrar_auditoria(req(), sessao(), "os.finalizar", {"ticket_pk": 1, "sinal_onu": -26.0, "sinal_critico_dbm": -27.0})
+    audit.registrar_auditoria(req(), sessao(), "os.finalizar", {"ticket_pk": 2, "sinal_onu": -26.0})
+    assert [e["alvo"]["ticket_pk"] for e in audit.consultar(problema="sinal_ruim")[0]] == [2]
+
+
+def test_os_do_cliente_so_admin_e_campo_que_filtra(monkeypatch):
+    from app import config
+    from app.brbyteapi.controllr import AsyncControllr
+    from app.deps import get_current_session
+    from app.main import app
+
+    chamados = []
+
+    async def falso_post(self, caminho, body):
+        campo = "support_ticket.client_pk" if "support_ticket.client_pk" in body else "outro"
+        chamados.append(campo)
+        if campo == "support_ticket.client_pk":
+            return SimpleNamespace(success=True, total=2, results=[{"client_pk": 5, "op_pk": 1}, {"client_pk": 5, "op_pk": 2}])
+        return SimpleNamespace(success=True, total=1, results=[{"client_pk": 9}])
+
+    monkeypatch.setattr(AsyncControllr, "call_api_post", falso_post)
+    monkeypatch.setattr(config, "ADMIN_USUARIOS", {"chefe"})
+    c = TestClient(app)
+    try:
+        app.dependency_overrides[get_current_session] = lambda: sessao("joao")
+        assert c.get("/os/cliente/5").status_code == 403
+        app.dependency_overrides[get_current_session] = lambda: sessao("chefe")
+        r = c.get("/os/cliente/5")
+    finally:
+        app.dependency_overrides.clear()
+    assert r.status_code == 200 and [o["op_pk"] for o in r.json()["results"]] == [1, 2]

@@ -21,6 +21,8 @@ describe('calcularPotencia', () => {
     expect(calcularPotencia({ ...base, lido: -21.5 }).aviso).toMatch(/dentro do esperado/)
   })
   it('caminho longo cai em sinal crítico', () => {
-    expect(calcularPotencia({ ...base, splitters: ['1:8', '1:16'] }).nivel).toBe('critica')
+    // −24,1 dBm é alerta (crítico só abaixo de −25); 1:16 + 1:16 dá −27,3.
+    expect(calcularPotencia({ ...base, splitters: ['1:8', '1:16'] }).nivel).toBe('alerta')
+    expect(calcularPotencia({ ...base, splitters: ['1:16', '1:16'] }).nivel).toBe('critica')
   })
 })
