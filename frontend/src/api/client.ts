@@ -878,14 +878,14 @@ export interface ListarOrdensServicoResponse {
   total_controllr?: number
 }
 
-/** Todas as OS, em páginas de 100, até cobrir o total do Controllr. */
+/** Todas as OS, em páginas de 200, até cobrir o total do Controllr. */
 export function listarTodasOrdensServico(
   opcoes: { minhas?: boolean; abertas?: boolean },
 ): Promise<OrdemServicoDto[]> {
   return buscarTodasPaginas(async (start, limit) => {
     const resposta = await listarOrdensServico({ ...opcoes, start, limit })
     return { results: resposta.results, totalBruto: resposta.total_controllr }
-  }, 100)
+  }, 200)
 }
 
 export function listarOrdensServico(

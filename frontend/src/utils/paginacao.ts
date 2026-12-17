@@ -4,19 +4,27 @@ export interface PaginaBuscada<T> {
   totalBruto?: number
 }
 
-/** Avança pelo tamanho pedido (o backend filtra, a página pode vir menor). maxPaginas evita laço. */
+// Páginas buscadas ao mesmo tempo depois da 1ª (não sobrecarregar o Controllr).
+const PARALELO = 4
+
+/** 1ª página dá o total; as demais vêm em paralelo, na ordem. O backend filtra, a página pode vir menor. maxPaginas evita laço. */
 export async function buscarTodasPaginas<T>(
   buscar: (start: number, limit: number) => Promise<PaginaBuscada<T>>,
   tamanho: number,
   maxPaginas = 20,
 ): Promise<T[]> {
-  const todos: T[] = []
-  for (let pagina = 0; pagina < maxPaginas; pagina++) {
-    const start = pagina * tamanho
-    const resposta = await buscar(start, tamanho)
-    todos.push(...resposta.results)
-    const total = resposta.totalBruto
-    if (typeof total !== 'number' || start + tamanho >= total) break
+  const primeira = await buscar(0, tamanho)
+  const total = primeira.totalBruto
+  if (typeof total !== 'number' || tamanho >= total) return [...primeira.results]
+  const paginas = Math.min(maxPaginas, Math.ceil(total / tamanho))
+  const resto: T[][] = new Array(paginas - 1)
+  let proxima = 1
+  const trabalhador = async () => {
+    while (proxima < paginas) {
+      const pagina = proxima++
+      resto[pagina - 1] = (await buscar(pagina * tamanho, tamanho)).results
+    }
   }
-  return todos
+  await Promise.all(Array.from({ length: Math.min(PARALELO, paginas - 1) }, trabalhador))
+  return [...primeira.results, ...resto.flat()]
 }

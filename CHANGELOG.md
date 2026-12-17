@@ -7,6 +7,10 @@ e este projeto adere ao [Versionamento Semântico](https://semver.org/lang/pt-BR
 
 ## [Não lançado]
 
+### Corrigido
+
+- **Lista de OS mais rápida:** com muitas OS, vêm em páginas de 200, e as páginas depois da primeira são buscadas ao mesmo tempo.
+
 ## [1.44.0] - 2026-12-16
 
 ### Adicionado

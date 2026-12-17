@@ -40,7 +40,7 @@ async def listar_ordens_servico(
     abertas: bool = Query(default=True, description="Só OS agendadas e ainda não fechadas/canceladas"),
     ticket_pk: int | None = Query(default=None, description="Filtra pelas OS de um ticket específico"),
     start: int = Query(default=0, ge=0),
-    limit: int = Query(default=20, ge=1, le=100),
+    limit: int = Query(default=20, ge=1, le=200),
     ctx: AuthContext = Depends(get_auth_context),
 ) -> dict[str, Any]:
     condicoes: list[dict[str, Any]] = []
