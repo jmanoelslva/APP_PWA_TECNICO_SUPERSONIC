@@ -9,7 +9,7 @@ e este projeto adere ao [Versionamento Semântico](https://semver.org/lang/pt-BR
 
 ### Adicionado
 
-- **Editar CTO:** hub e número da CTO podem ser alterados no Mapa de CTOs; o nome é refeito no padrão, com a sigla atual, e a troca vai para a auditoria.
+- **Editar CTO:** sigla, hub e número da CTO podem ser alterados no Mapa de CTOs; o nome é refeito no padrão e a troca vai para a auditoria.
 
 ### Alterado
 

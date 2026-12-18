@@ -562,6 +562,7 @@ export function editarDp(
     cor?: string
     limite?: number
     descricao?: string
+    sigla?: string
     hub?: number
     numero?: number
   },

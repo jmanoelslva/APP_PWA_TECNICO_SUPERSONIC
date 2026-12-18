@@ -137,7 +137,8 @@ class EdicaoDp(BaseModel):
     limite: int | None = None
     # Vazio volta a ser "*", como no cadastro.
     descricao: str | None = Field(default=None, max_length=200)
-    # Hub e número juntos; a sigla continua a do nome atual.
+    # Hub e número juntos; sigla vazia mantém a do nome atual.
+    sigla: str | None = Field(default=None, max_length=6)
     hub: int | None = Field(default=None, ge=1, le=99)
     numero: int | None = Field(default=None, ge=1, le=99)
 
@@ -249,12 +250,17 @@ async def editar_dp(
         if nova != (str(atual.get("dp_desc") or "").strip() or "*"):
             descricao = nova
     nomes = None
+    if payload.sigla and payload.hub is None:
+        raise HTTPException(status_code=400, detail="Informe sigla, hub e número juntos.")
     if payload.hub is not None:
         partes = partes_do_nome(atual.get("dp_name"))
         if not partes:
             raise HTTPException(status_code=400, detail="Nome atual fora do padrão. Corrija no Controllr.")
-        if (partes[1], partes[2]) != (payload.hub, payload.numero):
-            nomes = nomes_da_cto(partes[0], payload.hub, payload.numero)
+        sigla = (payload.sigla or "").strip().upper() or partes[0]
+        if not re.fullmatch(r"[A-Z0-9]{2,6}", sigla):
+            raise HTTPException(status_code=400, detail="Informe a sigla da CTO (2 a 6 letras ou números).")
+        if partes != (sigla, payload.hub, payload.numero):
+            nomes = nomes_da_cto(sigla, payload.hub, payload.numero)
             existentes = await ctx.controllr.dp_list(corpo(where_eq("dp_name", nomes["dp_name"]), limit=5))
             if existentes.success and any(
                 str(r.get("dp_name") or "").upper() == nomes["dp_name"] and _inteiro(r.get("dp_pk")) != dp_pk

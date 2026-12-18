@@ -81,9 +81,9 @@ export default function ModalCto({
   const [setores, setSetores] = useState<SetorDpDto[] | null>(null)
   const [formatoNome, setFormatoNome] = useState(FORMATO_NOME_CTO)
   const [setorPk, setSetorPk] = useState('')
-  const [sigla, setSigla] = useState('')
-  // Edição: hub e número saem do nome atual; fora do padrão, não editáveis.
+  // Edição: sigla, hub e número saem do nome atual; fora do padrão, não editáveis.
   const [partesAtuais] = useState(() => (dp ? partesDoNome(dp.name) : null))
+  const [sigla, setSigla] = useState(partesAtuais?.sigla ?? '')
   const [hub, setHub] = useState(partesAtuais ? String(partesAtuais.hub) : '')
   const [numero, setNumero] = useState(partesAtuais ? String(partesAtuais.numero) : '')
   const [descricao, setDescricao] = useState(dp?.descricao ?? '')
@@ -157,18 +157,17 @@ export default function ModalCto({
   const setor = setores?.find((s) => String(s.pk) === setorPk) ?? null
   const hubN = Number(hub)
   const numeroN = Number(numero)
-  const hubNumeroValidos = Number.isInteger(hubN) && hubN >= 1 && Number.isInteger(numeroN) && numeroN >= 1
-  const nomeNovo = nova
-    ? setor && /^[A-Z0-9]{2,6}$/.test(sigla) && hubNumeroValidos
-      ? montarNome(formatoNome, sigla, hubN, numeroN)
-      : null
-    : partesAtuais && hubNumeroValidos
-      ? montarNome(formatoNome, partesAtuais.sigla, hubN, numeroN)
-      : null
-  const mudouNome = !nova && !!partesAtuais && !!nomeNovo && (hubN !== partesAtuais.hub || numeroN !== partesAtuais.numero)
+  const partesValidas =
+    /^[A-Z0-9]{2,6}$/.test(sigla) && Number.isInteger(hubN) && hubN >= 1 && Number.isInteger(numeroN) && numeroN >= 1
+  const nomeNovo = (nova ? !!setor : !!partesAtuais) && partesValidas ? montarNome(formatoNome, sigla, hubN, numeroN) : null
+  const mudouNome =
+    !nova &&
+    !!partesAtuais &&
+    !!nomeNovo &&
+    (sigla !== partesAtuais.sigla || hubN !== partesAtuais.hub || numeroN !== partesAtuais.numero)
   const nomeRepetido =
     (nova || mudouNome) && !!nomeNovo && existentes.some((n) => n.toUpperCase() === nomeNovo)
-  const hubNumeroIncompletos = !nova && !!partesAtuais && !hubNumeroValidos
+  const hubNumeroIncompletos = !nova && !!partesAtuais && !partesValidas
 
   // Cor antiga fora do padrão: ao salvar, vai o tom ABNT mais próximo.
   const corForaDoPadrao = !!dp?.cor && !!corAtual && dp.cor.toUpperCase() !== corAtual.hex
@@ -212,7 +211,7 @@ export default function ModalCto({
           ...(mudouCor ? { cor: cor as string } : {}),
           ...(mudouCapacidade ? { limite: Number(capacidade) } : {}),
           ...(mudouDescricao ? { descricao: descricaoLimpa } : {}),
-          ...(mudouNome ? { hub: hubN, numero: numeroN } : {}),
+          ...(mudouNome ? { sigla, hub: hubN, numero: numeroN } : {}),
           ...(posicao
             ? {
                 lat: posicao.lat,
@@ -305,6 +304,15 @@ export default function ModalCto({
 
         {!nova && partesAtuais && (
           <>
+            <label className="modal-cto-campo">
+              <span>Sigla</span>
+              <input
+                className="campo"
+                autoCapitalize="characters"
+                value={sigla}
+                onChange={(e) => setSigla(e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6))}
+              />
+            </label>
             <div className="modal-cto-par">
               <label className="modal-cto-campo">
                 <span>Hub</span>
@@ -317,7 +325,7 @@ export default function ModalCto({
             </div>
             {(mudouNome || hubNumeroIncompletos) && (
               <p className={`modal-cto-nome${nomeRepetido || hubNumeroIncompletos ? ' modal-cto-alerta' : ''}`}>
-                {hubNumeroIncompletos ? 'Informe o hub e o número.' : nomeRepetido ? `${nomeNovo} já existe.` : `Novo nome: ${nomeNovo}`}
+                {hubNumeroIncompletos ? 'Informe a sigla, o hub e o número.' : nomeRepetido ? `${nomeNovo} já existe.` : `Novo nome: ${nomeNovo}`}
               </p>
             )}
           </>
