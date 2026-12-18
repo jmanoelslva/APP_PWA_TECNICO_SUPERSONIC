@@ -9,6 +9,7 @@ import { useFecharComVoltar } from '../../hooks/useFecharComVoltar'
 import { CORES } from '../../utils/cores'
 import { CORES_FIBRA, corMaisProxima } from '../../utils/coresFibra'
 import { lerCoordenadas } from '../../utils/coordenadas'
+import { FORMATO_NOME_CTO, montarNome, partesDoNome } from '../../utils/nomeCto'
 import { PRECISAO_MAXIMA_ACEITAVEL_M, PRECISAO_SUFICIENTE_M, distanciaMetros, formatarDistancia, obterMelhorLocalizacao } from '../conexao/localizacao'
 import './ModalCto.css'
 
@@ -78,11 +79,13 @@ export default function ModalCto({
   const [partida, setPartida] = useState<{ lat: number; lng: number } | null>(null)
   const [salvando, setSalvando] = useState(false)
   const [setores, setSetores] = useState<SetorDpDto[] | null>(null)
-  const [formatoNome, setFormatoNome] = useState('{sigla}-CTO-{hub}.{numero}')
+  const [formatoNome, setFormatoNome] = useState(FORMATO_NOME_CTO)
   const [setorPk, setSetorPk] = useState('')
   const [sigla, setSigla] = useState('')
-  const [hub, setHub] = useState('')
-  const [numero, setNumero] = useState('')
+  // Edição: hub e número saem do nome atual; fora do padrão, não editáveis.
+  const [partesAtuais] = useState(() => (dp ? partesDoNome(dp.name) : null))
+  const [hub, setHub] = useState(partesAtuais ? String(partesAtuais.hub) : '')
+  const [numero, setNumero] = useState(partesAtuais ? String(partesAtuais.numero) : '')
   const [descricao, setDescricao] = useState(dp?.descricao ?? '')
   const { pode } = usePermissao()
   const [confirmarExclusao, setConfirmarExclusao] = useState(false)
@@ -154,11 +157,18 @@ export default function ModalCto({
   const setor = setores?.find((s) => String(s.pk) === setorPk) ?? null
   const hubN = Number(hub)
   const numeroN = Number(numero)
-  const nomeNovo =
-    setor && /^[A-Z0-9]{2,6}$/.test(sigla) && Number.isInteger(hubN) && hubN >= 1 && Number.isInteger(numeroN) && numeroN >= 1
-      ? formatoNome.replace('{sigla}', sigla).replace('{hub}', String(hubN)).replace('{numero}', String(numeroN))
+  const hubNumeroValidos = Number.isInteger(hubN) && hubN >= 1 && Number.isInteger(numeroN) && numeroN >= 1
+  const nomeNovo = nova
+    ? setor && /^[A-Z0-9]{2,6}$/.test(sigla) && hubNumeroValidos
+      ? montarNome(formatoNome, sigla, hubN, numeroN)
       : null
-  const nomeRepetido = !!nomeNovo && existentes.some((n) => n.toUpperCase() === nomeNovo)
+    : partesAtuais && hubNumeroValidos
+      ? montarNome(formatoNome, partesAtuais.sigla, hubN, numeroN)
+      : null
+  const mudouNome = !nova && !!partesAtuais && !!nomeNovo && (hubN !== partesAtuais.hub || numeroN !== partesAtuais.numero)
+  const nomeRepetido =
+    (nova || mudouNome) && !!nomeNovo && existentes.some((n) => n.toUpperCase() === nomeNovo)
+  const hubNumeroIncompletos = !nova && !!partesAtuais && !hubNumeroValidos
 
   // Cor antiga fora do padrão: ao salvar, vai o tom ABNT mais próximo.
   const corForaDoPadrao = !!dp?.cor && !!corAtual && dp.cor.toUpperCase() !== corAtual.hex
@@ -168,7 +178,7 @@ export default function ModalCto({
   const mudouDescricao = !nova && descricaoLimpa !== (dp?.descricao ?? '')
   const podeSalvar = nova
     ? !!nomeNovo && !nomeRepetido && !!cor && !!posicao && !lendoGps
-    : !lendoGps && (mudouCor || mudouCapacidade || mudouDescricao || !!posicao)
+    : !lendoGps && !nomeRepetido && !hubNumeroIncompletos && (mudouCor || mudouCapacidade || mudouDescricao || mudouNome || !!posicao)
   const faltaParaSalvar = !nova || podeSalvar || salvando
     ? null
     : [
@@ -202,6 +212,7 @@ export default function ModalCto({
           ...(mudouCor ? { cor: cor as string } : {}),
           ...(mudouCapacidade ? { limite: Number(capacidade) } : {}),
           ...(mudouDescricao ? { descricao: descricaoLimpa } : {}),
+          ...(mudouNome ? { hub: hubN, numero: numeroN } : {}),
           ...(posicao
             ? {
                 lat: posicao.lat,
@@ -211,7 +222,7 @@ export default function ModalCto({
               }
             : {}),
         })
-        toast(`${(dp as DpDto).name} atualizada.`, 'sucesso')
+        toast(`${mudouNome ? nomeNovo : (dp as DpDto).name} atualizada.`, 'sucesso')
       }
       onSalvo()
     } catch (excecao) {
@@ -289,6 +300,26 @@ export default function ModalCto({
             <p className={`modal-cto-nome${nomeRepetido ? ' modal-cto-alerta' : ''}`}>
               {nomeNovo ? (nomeRepetido ? `${nomeNovo} já existe.` : `Nome: ${nomeNovo}`) : 'Escolha o setor e informe a sigla, o hub e o número.'}
             </p>
+          </>
+        )}
+
+        {!nova && partesAtuais && (
+          <>
+            <div className="modal-cto-par">
+              <label className="modal-cto-campo">
+                <span>Hub</span>
+                <input className="campo" inputMode="numeric" value={hub} onChange={(e) => setHub(e.target.value.replace(/\D/g, '').slice(0, 2))} />
+              </label>
+              <label className="modal-cto-campo">
+                <span>Nº da CTO</span>
+                <input className="campo" inputMode="numeric" value={numero} onChange={(e) => setNumero(e.target.value.replace(/\D/g, '').slice(0, 2))} />
+              </label>
+            </div>
+            {(mudouNome || hubNumeroIncompletos) && (
+              <p className={`modal-cto-nome${nomeRepetido || hubNumeroIncompletos ? ' modal-cto-alerta' : ''}`}>
+                {hubNumeroIncompletos ? 'Informe o hub e o número.' : nomeRepetido ? `${nomeNovo} já existe.` : `Novo nome: ${nomeNovo}`}
+              </p>
+            )}
           </>
         )}
 

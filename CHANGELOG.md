@@ -7,6 +7,10 @@ e este projeto adere ao [Versionamento Semântico](https://semver.org/lang/pt-BR
 
 ## [Não lançado]
 
+### Adicionado
+
+- **Editar CTO:** hub e número da CTO podem ser alterados no Mapa de CTOs; o nome é refeito no padrão, com a sigla atual, e a troca vai para a auditoria.
+
 ### Alterado
 
 - **Sinal da OLT:** faixa do RX da OLT passou a ser boa até −27 dBm, atenção até −29 dBm e crítica abaixo disso.

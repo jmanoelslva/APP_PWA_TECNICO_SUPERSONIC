@@ -137,6 +137,9 @@ class EdicaoDp(BaseModel):
     limite: int | None = None
     # Vazio volta a ser "*", como no cadastro.
     descricao: str | None = Field(default=None, max_length=200)
+    # Hub e número juntos; a sigla continua a do nome atual.
+    hub: int | None = Field(default=None, ge=1, le=99)
+    numero: int | None = Field(default=None, ge=1, le=99)
 
 
 class NovaDp(BaseModel):
@@ -209,6 +212,15 @@ def nomes_da_cto(sigla: str, hub: int, numero: int) -> dict[str, str]:
     return nomes
 
 
+def partes_do_nome(nome: Any) -> tuple[str, int, int] | None:
+    """"VSJ-CTO-1.3" → ("VSJ", 1, 3); None fora de FORMATO_NOME_CTO."""
+    padrao = re.escape(FORMATO_NOME_CTO)
+    for chave, grupo in (("sigla", r"([A-Z0-9]{2,6})"), ("hub", r"(\d{1,2})"), ("numero", r"(\d{1,2})")):
+        padrao = padrao.replace(re.escape("{" + chave + "}"), grupo)
+    achado = re.fullmatch(padrao, str(nome or "").strip().upper())
+    return (achado.group(1), int(achado.group(2)), int(achado.group(3))) if achado else None
+
+
 async def _registro_cru(ctx: AuthContext, dp_pk: int) -> dict[str, Any]:
     resposta = await ctx.controllr.dp_list(corpo(where_eq("dp_pk", dp_pk), limit=1))
     if not resposta.success:
@@ -223,9 +235,11 @@ async def _registro_cru(ctx: AuthContext, dp_pk: int) -> dict[str, Any]:
 async def editar_dp(
     dp_pk: int, payload: EdicaoDp, request: Request, ctx: AuthContext = Depends(exigir("cto_editar"))
 ) -> dict[str, Any]:
-    """Posição (GPS, mapa ou coordenadas), cor (12 cores ABNT) e capacidade da CTO."""
+    """Posição (GPS, mapa ou coordenadas), cor (12 cores ABNT), capacidade, hub e número da CTO."""
     if (payload.lat is None) != (payload.lng is None):
         raise HTTPException(status_code=400, detail="Informe latitude e longitude juntas.")
+    if (payload.hub is None) != (payload.numero is None):
+        raise HTTPException(status_code=400, detail="Informe hub e número juntos.")
     cor = _cor_valida(payload.cor)
     limite = _capacidade_valida(payload.limite)
     atual = await _registro_cru(ctx, dp_pk)
@@ -234,12 +248,29 @@ async def editar_dp(
         nova = _descricao_para_gravar(payload.descricao)
         if nova != (str(atual.get("dp_desc") or "").strip() or "*"):
             descricao = nova
-    if payload.lat is None and cor is None and limite is None and descricao is None:
+    nomes = None
+    if payload.hub is not None:
+        partes = partes_do_nome(atual.get("dp_name"))
+        if not partes:
+            raise HTTPException(status_code=400, detail="Nome atual fora do padrão. Corrija no Controllr.")
+        if (partes[1], partes[2]) != (payload.hub, payload.numero):
+            nomes = nomes_da_cto(partes[0], payload.hub, payload.numero)
+            existentes = await ctx.controllr.dp_list(corpo(where_eq("dp_name", nomes["dp_name"]), limit=5))
+            if existentes.success and any(
+                str(r.get("dp_name") or "").upper() == nomes["dp_name"] and _inteiro(r.get("dp_pk")) != dp_pk
+                for r in existentes.results
+            ):
+                raise HTTPException(status_code=409, detail=f"Já existe a {nomes['dp_name']}.")
+    if payload.lat is None and cor is None and limite is None and descricao is None and nomes is None:
         raise HTTPException(status_code=400, detail="Nada para alterar.")
 
     formulario = {campo: ("" if atual.get(campo) is None else atual.get(campo)) for campo in CAMPOS_FORMULARIO}
     alvo: dict[str, Any] = {"dp_pk": dp_pk, "cto": atual.get("dp_name")}
     alteracoes: list[dict[str, Any]] = []
+    if nomes is not None:
+        # Sem PREENCHER_IDS_CTO, dp_id/dp_code/dp_num ficam como estão.
+        formulario.update(nomes if PREENCHER_IDS_CTO else {"dp_name": nomes["dp_name"]})
+        alteracoes.append({"rotulo": "Nome", "antes": atual.get("dp_name"), "depois": nomes["dp_name"]})
     if payload.lat is not None:
         formulario["dp_lat"] = f"{payload.lat:.8f}"
         formulario["dp_lng"] = f"{payload.lng:.8f}"

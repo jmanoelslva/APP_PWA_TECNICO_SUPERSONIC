@@ -7,7 +7,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from app import audit
-from app.routers.dp import nomes_da_cto, sigla_do_setor
+from app.routers.dp import nomes_da_cto, partes_do_nome, sigla_do_setor
 from app.sessions import TechnicianSession
 
 REGISTRO = {
@@ -127,6 +127,32 @@ def test_descricao_grava_e_vazia_volta_a_asterisco(cliente, monkeypatch):
     assert cliente.post("/dp/802/editar", json={"descricao": ""}).status_code == 400
     cliente.post("/dp/criar", json={"setor_pk": 16, "hub": 2, "numero": 7, "limite": 8, "cor": "#FF0000", "lat": -9.6, "lng": -36.6})
     assert enviados["create"]["dp_desc"] == "*"
+
+
+def test_editar_hub_e_numero_renomeia_com_a_sigla_atual(cliente, monkeypatch):
+    monkeypatch.setitem(REGISTRO, "dp_name", "SPE-CTO1.3")
+    enviados = falso_controllr(monkeypatch)
+    r = cliente.post("/dp/802/editar", json={"hub": 2, "numero": 11})
+    assert r.status_code == 200
+    f = enviados["update"]
+    assert (f["dp_name"], f["dp_id"], f["dp_code"], f["dp_num"]) == ("SPE-CTO2.11", "SPE-H02-11", "SPE-H02", "11")
+    assert f["dp_color"] == "#FFFFFF" and f["ds_pk"] == "16"
+    (ev,), _ = audit.consultar()
+    assert ev["alvo"]["alteracoes"][0] == {"rotulo": "Nome", "antes": "SPE-CTO1.3", "depois": "SPE-CTO2.11"}
+    # Mesmo hub e número não é alteração; só um dos dois é recusado.
+    assert cliente.post("/dp/802/editar", json={"hub": 1, "numero": 3}).status_code == 400
+    assert cliente.post("/dp/802/editar", json={"hub": 2}).status_code == 400
+
+
+def test_editar_para_nome_de_outra_cto_recusa(cliente, monkeypatch):
+    monkeypatch.setitem(REGISTRO, "dp_name", "SPE-CTO1.3")
+    falso_controllr(monkeypatch, existentes=[{"dp_pk": 900, "dp_name": "SPE-CTO2.7"}])
+    assert cliente.post("/dp/802/editar", json={"hub": 2, "numero": 7}).status_code == 409
+
+
+def test_partes_do_nome():
+    assert partes_do_nome("SPE-CTO1.3") == ("SPE", 1, 3)
+    assert partes_do_nome("CTO PRAÇA") is None
 
 
 def controllr_exclusao(monkeypatch, *, conexoes=(), delete_ok=True, status=200):
