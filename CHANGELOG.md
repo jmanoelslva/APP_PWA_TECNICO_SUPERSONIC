@@ -7,6 +7,8 @@ e este projeto adere ao [Versionamento Semântico](https://semver.org/lang/pt-BR
 
 ## [Não lançado]
 
+## [1.46.0] - 2026-12-19
+
 ### Adicionado
 
 - **Editar CTO:** sigla, hub e número da CTO podem ser alterados no Mapa de CTOs; o nome é refeito no padrão e a troca vai para a auditoria.
@@ -1476,6 +1478,7 @@ aplicativo.
 - Link de Contrato na tela de ONU.
 
 [não lançado]: https://github.com/jmanoelslva/APP_PWA_TECNICO_SUPERSONIC/compare/v1.44.0...HEAD
+[1.46.0]: https://github.com/jmanoelslva/APP_PWA_TECNICO_SUPERSONIC/compare/v1.45.0...v1.46.0
 [1.45.0]: https://github.com/jmanoelslva/APP_PWA_TECNICO_SUPERSONIC/compare/v1.44.0...v1.45.0
 [1.44.0]: https://github.com/jmanoelslva/APP_PWA_TECNICO_SUPERSONIC/compare/v1.43.0...v1.44.0
 [1.43.0]: https://github.com/jmanoelslva/APP_PWA_TECNICO_SUPERSONIC/compare/v1.42.0...v1.43.0
