@@ -7,7 +7,7 @@ from fastapi import FastAPI, HTTPException, Request
 from fastapi.exception_handlers import http_exception_handler
 from fastapi.middleware.cors import CORSMiddleware
 
-from . import sessions, vigia_os
+from . import renovacao, sessions, vigia_os
 from .brbyteapi import sessao_http
 from .audit import registrar_falha
 from .config import APP_VERSION, CORS_ALLOW_ORIGINS, SESSION_COOKIE_NAME
@@ -46,12 +46,16 @@ if not _log_app.handlers:
 async def ciclo_de_vida(_app: FastAPI) -> AsyncIterator[None]:
     # Sessões gravadas antes do reinício: atualizar o app não derruba ninguém.
     sessions.carregar()
+    tarefa_renovacao = asyncio.create_task(renovacao.rodar())
     tarefa = asyncio.create_task(vigia_os.rodar()) if vigia_os.configurado() else None
     if tarefa is None:
         logger.info("Avisos de OS desligados (sem CONTROLLR_CONSULTA_* ou VAPID_* no backend.env)")
     try:
         yield
     finally:
+        tarefa_renovacao.cancel()
+        with contextlib.suppress(asyncio.CancelledError):
+            await tarefa_renovacao
         if tarefa is not None:
             tarefa.cancel()
             with contextlib.suppress(asyncio.CancelledError):

@@ -24,6 +24,12 @@ class TechnicianSession:
     controllr_checked_at: float = 0.0
     # None = não consultado; "" = sem nome (vale o username).
     nome: str | None = None
+    # Última requisição do técnico; base do limite de inatividade (não é gravado: reinício conta como uso).
+    ultimo_uso: float = 0.0
+
+    def __post_init__(self) -> None:
+        if not self.ultimo_uso:
+            self.ultimo_uso = time.time()
 
 
 _sessions: dict[str, TechnicianSession] = {}
@@ -138,6 +144,10 @@ def get_session(session_id: str | None) -> TechnicianSession | None:
     if not session_id:
         return None
     return _sessions.get(session_id)
+
+
+def listar() -> list[TechnicianSession]:
+    return list(_sessions.values())
 
 
 def delete_session(session_id: str | None) -> None:

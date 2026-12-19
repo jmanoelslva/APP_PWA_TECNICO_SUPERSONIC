@@ -7,7 +7,7 @@ from fastapi import Cookie, Depends, HTTPException
 
 from .brbyteapi import sessao_http
 from .brbyteapi.controllr import AsyncControllr
-from .config import CONTROLLR_LIVENESS_CHECK_SECONDS, CONTROLLR_URL, SESSION_COOKIE_NAME
+from .config import CONTROLLR_LIVENESS_CHECK_SECONDS, CONTROLLR_URL, SESSAO_INATIVIDADE_MINUTOS, SESSION_COOKIE_NAME
 from .sessions import TechnicianSession, delete_session, get_session
 
 logger = logging.getLogger(__name__)
@@ -56,6 +56,10 @@ async def _controllr_sessao_viva(cookie: str) -> bool:
         return True
 
 
+def inativa(session: TechnicianSession, agora: float) -> bool:
+    return agora - session.ultimo_uso > SESSAO_INATIVIDADE_MINUTOS * 60
+
+
 async def get_current_session(
     tecsession: str | None = Cookie(default=None, alias=SESSION_COOKIE_NAME),
 ) -> TechnicianSession:
@@ -63,8 +67,14 @@ async def get_current_session(
     if session is None:
         raise HTTPException(status_code=401, detail="Sessão expirada ou inexistente.")
 
-    # Checa no máximo a cada CONTROLLR_LIVENESS_CHECK_SECONDS.
     agora = time.time()
+    if inativa(session, agora):
+        await encerrar_sessao_controllr(session.username, session.controllr_cookie)
+        delete_session(tecsession)
+        raise HTTPException(status_code=401, detail="Sessão encerrada por inatividade.")
+    session.ultimo_uso = agora
+
+    # Checa no máximo a cada CONTROLLR_LIVENESS_CHECK_SECONDS.
     if (agora - session.controllr_checked_at) > CONTROLLR_LIVENESS_CHECK_SECONDS:
         if not await _controllr_sessao_viva(session.controllr_cookie):
             await encerrar_sessao_controllr(session.username, session.controllr_cookie)
