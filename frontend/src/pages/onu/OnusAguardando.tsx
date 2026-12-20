@@ -182,8 +182,8 @@ function ModalProvisionar({
   }
 
   return (
-    <div className="onu-modal-fundo" onClick={() => etapa === 'editar' && onFechar()}>
-      <div className="onu-modal" onClick={(e) => e.stopPropagation()}>
+    <div className="onu-modal-fundo folha-fundo" onClick={() => etapa === 'editar' && onFechar()}>
+      <div className="onu-modal folha" onClick={(e) => e.stopPropagation()}>
         <h2>Registrar ONU na OLT</h2>
         <p className="onu-modal-texto">
           <strong>{onu.serial}</strong>

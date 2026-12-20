@@ -1223,8 +1223,8 @@ function DetalheOrdemServicoConteudo() {
                 )}
 
                 {fotoVendo && (
-                  <div className="detalhe-ordem-modal-fundo" onClick={() => setFotoVendo(null)}>
-                    <div className="detalhe-ordem-modal detalhe-ordem-foto-vendo" onClick={(evento) => evento.stopPropagation()}>
+                  <div className="detalhe-ordem-modal-fundo folha-fundo" onClick={() => setFotoVendo(null)}>
+                    <div className="detalhe-ordem-modal folha detalhe-ordem-foto-vendo" onClick={(evento) => evento.stopPropagation()}>
                       <h2>{fotoVendo.rotulo}</h2>
                       <img src={fotosCheiasRef.current[fotoVendo.chave] ?? miniaturas[fotoVendo.chave]} alt={fotoVendo.rotulo} />
                       <div className="detalhe-ordem-modal-acoes">
@@ -1247,8 +1247,8 @@ function DetalheOrdemServicoConteudo() {
                 )}
 
                 {dispensando && (
-                  <div className="detalhe-ordem-modal-fundo" onClick={() => setDispensando(null)}>
-                    <div className="detalhe-ordem-modal" onClick={(evento) => evento.stopPropagation()}>
+                  <div className="detalhe-ordem-modal-fundo folha-fundo" onClick={() => setDispensando(null)}>
+                    <div className="detalhe-ordem-modal folha" onClick={(evento) => evento.stopPropagation()}>
                       <h2>Sem foto: {dispensando.rotulo}</h2>
                       <p className="detalhe-ordem-modal-texto">Por que não foi possível? O motivo vai na descrição da OS.</p>
                       <div className="detalhe-ordem-motivos">

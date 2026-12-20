@@ -131,8 +131,8 @@ export function ModalTemplate({
     templates.some((t) => t.pk === atual) ? atual : templates[0]?.pk,
   )
   return (
-    <div className="onu-modal-fundo" onClick={() => !salvando && onCancelar()}>
-      <div className="onu-modal" onClick={(e) => e.stopPropagation()}>
+    <div className="onu-modal-fundo folha-fundo" onClick={() => !salvando && onCancelar()}>
+      <div className="onu-modal folha" onClick={(e) => e.stopPropagation()}>
         <h2>Template de WAN</h2>
         <p className="onu-modal-texto">A configuração da ONU é reaplicada com o template escolhido.</p>
         <SeletorTemplate templates={templates} escolhido={escolhido} onEscolher={setEscolhido} desabilitado={salvando} />
