@@ -19,6 +19,10 @@ e este projeto adere ao [Versionamento Semântico](https://semver.org/lang/pt-BR
 - **Pendências ao finalizar a OS:** só itens pendentes entram na lista; sinal em atenção aparece apenas no quadro "Antes de finalizar".
 - **Sessão do técnico:** o backend renova o lease do Controllr a cada 5 minutos; o técnico fica conectado até 30 minutos sem uso, sem novo login (`SESSAO_INATIVIDADE_MINUTOS`, `CONTROLLR_RENOVACAO_SEGUNDOS`).
 
+### Corrigido
+
+- **Janelas fora da tela:** as janelas de template da ONU, de ONU aguardando registro e de fotos da OS (ver foto e sem foto) abriam abaixo da área visível; agora abrem sobre a tela, como as demais.
+
 ## [1.45.0] - 2026-12-16
 
 ### Adicionado
