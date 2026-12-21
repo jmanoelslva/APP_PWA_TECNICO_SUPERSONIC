@@ -6,7 +6,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query
 
 from ..deps import AuthContext, get_auth_context
 from ..http_errors import detalhe_erro
-from ..where import OPER_EQ, OPER_ILIKE, OPER_IN, corpo, where_and, where_eq
+from ..where import OPER_EQ, OPER_ILIKE, OPER_IN, OPER_IS, corpo, where_and, where_eq
 
 # Todos menos 0 Desativado, como o painel (CONTROLLR_API_NOTES.md, seção 6).
 _CONTRATO_HABILITADO = [1, 2, 3, 4, 5]
@@ -59,6 +59,33 @@ async def _itens_contrato(ctx: AuthContext, contract_pk: int) -> list[dict[str, 
         corpo(where_eq("item.contract_pk", contract_pk), sort="contract_pk", dir="ASC"),
     )
     return resposta.results if resposta.success else []
+
+
+_CAMPOS_EQUIPAMENTO = (
+    "contract_item_pk", "contract_pk", "contract_item_description", "contract_item_tag", "contract_item_rent",
+    "equipment_pk", "equipment_name", "equipment_number", "equipment_mac",
+)
+
+
+async def _equipamentos_por_contrato(ctx: AuthContext, contract_pks: list[int]) -> dict[int, list[dict[str, Any]]]:
+    # Comodato do painel (Estoque > Comodato). Filtro exige "contract_item." (sem prefixo é ignorado).
+    if not contract_pks:
+        return {}
+    resposta = await ctx.controllr.call_api_post(
+        "/controllrctl/stock_lend/list",
+        corpo(
+            where_and(
+                {"field": "contract_item_deleted", "oper": OPER_IS, "value": False},
+                {"field": "contract_item.contract_pk", "oper": OPER_IN, "value": contract_pks},
+            ),
+            start=0, limit=200, filter_complete=1, sort="contract_item_pk", dir="ASC",
+        ),
+    )
+    saida: dict[int, list[dict[str, Any]]] = {}
+    for item in resposta.results if resposta.success else []:
+        if item.get("contract_pk") in contract_pks:
+            saida.setdefault(item["contract_pk"], []).append({k: item.get(k) for k in _CAMPOS_EQUIPAMENTO})
+    return saida
 
 
 @router.get("/busca")
@@ -195,6 +222,9 @@ async def detalhe_cliente(client_pk: int, ctx: AuthContext = Depends(get_auth_co
     itens = await _em_paralelo(_itens_contrato(ctx, pk) for pk in contratos_por_pk)
     for contrato, itens_do_contrato in zip(contratos_por_pk.values(), itens):
         contrato["itens"] = itens_do_contrato
+    equipamentos = await _equipamentos_por_contrato(ctx, list(contratos_por_pk))
+    for pk, contrato in contratos_por_pk.items():
+        contrato["equipamentos"] = equipamentos.get(pk, [])
 
     # Telefones com phone_pk (client_phones é só resumo), para editar em routers/telefones.py.
 

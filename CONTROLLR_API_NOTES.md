@@ -426,6 +426,13 @@ não dispara nada — conferido lendo `window.__capturas` (nenhuma chamada a
 - Itens do contrato: `/controllrctl/contract/svclist`, sem wrapper no
   pacote vendorizado (chamada direta). Filtro confirmado (no app
   cliente de referência): `item.contract_pk` (com prefixo).
+- Equipamentos do contrato (comodato, Estoque > Comodato no painel):
+  `/controllrctl/stock_lend/list` com `filter_complete=1`. Filtro por
+  contrato exige `contract_item.contract_pk` (sem prefixo é ignorado e
+  volta tudo). Item tipo 5; campos úteis: `equipment_name`,
+  `equipment_mac`, `equipment_number`, `contract_item_description`,
+  `contract_item_tag` (MAC quando não há equipamento do estoque),
+  `contract_item_rent` (comodato).
 
 ---
 

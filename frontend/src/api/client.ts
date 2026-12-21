@@ -241,6 +241,19 @@ export interface ItemContratoDto {
   plan_pk?: number
 }
 
+// Comodato (stock_lend/list): roteador, ONU etc. vinculados ao contrato.
+export interface EquipamentoContratoDto {
+  contract_item_pk?: number
+  contract_pk?: number
+  contract_item_description?: string | null
+  contract_item_tag?: string | null
+  contract_item_rent?: boolean
+  equipment_pk?: number | null
+  equipment_name?: string | null
+  equipment_number?: string | null
+  equipment_mac?: string | null
+}
+
 export interface ContratoDto {
   contract_pk?: number
   contract_number?: number
@@ -252,6 +265,7 @@ export interface ContratoDto {
   contract_sign_date?: string
   contract_sign_doc_link?: string
   itens?: ItemContratoDto[]
+  equipamentos?: EquipamentoContratoDto[]
   [chave: string]: unknown
 }
 

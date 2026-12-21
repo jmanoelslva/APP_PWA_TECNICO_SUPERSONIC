@@ -388,6 +388,32 @@ function DetalheClienteConteudo() {
                           ))}
                         </div>
                       )}
+                      {contrato.equipamentos && contrato.equipamentos.length > 0 && (
+                        <div className="detalhe-cliente-itens">
+                          <span className="detalhe-cliente-itens-titulo">Equipamentos</span>
+                          {contrato.equipamentos.map((equip, indiceEquip) => {
+                            const mac = equip.equipment_mac || equip.contract_item_tag
+                            return (
+                              <div key={equip.contract_item_pk ?? indiceEquip} className="detalhe-cliente-equip">
+                                <span className="detalhe-cliente-equip-nome">
+                                  {equip.equipment_name || equip.contract_item_description || 'Equipamento'}
+                                </span>
+                                {(mac || equip.equipment_number || equip.contract_item_rent) && (
+                                  <span className="detalhe-cliente-equip-info">
+                                    {[
+                                      mac && `MAC ${mac}`,
+                                      equip.equipment_number && `Nº ${equip.equipment_number}`,
+                                      equip.contract_item_rent && 'Comodato',
+                                    ]
+                                      .filter(Boolean)
+                                      .join(' · ')}
+                                  </span>
+                                )}
+                              </div>
+                            )
+                          })}
+                        </div>
+                      )}
                       {/* Contrato ainda não assinado: destaca a assinatura como
                           ação principal — é o que o técnico faz na visita,
                           entregando o aparelho para o cliente assinar ali mesmo

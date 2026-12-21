@@ -147,6 +147,26 @@
   font-weight: 700;
 }
 
+.detalhe-cliente-equip {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  padding: 4px 0;
+  font-size: 12px;
+}
+
+.detalhe-cliente-equip-nome {
+  color: var(--cor-texto);
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.detalhe-cliente-equip-info {
+  color: var(--cor-texto-secundario);
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+
 .detalhe-cliente-resumo-grid {
   display: grid;
   grid-template-columns: repeat(2, 1fr);
