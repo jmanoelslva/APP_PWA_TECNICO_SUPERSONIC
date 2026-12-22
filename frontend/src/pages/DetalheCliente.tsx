@@ -46,6 +46,7 @@ import {
 } from '../utils/formatacao'
 import './DetalheCliente.css'
 import OsDoCliente from './OsDoCliente'
+import ListaLogControllr from '../components/ListaLogControllr'
 import { useSessao } from '../auth/useSessao'
 import { formatarTempoDesdeColeta } from './onu/formato'
 import { useFecharComVoltar } from '../hooks/useFecharComVoltar'
@@ -86,7 +87,7 @@ function camposAssinaturaExtra(contrato: ContratoDto): Array<[string, string, st
     .map(([chave, valor]) => [chave, rotuloCampoAssinatura(chave), String(valor)])
 }
 
-type AbaCliente = 'conexoes' | 'contratos' | 'contato' | 'os'
+type AbaCliente = 'conexoes' | 'contratos' | 'contato' | 'os' | 'log'
 
 const ABAS: Aba<AbaCliente>[] = [
   { chave: 'conexoes', rotulo: 'Conexões' },
@@ -94,12 +95,13 @@ const ABAS: Aba<AbaCliente>[] = [
   { chave: 'contato', rotulo: 'Contato' },
 ]
 const ABA_OS: Aba<AbaCliente> = { chave: 'os', rotulo: 'OS' }
+const ABA_LOG: Aba<AbaCliente> = { chave: 'log', rotulo: 'Log' }
 
 function DetalheClienteConteudo() {
   const { clientPk } = useParams<{ clientPk: string }>()
-  // Aba "OS" (todas as OS do cliente) só para o admin.
+  // Abas "OS" (todas as OS do cliente) e "Log" (Controllr) só para o admin.
   const admin = useSessao().tecnico?.admin === true
-  const abas = admin ? [...ABAS, ABA_OS] : ABAS
+  const abas = admin ? [...ABAS, ABA_OS, ABA_LOG] : ABAS
   const [aba, setAba] = useAbaLembrada('supersonic-tecnico-aba-cliente', abas, clientPk)
   const pk = Number(clientPk)
   const { toast } = useToast()
@@ -241,6 +243,8 @@ function DetalheClienteConteudo() {
             <Abas abas={abas} ativa={aba} onEscolher={setAba} rotulo="Partes do cliente" />
 
             {aba === 'os' && admin && <OsDoCliente clientPk={pk} />}
+
+            {aba === 'log' && admin && <ListaLogControllr clientPk={pk} />}
 
             {aba === 'conexoes' && (
               <section className="detalhe-cliente-secao">

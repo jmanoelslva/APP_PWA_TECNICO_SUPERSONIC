@@ -1331,6 +1331,40 @@ export function listarAuditoria(filtro: {
 }
 
 // ---------------------------------------------------------------------
+// Log do sistema Controllr (só admin)
+// ---------------------------------------------------------------------
+
+export interface EventoLogControllr {
+  pk: number
+  quando: string
+  falha: boolean
+  // Gravado pelo próprio Controllr (rotina), não por um clique no painel.
+  sistema: boolean
+  codigo: number
+  acao: string
+  url: string
+  item: number | null
+  ref: string | null
+  usuario: string | null
+  ip: string | null
+  client_pk: number | null
+  campos: { nome: string; valor: string }[]
+}
+
+export function listarLogControllr(filtro: {
+  client_pk?: number
+  de?: string
+  ate?: string
+  usuario?: string
+  busca?: string
+  area?: string
+  origem?: string
+  inicio?: number
+}): Promise<{ eventos: EventoLogControllr[]; total: number; mais: boolean }> {
+  return get('log-controllr', filtro)
+}
+
+// ---------------------------------------------------------------------
 // Avisos de OS nova (Web Push)
 // ---------------------------------------------------------------------
 

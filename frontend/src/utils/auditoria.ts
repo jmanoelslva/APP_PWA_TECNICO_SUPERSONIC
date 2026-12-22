@@ -188,10 +188,10 @@ export function detalhes(alvo: Alvo, acao?: string): Detalhe[] {
 
 // ------------------------------------------------------------- dias
 
-export interface DiaAuditoria {
+export interface DiaAuditoria<T = EventoAuditoria> {
   dia: string // AAAA-MM-DD
   titulo: string
-  eventos: EventoAuditoria[]
+  eventos: T[]
 }
 
 const DIAS_SEMANA = ['domingo', 'segunda', 'terça', 'quarta', 'quinta', 'sexta', 'sábado']
@@ -213,8 +213,8 @@ export function tituloDia(dia: string, agora = new Date()): string {
 }
 
 /** Eventos já vêm do mais novo para o mais antigo; agrupa mantendo a ordem. */
-export function agruparPorDia(eventos: EventoAuditoria[], agora = new Date()): DiaAuditoria[] {
-  const grupos: DiaAuditoria[] = []
+export function agruparPorDia<T extends { quando: string } = EventoAuditoria>(eventos: T[], agora = new Date()): DiaAuditoria<T>[] {
+  const grupos: DiaAuditoria<T>[] = []
   for (const ev of eventos) {
     const dia = ev.quando.slice(0, 10)
     const ultimo = grupos[grupos.length - 1]

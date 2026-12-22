@@ -1,0 +1,48 @@
+.log-controllr-rodape {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 8px;
+  margin: -4px 0 -8px -8px;
+}
+
+.log-controllr-rodape > * {
+  display: inline-flex;
+  align-items: center;
+  text-decoration: none;
+}
+
+.log-controllr-folha h2 {
+  margin: 0 0 4px;
+  font-size: 18px;
+  text-wrap: balance;
+}
+
+.log-controllr-folha > p {
+  margin: 0 0 16px;
+  font-size: 14px;
+  color: var(--cor-texto-secundario);
+  overflow-wrap: anywhere;
+}
+
+.log-controllr-folha dl {
+  margin: 0 0 20px;
+}
+
+.log-controllr-folha dl > div {
+  padding: 8px 0;
+  border-bottom: 1px solid var(--cor-borda);
+}
+
+.log-controllr-folha dt {
+  font-size: 12px;
+  color: var(--cor-texto-terciario);
+  overflow-wrap: anywhere;
+}
+
+.log-controllr-folha dd {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}

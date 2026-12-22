@@ -339,3 +339,10 @@
   color: var(--cor-erro);
   background: color-mix(in srgb, var(--cor-erro) 12%, var(--cor-superficie));
 }
+
+/* Cinco abas no admin: largura pelo texto, para nenhum rótulo cortar em 360 px. */
+.detalhe-cliente-tela .abas:has(.aba:nth-child(5)) .aba {
+  flex: 1 1 auto;
+  padding: 0 4px;
+  font-size: 13px;
+}

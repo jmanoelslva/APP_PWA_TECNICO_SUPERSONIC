@@ -25,6 +25,7 @@ const Home = lazy(() => import('./pages/Home'))
 const MapaCtos = lazy(() => import('./pages/MapaCtos'))
 const Login = lazy(() => import('./pages/Login'))
 const OnuStatus = lazy(() => import('./pages/OnuStatus'))
+const LogControllr = lazy(() => import('./pages/LogControllr'))
 const Permissoes = lazy(() => import('./pages/Permissoes'))
 const Suporte = lazy(() => import('./pages/Suporte'))
 
@@ -156,6 +157,14 @@ function App() {
             element={
               <RotaProtegida>
                 <Auditoria />
+              </RotaProtegida>
+            }
+          />
+          <Route
+            path="/log-controllr"
+            element={
+              <RotaProtegida>
+                <LogControllr />
               </RotaProtegida>
             }
           />

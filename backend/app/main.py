@@ -22,6 +22,7 @@ from .routers import (
     ferramentas,
     firmwares,
     financeiro,
+    log_controllr,
     mapa,
     onu,
     ordens_servico,
@@ -104,6 +105,7 @@ app.include_router(ferramentas.router)
 app.include_router(firmwares.router)
 app.include_router(conexao.router)
 app.include_router(dp.router)
+app.include_router(log_controllr.router)
 app.include_router(mapa.router)
 app.include_router(onu.router)
 app.include_router(ordens_servico.router)

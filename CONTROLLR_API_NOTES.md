@@ -859,3 +859,18 @@ cancelado mantém o CPE habilitado, então segura a porta; contrato desativado
 desabilita o CPE e libera a porta (existe porta repetida entre um CPE
 desabilitado e um ativo). Porta `0` aparece repetida em vários CPEs da mesma
 CTO. Como apagar a porta (vazio ou `0`) ainda não foi testado.
+
+## Log do sistema (`/web_auth/acl_log/list`)
+
+Capturado ao vivo em 22/12/2026 (painel › Logs). Mais de 1 milhão de linhas:
+sem data o geral leva ~2,4 s; com data, ~200 ms.
+
+- Corpo: `where`, `page`, `start`, `limit`, `sort`, `dir`. Data em `log_date`
+  (`AAAA-MM-DD HH:MM:SS`, operadores 4 e 3).
+- Log de um cliente (ícone Logs na lista de clientes): o mesmo endpoint com
+  `client_pk` operador 5.
+- `log_svc`: 0 rotina do sistema, 1 usuário do painel (2 e 3 raros, sem
+  significado confirmado). `log_type`: 0 INFO, 2 visto só em login que falhou.
+- ILIKE precisa de `%`. `user_ip` não aceita ILIKE (erro).
+- `log_body` guarda o corpo enviado, inclusive campos de senha.
+- Nomes de `log_code`: `backend/app/log_codigos.py`.

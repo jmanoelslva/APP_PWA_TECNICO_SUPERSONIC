@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import type { IconType } from 'react-icons'
-import { LuActivity, LuCalculator, LuChevronRight, LuExternalLink, LuFileSearch, LuGauge, LuGlobe, LuHammer, LuHardDriveDownload, LuNetwork, LuPlug, LuRadar, LuShieldCheck, LuZap } from 'react-icons/lu'
+import { LuActivity, LuCalculator, LuChevronRight, LuExternalLink, LuFileSearch, LuGauge, LuGlobe, LuHammer, LuHardDriveDownload, LuNetwork, LuPlug, LuRadar, LuScrollText, LuShieldCheck, LuZap } from 'react-icons/lu'
 import { acessoAuditoria, ApiError, consultarMeuIp, type MeuIpResponse } from '../api/client'
 import { usePermissao } from '../auth/usePermissao'
 import { useSessao } from '../auth/useSessao'
@@ -165,6 +165,20 @@ export default function Ferramentas() {
               <span className="ferramentas-item-texto">
                 <strong>Auditoria</strong>
                 <span>Quem fez cada ação no app, e quando</span>
+              </span>
+              <LuChevronRight size={20} className="ferramentas-item-seta" />
+            </Link>
+          </li>
+        )}
+        {admin && (
+          <li>
+            <Link to="/log-controllr" className="ferramentas-item" viewTransition>
+              <span className="ferramentas-item-icone">
+                <LuScrollText size={22} />
+              </span>
+              <span className="ferramentas-item-texto">
+                <strong>Log do Controllr</strong>
+                <span>Quem fez cada ação no Controllr, e quando</span>
               </span>
               <LuChevronRight size={20} className="ferramentas-item-seta" />
             </Link>
