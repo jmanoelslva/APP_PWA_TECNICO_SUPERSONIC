@@ -1,4 +1,4 @@
-"""Firmwares: o técnico com a permissão lista e baixa; só o admin envia, cria pasta, renomeia e exclui."""
+"""Firmwares: o técnico com a permissão lista e baixa; enviar (e criar pasta, renomear) e excluir têm permissão própria."""
 import os
 from typing import Any
 
@@ -23,10 +23,17 @@ def _ver(session: TechnicianSession = Depends(get_current_session)) -> Technicia
     return session
 
 
-def _admin(session: TechnicianSession = Depends(get_current_session)) -> TechnicianSession:
-    if not permissoes.eh_admin(session.username):
-        raise HTTPException(403, "Só o admin altera os firmwares.")
-    return session
+def _exigir(acao: str):
+    """Além de ver a tela, exige a permissão da ação."""
+    def dependencia(session: TechnicianSession = Depends(_ver)) -> TechnicianSession:
+        if not permissoes.pode(session.username, acao):
+            raise HTTPException(403, f"Bloqueado pelo administrador: {permissoes.NOME[acao]}.")
+        return session
+    return dependencia
+
+
+_enviar = _exigir("firmware_enviar")
+_excluir = _exigir("firmware_excluir")
 
 
 def _executar(funcao, *args):
@@ -54,7 +61,8 @@ class Excluir(BaseModel):
 async def listar(session: TechnicianSession = Depends(_ver)) -> dict[str, Any]:
     return {
         "itens": firmwares.listar(),
-        "admin": permissoes.eh_admin(session.username),
+        "pode_enviar": permissoes.pode(session.username, "firmware_enviar"),
+        "pode_excluir": permissoes.pode(session.username, "firmware_excluir"),
         "max_mb": config.FIRMWARE_MAX_MB,
     }
 
@@ -79,7 +87,7 @@ async def enviar(
     request: Request,
     pasta: str = Query(default="", max_length=600),
     nome: str = Query(max_length=120),
-    session: TechnicianSession = Depends(_admin),
+    session: TechnicianSession = Depends(_enviar),
 ) -> dict[str, Any]:
     """Corpo = o arquivo cru (sem multipart): grava em pedaços, sem passar por arquivo temporário."""
     limite = config.FIRMWARE_MAX_MB * 1024**2
@@ -111,21 +119,21 @@ async def enviar(
 
 
 @router.post("/pasta")
-async def criar_pasta(dados: NovaPasta, request: Request, session: TechnicianSession = Depends(_admin)) -> dict[str, Any]:
+async def criar_pasta(dados: NovaPasta, request: Request, session: TechnicianSession = Depends(_enviar)) -> dict[str, Any]:
     caminho = _executar(firmwares.criar_pasta, dados.pai, dados.nome)
     registrar_auditoria(request, session, "firmware.pasta", {"arquivo": caminho})
     return {"caminho": caminho}
 
 
 @router.post("/renomear")
-async def renomear(dados: Renomear, request: Request, session: TechnicianSession = Depends(_admin)) -> dict[str, Any]:
+async def renomear(dados: Renomear, request: Request, session: TechnicianSession = Depends(_enviar)) -> dict[str, Any]:
     caminho = _executar(firmwares.renomear, dados.caminho, dados.nome)
     registrar_auditoria(request, session, "firmware.renomear", {"arquivo": caminho, "anterior": dados.caminho})
     return {"caminho": caminho}
 
 
 @router.post("/excluir")
-async def excluir(dados: Excluir, request: Request, session: TechnicianSession = Depends(_admin)) -> dict[str, Any]:
+async def excluir(dados: Excluir, request: Request, session: TechnicianSession = Depends(_excluir)) -> dict[str, Any]:
     _executar(firmwares.excluir, dados.caminho)
     registrar_auditoria(request, session, "firmware.excluir", {"arquivo": dados.caminho})
     return {"success": True}

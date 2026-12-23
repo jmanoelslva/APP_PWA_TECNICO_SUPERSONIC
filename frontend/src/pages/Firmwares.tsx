@@ -50,7 +50,7 @@ function dataCurta(segundos?: number): string {
   return segundos ? new Date(segundos * 1000).toLocaleDateString('pt-BR') : ''
 }
 
-/** Firmwares por fabricante/modelo. Técnico busca e baixa; o admin envia e organiza. */
+/** Firmwares por fabricante/modelo. Enviar e excluir dependem da permissão. */
 export default function Firmwares() {
   const { toast } = useToast()
   const [params, setParams] = useSearchParams()
@@ -76,7 +76,7 @@ export default function Firmwares() {
     void carregar()
   }, [carregar])
 
-  // Pasta renomeada/excluída por outro admin: volta à raiz.
+  // Pasta renomeada/excluída por outra pessoa: volta à raiz.
   const pastaAtual = dados && !existePasta(dados.itens, pasta) ? '' : pasta
   const buscando = busca.trim().length > 0
   const lista = useMemo(() => {
@@ -119,7 +119,8 @@ export default function Firmwares() {
     await carregar()
   }
 
-  const admin = dados?.admin === true
+  const podeEnviar = dados?.pode_enviar === true
+  const podeExcluir = dados?.pode_excluir === true
 
   return (
     <PullToRefresh aoAtualizar={carregar}>
@@ -145,7 +146,7 @@ export default function Firmwares() {
 
         {!buscando && pastaAtual && <Trilha pasta={pastaAtual} onAbrir={abrirPasta} />}
 
-        {admin && !buscando && (
+        {podeEnviar && !buscando && (
           <div className="acoes-cartao firmwares-acoes">
             <button type="button" className="botao botao-primario" disabled={envio !== null} onClick={() => seletor.current?.click()}>
               <LuUpload size={20} aria-hidden="true" />
@@ -187,12 +188,12 @@ export default function Firmwares() {
           buscando ? (
             <EstadoVazio icone={LuSearchX} titulo="Nenhum firmware encontrado" subtitulo="Busque pelo fabricante, pelo modelo ou pela versão." acao={{ rotulo: 'Limpar busca', onClick: () => setBusca('') }} />
           ) : pastaAtual ? (
-            <EstadoVazio icone={LuFolderOpen} titulo="Pasta vazia" subtitulo={admin ? 'Envie o firmware deste modelo.' : undefined} acao={{ rotulo: 'Voltar', onClick: () => abrirPasta(paiDe(pastaAtual)) }} />
+            <EstadoVazio icone={LuFolderOpen} titulo="Pasta vazia" subtitulo={podeEnviar ? 'Envie o firmware deste modelo.' : undefined} acao={{ rotulo: 'Voltar', onClick: () => abrirPasta(paiDe(pastaAtual)) }} />
           ) : (
             <EstadoVazio
               icone={LuHardDriveDownload}
               titulo="Nenhum firmware disponível"
-              subtitulo={admin ? 'Crie uma pasta por fabricante e envie os arquivos.' : 'Os firmwares aparecem aqui quando o administrador enviar.'}
+              subtitulo={podeEnviar ? 'Crie uma pasta por fabricante e envie os arquivos.' : 'Os firmwares aparecem aqui quando o administrador enviar.'}
             />
           )
         ) : (
@@ -202,7 +203,7 @@ export default function Firmwares() {
               {lista.map((item) => (
                 <li key={item.caminho}>
                   <Linha item={item} mostrarCaminho={buscando} onAbrir={abrirPasta} />
-                  {admin && (
+                  {(podeEnviar || podeExcluir) && (
                     <button type="button" className="botao-icone firmwares-mais" aria-label={`Opções de ${item.nome}`} onClick={() => setFolha({ tipo: 'item', item })}>
                       <LuEllipsisVertical size={20} />
                     </button>
@@ -232,6 +233,8 @@ export default function Firmwares() {
       {folha?.tipo === 'item' && (
         <FolhaItem
           item={folha.item}
+          podeRenomear={podeEnviar}
+          podeExcluir={podeExcluir}
           onFechar={() => setFolha(null)}
           onConcluir={async (texto) => {
             setFolha(null)
@@ -371,7 +374,19 @@ function FolhaNome({
   )
 }
 
-function FolhaItem({ item, onFechar, onConcluir }: { item: ItemPasta; onFechar: () => void; onConcluir: (texto: string) => Promise<void> }) {
+function FolhaItem({
+  item,
+  podeRenomear,
+  podeExcluir,
+  onFechar,
+  onConcluir,
+}: {
+  item: ItemPasta
+  podeRenomear: boolean
+  podeExcluir: boolean
+  onFechar: () => void
+  onConcluir: (texto: string) => Promise<void>
+}) {
   const [modo, setModo] = useState<'menu' | 'renomear' | 'excluir'>('menu')
   const [erro, setErro] = useState<string | null>(null)
   const [ocupado, setOcupado] = useState(false)
@@ -436,14 +451,18 @@ function FolhaItem({ item, onFechar, onConcluir }: { item: ItemPasta; onFechar: 
           </>
         ) : (
           <>
-            {pastaComItens && <p className="firmwares-folha-texto">Para excluir a pasta, exclua antes os itens dela.</p>}
+            {podeExcluir && pastaComItens && <p className="firmwares-folha-texto">Para excluir a pasta, exclua antes os itens dela.</p>}
             <div className="firmwares-folha-acoes">
-              <button type="button" className="botao botao-secundario" onClick={() => setModo('renomear')}>
-                Renomear
-              </button>
-              <button type="button" className="botao botao-perigo" disabled={pastaComItens} onClick={() => setModo('excluir')}>
-                Excluir
-              </button>
+              {podeRenomear && (
+                <button type="button" className="botao botao-secundario" onClick={() => setModo('renomear')}>
+                  Renomear
+                </button>
+              )}
+              {podeExcluir && (
+                <button type="button" className="botao botao-perigo" disabled={pastaComItens} onClick={() => setModo('excluir')}>
+                  Excluir
+                </button>
+              )}
             </div>
           </>
         )}

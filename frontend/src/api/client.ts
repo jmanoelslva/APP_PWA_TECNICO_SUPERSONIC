@@ -1396,7 +1396,9 @@ export interface FirmwareItem {
 
 export interface FirmwaresResponse {
   itens: FirmwareItem[]
-  admin: boolean
+  /** Enviar, criar pasta e renomear. */
+  pode_enviar: boolean
+  pode_excluir: boolean
   max_mb: number
 }
 

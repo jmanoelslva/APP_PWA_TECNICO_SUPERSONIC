@@ -16,6 +16,8 @@ export type AcaoPermissao =
   | 'tela_offline'
   | 'tela_mapa'
   | 'firmwares'
+  | 'firmware_enviar'
+  | 'firmware_excluir'
 
 export const NOME_ACAO: Record<AcaoPermissao, string> = {
   coletor: 'Coletor de OLTs',
@@ -32,6 +34,8 @@ export const NOME_ACAO: Record<AcaoPermissao, string> = {
   tela_offline: 'Clientes offline',
   tela_mapa: 'Mapa de CTOs',
   firmwares: 'Firmwares',
+  firmware_enviar: 'Enviar firmware',
+  firmware_excluir: 'Excluir firmware',
 }
 
 export const DESCRICAO_ACAO: Partial<Record<AcaoPermissao, string>> = {
@@ -45,6 +49,8 @@ export const DESCRICAO_ACAO: Partial<Record<AcaoPermissao, string>> = {
   fin_liberar: 'Libera a internet de cliente em atraso',
   os_desfazer: 'Resposta, início ou finalização',
   firmwares: 'Baixar firmwares de equipamentos',
+  firmware_enviar: 'Enviar arquivos, criar pastas e renomear',
+  firmware_excluir: 'Excluir arquivos e pastas vazias',
 }
 
 /** Ações agrupadas na ordem que o servidor manda. */

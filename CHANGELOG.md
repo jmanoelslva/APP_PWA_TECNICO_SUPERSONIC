@@ -11,6 +11,7 @@ e este projeto adere ao [Versionamento Semântico](https://semver.org/lang/pt-BR
 
 - **Log do Controllr (só admin):** log geral do sistema em Ferramentas e log de cada cliente na aba Log do cadastro, com filtro por período, área, origem, usuário e texto.
 - **Equipamentos do contrato:** a aba Contratos do cliente mostra os equipamentos vinculados (roteador, ONU etc.), com MAC, número e comodato.
+- **Permissões de firmware:** "Enviar firmware" (enviar, criar pasta e renomear) e "Excluir firmware" podem ser liberadas por perfil ou por técnico em Permissões; começam bloqueadas e o admin continua com tudo.
 
 ## [1.46.0] - 2026-12-19
 
