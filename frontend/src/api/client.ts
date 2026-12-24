@@ -989,6 +989,11 @@ export async function enviarAnexoTicket(ticketPk: number, arquivo: File): Promis
   return postForm(`suporte/tickets/${ticketPk}/anexos`, form)
 }
 
+/** Exclui a mensagem e, se houver, o arquivo dela. */
+export async function excluirMensagemTicket(ticketPk: number, opPk: number): Promise<{ success: boolean }> {
+  return del(`suporte/tickets/${ticketPk}/mensagens/${opPk}`)
+}
+
 // ---------------------------------------------------------------------
 // Ordem de Serviço: trabalho de campo do técnico (staff_username).
 // ---------------------------------------------------------------------

@@ -192,7 +192,7 @@ def registrar_auditoria(
 
 
 # Ações recusadas (erro do Controllr ou validação): só rotas que alteram algo; consultas por POST ficam de fora.
-_ROTAS_ACAO = re.compile(r"^(os|cpe|onu|dp|enderecos|telefones|financeiro|permissoes)(/|$)")
+_ROTAS_ACAO = re.compile(r"^(os|cpe|onu|dp|enderecos|telefones|financeiro|permissoes|suporte/tickets/\d+/mensagens/\d+)(/|$)")
 _ROTAS_CONSULTA = re.compile(r"^(cpe/offline/motivos|onu/portas-lan/atualizar|onu/historico/atualizar|onu/\d+/atualizar)$")
 
 
@@ -203,7 +203,7 @@ def registrar_falha(request: Request, session: TechnicianSession, status: int, e
         return
     alvo: dict[str, Any] = {"rota": rota[:120], "metodo": request.method, "status": status,
                             "erro": str(erro if isinstance(erro, str) else erro or "")[:300]}
-    if m := re.match(r"^os/(\d+)/", rota):
+    if m := re.match(r"^(?:os|suporte/tickets)/(\d+)/", rota):
         alvo["ticket_pk"] = int(m.group(1))
     registrar_auditoria(request, session, "falha", alvo)
 

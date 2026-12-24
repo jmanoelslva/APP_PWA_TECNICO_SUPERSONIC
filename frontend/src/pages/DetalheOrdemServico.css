@@ -326,11 +326,16 @@
 /* Anexos enviados nesta tela, com a prévia da imagem. */
 .detalhe-ordem-anexos {
   list-style: none;
-  margin: 12px 0 0;
+  margin: 24px 0 0;
   padding: 0;
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(96px, 1fr));
-  gap: 10px;
+  gap: 14px;
+}
+
+.detalhe-ordem-anexo-item {
+  position: relative;
+  min-width: 0;
 }
 
 .detalhe-ordem-anexo {

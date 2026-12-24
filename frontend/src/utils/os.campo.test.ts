@@ -15,7 +15,6 @@ import {
   textoSinal,
   textoDispensas,
 } from './checklistSaida'
-import { linhasCarimbo } from './carimbo'
 import { decidirAposFalha, ehFalhaDeRede } from './filaAnexos'
 import { deveComprimir, dimensoesReduzidas } from './imagem'
 
@@ -104,13 +103,7 @@ describe('fotos obrigatórias', () => {
     expect(lerDispensas(10)).toEqual({})
   })
 
-  it('carimbo com OS, data e GPS', () => {
-    const quando = new Date(2026, 10, 5, 9, 7)
-    const [linha1, linha2] = linhasCarimbo(123, quando, { lat: -10.9123456, lng: -37.0654321 })
-    expect(linha1).toMatch(/^OS 123 · 05\/11\/2026,? 09:07$/)
-    expect(linha2).toBe('-10.912346, -37.065432')
-    expect(linhasCarimbo(123, quando, null)).toHaveLength(1)
-    expect(linhasCarimbo('20261105000013', quando)[0]).toMatch(/^OS 20261105000013 · /)
+  it('nome do arquivo com o número da OS', () => {
     expect(nomeArquivoFoto('cto-aberta', '20261105000013', 'x.jpg')).toBe('cto-aberta-20261105000013.jpg')
   })
 

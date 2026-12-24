@@ -13,6 +13,7 @@ export type AcaoPermissao =
   | 'fin_ver'
   | 'fin_liberar'
   | 'os_desfazer'
+  | 'chamado_excluir'
   | 'tela_offline'
   | 'tela_mapa'
   | 'tela_rede'
@@ -33,6 +34,7 @@ export const NOME_ACAO: Record<AcaoPermissao, string> = {
   fin_ver: 'Ver Financeiro',
   fin_liberar: 'Liberação de confiança',
   os_desfazer: 'Desfazer etapa da OS',
+  chamado_excluir: 'Excluir mensagem e anexo',
   tela_offline: 'Clientes offline',
   tela_mapa: 'Mapa de CTOs',
   tela_rede: 'Rede óptica',
@@ -52,6 +54,7 @@ export const DESCRICAO_ACAO: Partial<Record<AcaoPermissao, string>> = {
   fin_ver: 'Faturas do cliente',
   fin_liberar: 'Libera a internet de cliente em atraso',
   os_desfazer: 'Resposta, início ou finalização',
+  chamado_excluir: 'Só o que o próprio técnico enviou, com o chamado aberto',
   tela_rede: 'Projeto da rede: cabos, fibras, emendas e reservas',
   ceo_editar: 'Cadastrar, mover, editar e excluir caixas de emenda',
   firmwares: 'Baixar firmwares de equipamentos',

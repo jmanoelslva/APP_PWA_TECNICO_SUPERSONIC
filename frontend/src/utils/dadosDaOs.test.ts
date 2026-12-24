@@ -26,6 +26,15 @@ describe('dados da OS no cadastro do cliente', () => {
 })
 
 describe('anexos do chamado', () => {
+  it('do cliente fica sem login e etapa da OS não é excluível', () => {
+    const anexos = anexosDoChamado([
+      { op_pk: 1, op_type: 0, op_file: 'a.jpg', user_username: 'Joao ' },
+      { op_pk: 2, op_type: 0, op_file: 'b.jpg', user_username: 'joao', op_client: true },
+      { op_pk: 3, op_type: 2, op_file: 'c.jpg', user_username: 'joao' },
+    ])
+    expect(anexos.map((a) => [a.login, a.excluivel])).toEqual([['joao', false], [null, true], ['joao', true]])
+  })
+
   it('mais novos primeiro; foto antes do início não conta', () => {
     const anexos = anexosDoChamado([
       { op_pk: 1, op_file: 'a.jpg', op_date_create: '2026-12-20 10:00:00' },

@@ -245,6 +245,8 @@ const ACOES: { valor: string; rotulo: string; icone: IconType; cor: string }[] =
   { valor: 'os.desfazer_finalizacao', rotulo: 'Desfez finalização da OS', icone: LuUndo2, cor: CORES.alerta },
   { valor: 'os.cancelar', rotulo: 'Cancelou OS', icone: LuCircleX, cor: CORES.erro },
   { valor: 'os.reabrir', rotulo: 'Reabriu OS', icone: LuRotateCw, cor: CORES.suporte },
+  { valor: 'chamado.excluir_anexo', rotulo: 'Excluiu anexo do chamado', icone: LuTrash2, cor: CORES.erro },
+  { valor: 'chamado.excluir_mensagem', rotulo: 'Excluiu mensagem do chamado', icone: LuTrash2, cor: CORES.erro },
   { valor: 'financeiro.liberacao', rotulo: 'Liberou fatura (confiança)', icone: LuBanknote, cor: CORES.financeiro },
   { valor: 'auth.login', rotulo: 'Entrou no app', icone: LuLogIn, cor: CORES.textoSecundario },
   { valor: 'permissao.alterar', rotulo: 'Alterou permissão', icone: LuShieldCheck, cor: CORES.ferramentas },
@@ -270,7 +272,7 @@ const ACOES: { valor: string; rotulo: string; icone: IconType; cor: string }[] =
 ]
 const POR_ACAO = Object.fromEntries(ACOES.map((a) => [a.valor, a]))
 // Ações que apagam algo: borda vermelha no cartão.
-const GRAVES = new Set(['onu.remover', 'endereco.excluir', 'os.cancelar', 'cto.excluir', 'mapa.ceo_excluir', 'firmware.excluir', 'firmware.pasta_excluir', 'falha'])
+const GRAVES = new Set(['onu.remover', 'endereco.excluir', 'os.cancelar', 'cto.excluir', 'chamado.excluir_anexo', 'chamado.excluir_mensagem', 'mapa.ceo_excluir', 'firmware.excluir', 'firmware.pasta_excluir', 'falha'])
 
 // O backend filtra pelo prefixo da ação ("onu." pega todas da ONU).
 const GRUPOS_ACAO: { grupo: string; opcoes: { valor: string; rotulo: string }[] }[] = [
@@ -324,6 +326,7 @@ const GRUPOS_ACAO: { grupo: string; opcoes: { valor: string; rotulo: string }[] 
       { valor: 'os.desfazer', rotulo: 'Etapas desfeitas' },
       { valor: 'os.cancelar', rotulo: 'Cancelamentos' },
       { valor: 'os.reabrir', rotulo: 'Reaberturas' },
+      { valor: 'chamado.', rotulo: 'Exclusões no chamado' },
     ],
   },
   {

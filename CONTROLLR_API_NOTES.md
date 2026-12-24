@@ -874,3 +874,9 @@ sem data o geral leva ~2,4 s; com data, ~200 ms.
 - ILIKE precisa de `%`. `user_ip` não aceita ILIKE (erro).
 - `log_body` guarda o corpo enviado, inclusive campos de senha.
 - Nomes de `log_code`: `backend/app/log_codigos.py`.
+
+## Excluir mensagem e anexo do chamado (confirmado ao vivo em 2026-12-24)
+
+- `POST /support_ctl/annex/list` (`ticket_pk`): arquivos do chamado (`file_name`).
+- `POST /support_ctl/annex/delete` (`ticket_pk`, `file_name`, `op_client_show`, `op_desc`): apaga só o arquivo; a mensagem continua com `op_file` apontando para ele.
+- `POST /support_ctl/op/delete` (`op_pk`, `op_deleted=1`): tira a mensagem de `op/list`.

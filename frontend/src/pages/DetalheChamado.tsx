@@ -1,9 +1,11 @@
 import { Fragment, useEffect, useRef, useState, type ChangeEvent } from 'react'
 import { Link, useLocation, useParams, useSearchParams } from 'react-router-dom'
-import { LuCamera, LuDownload, LuFileText, LuFileType, LuImage, LuMessageCircle, LuPaperclip, LuWrench, LuX } from 'react-icons/lu'
+import { LuCamera, LuDownload, LuFileText, LuFileType, LuImage, LuMessageCircle, LuMinus, LuPaperclip, LuWrench, LuX } from 'react-icons/lu'
+import { prepararFotoDaCamera } from '../utils/carimbo'
 import { comprimirImagem } from '../utils/imagem'
 import EstadoVazio from '../components/EstadoVazio'
 import EstadoErro from '../components/EstadoErro'
+import ModalConfirmarExclusao from '../components/ModalConfirmarExclusao'
 import Skeleton from '../components/Skeleton'
 import { useToast } from '../components/Toast/useToast'
 import {
@@ -11,6 +13,7 @@ import {
   criarMensagemTicket,
   detalheTicket,
   enviarAnexoTicket,
+  excluirMensagemTicket,
   listarMensagensTicket,
   listarOrdensServico,
   type OperacaoDto,
@@ -18,6 +21,7 @@ import {
 } from '../api/client'
 import { rotuloDia } from '../utils/formatacao'
 import { caminhoOs } from '../utils/minhasOs'
+import { usePermissao } from '../auth/usePermissao'
 import { useSessao } from '../auth/useSessao'
 import { ehImagem, ehVideo } from '../utils/anexos'
 import { EVENTO_FILA, ehFalhaDeRede, enfileirarAnexo, type DetalheEventoFila } from '../utils/filaAnexos'
@@ -35,6 +39,8 @@ interface Mensagem {
   dataCriacao: string | null
   autor: string | null
   login: string | null
+  /** Mensagem ou anexo (op_type 0); etapa da OS não se exclui. */
+  excluivel: boolean
 }
 
 function ehPdf(nome: string | null): boolean {
@@ -50,6 +56,7 @@ function converterOperacao(dto: OperacaoDto): Mensagem | null {
     dataCriacao: dto.op_date_create ?? null,
     autor: dto.op_client ? 'Cliente' : dto.user_name?.trim() || dto.user_username?.trim() || null,
     login: dto.op_client ? null : (dto.user_username?.trim().toLowerCase() ?? null),
+    excluivel: dto.op_type === 0,
   }
 }
 
@@ -60,6 +67,7 @@ function DetalheChamadoConteudo() {
   const location = useLocation()
   const { toast } = useToast()
   const { tecnico } = useSessao()
+  const { pode } = usePermissao()
   const [params] = useSearchParams()
   const [texto, setTexto] = useState('')
   const [enviando, setEnviando] = useState(false)
@@ -76,11 +84,15 @@ function DetalheChamadoConteudo() {
   const rodadaRef = useRef(0)
 
   const [temOs, setTemOs] = useState(false)
+  // OS do carimbo da foto: a de ?os= ou a única do chamado.
+  const [numeroOs, setNumeroOs] = useState<string | number | null>(null)
   const [mensagens, setMensagens] = useState<Mensagem[]>([])
   const [carregando, setCarregando] = useState(true)
   const [erro, setErro] = useState<string | null>(null)
   const [imagemAberta, setImagemAberta] = useState<string | null>(null)
   useFecharComVoltar(imagemAberta !== null, () => setImagemAberta(null))
+  const [excluindo, setExcluindo] = useState<Mensagem | null>(null)
+  const [apagando, setApagando] = useState(false)
   // Anexo que o navegador não mostra vira link.
   const [semVisualizacao, setSemVisualizacao] = useState<Set<string>>(() => new Set())
 
@@ -94,8 +106,12 @@ function DetalheChamadoConteudo() {
   useEffect(() => {
     if (!Number.isFinite(pk)) return
     carregarTicket()
-    listarOrdensServico({ ticketPk: pk, minhas: false, abertas: false, limit: 1 })
-      .then((resposta) => setTemOs(resposta.results.length > 0))
+    listarOrdensServico({ ticketPk: pk, minhas: false, abertas: false, limit: 50 })
+      .then(({ results }) => {
+        setTemOs(results.length > 0)
+        const os = results.find((o) => o.op_pk === Number(params.get('os'))) ?? (results.length === 1 ? results[0] : null)
+        setNumeroOs(os?.op_number || os?.op_pk || null)
+      })
       .catch(() => {})
     carregar(true)
     let intervalo: ReturnType<typeof setInterval> | null =
@@ -181,14 +197,31 @@ function DetalheChamadoConteudo() {
     }
   }
 
+  async function aoExcluir() {
+    if (!excluindo || apagando) return
+    setApagando(true)
+    try {
+      await excluirMensagemTicket(pk, excluindo.opPk)
+      toast(excluindo.arquivo ? 'Anexo excluído.' : 'Mensagem excluída.', 'sucesso')
+    } catch (excecao) {
+      toast(excecao instanceof ApiError ? excecao.message : 'Não foi possível excluir. Verificar a conexão.')
+    } finally {
+      setExcluindo(null)
+      setApagando(false)
+      await carregar(false)
+    }
+  }
+
   async function aoSelecionarArquivo(evento: ChangeEvent<HTMLInputElement>) {
     const original = evento.target.files?.[0]
+    const daCamera = evento.target === inputFotoRef.current
     evento.target.value = ''
     setMenuAnexoAberto(false)
     if (!original || enviando) return
     setEnviando(true)
-    // Foto grande é reduzida no aparelho antes de subir (utils/imagem.ts).
-    const arquivo = await comprimirImagem(original)
+    // Câmera: carimbo de OS, data, hora e GPS. Galeria e arquivo: só a redução (utils/imagem.ts).
+    const carimbada = daCamera ? await prepararFotoDaCamera(original, numeroOs) : null
+    const arquivo = carimbada ?? (await comprimirImagem(original))
     try {
       await enviarAnexoTicket(pk, arquivo)
       toast('Anexo enviado.', 'sucesso')
@@ -308,6 +341,16 @@ function DetalheChamadoConteudo() {
                 )}
 
                 <span className="balao-data">{op.dataCriacao?.slice(11, 16)}</span>
+                {ticket && !fechado && op.excluivel && (minha || tecnico?.admin) && pode('chamado_excluir') && (
+                  <button
+                    type="button"
+                    className="botao-excluir-canto"
+                    aria-label={op.arquivo ? 'Excluir anexo' : 'Excluir mensagem'}
+                    onClick={() => setExcluindo(op)}
+                  >
+                    <LuMinus size={18} strokeWidth={3} aria-hidden="true" />
+                  </button>
+                )}
               </div>
             </div>
             </Fragment>
@@ -387,6 +430,14 @@ function DetalheChamadoConteudo() {
           </button>
         </form>
       )}
+
+      <ModalConfirmarExclusao
+        aberto={excluindo !== null}
+        anexo={!!excluindo?.arquivo}
+        excluindo={apagando}
+        onCancelar={() => !apagando && setExcluindo(null)}
+        onConfirmar={() => void aoExcluir()}
+      />
 
       {imagemAberta && (
         <div className="chamado-imagem-modal-fundo" onClick={() => setImagemAberta(null)}>

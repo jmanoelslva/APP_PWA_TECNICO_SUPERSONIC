@@ -497,6 +497,7 @@ select.campo {
 .conexao-campo-valor button::after,
 .onu-campo-valor button::after,
 .botao-icone::after,
+.botao-excluir-canto::after,
 .detalhe-ordem-campo-valor button::after,
 .mapa-cto-localizar::after,
 .mapa-cto-controle::after,
@@ -508,6 +509,32 @@ select.campo {
   width: max(100%, 48px);
   height: max(100%, 48px);
   transform: translate(-50%, -50%);
+}
+
+/* Excluir (menos em círculo vermelho) no canto do balão ou da miniatura (o pai é position: relative). */
+.botao-excluir-canto {
+  position: absolute;
+  top: -12px;
+  right: -12px;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 2px solid var(--cor-superficie);
+  border-radius: 50%;
+  background: var(--cor-erro);
+  color: var(--cor-branco-fixo);
+  box-shadow: var(--sombra-card);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+@media (hover: hover) {
+  .botao-excluir-canto:hover {
+    background: color-mix(in srgb, var(--cor-erro) 85%, black);
+  }
 }
 
 /* Transição entre telas (View Transitions). */

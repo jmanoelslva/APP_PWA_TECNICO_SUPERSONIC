@@ -8,16 +8,19 @@ from urllib.parse import quote, urlencode
 
 import aiohttp
 from aiohttp import FormData
-from fastapi import APIRouter, Depends, HTTPException, Query, UploadFile
+from fastapi import APIRouter, Depends, HTTPException, Query, Request, UploadFile
 from fastapi.responses import Response as FastAPIResponse
 from pydantic import BaseModel
 
+from .. import contexto_auditoria as contexto
 from .. import permissoes
+from ..audit import registrar_auditoria
 from ..config import ANEXO_MAX_MB, CONTROLLR_URL
 from ..deps import AuthContext, get_auth_context
 from ..http_errors import detalhe_erro
 from ..where import corpo as montar_corpo
 from ..where import OPER_GTE, OPER_ILIKE, OPER_IS, OPER_IS_NOT, OPER_LTE, where_and, where_eq
+from .permissoes import exigir
 
 router = APIRouter(prefix="/suporte", tags=["suporte"])
 logger = logging.getLogger(__name__)
@@ -104,6 +107,58 @@ async def criar_mensagem_ticket(
     if not resposta.success:
         raise HTTPException(status_code=400, detail=detalhe_erro("Não foi possível enviar a mensagem.", resposta))
     return {"success": True, "results": resposta.results}
+
+
+@router.delete("/tickets/{ticket_pk}/mensagens/{op_pk}")
+async def excluir_mensagem_ticket(
+    ticket_pk: int, op_pk: int, request: Request, ctx: AuthContext = Depends(exigir("chamado_excluir"))
+) -> dict[str, Any]:
+    """Exclui mensagem ou anexo do próprio técnico (admin: de qualquer um), só em chamado aberto."""
+    ticket = (await detalhe_ticket(ticket_pk, ctx))["ticket"]
+    if ticket.get("ticket_date_close"):
+        raise HTTPException(status_code=409, detail="Chamado fechado: não permite excluir.")
+    mensagens = (await listar_mensagens_ticket(ticket_pk, ctx))["results"]
+    alvo = next((m for m in mensagens if m.get("op_pk") == op_pk), None)
+    if alvo is None:
+        raise HTTPException(status_code=404, detail="Mensagem não encontrada neste chamado.")
+    # op_type 0 = mensagem/anexo; os demais são etapas da OS.
+    if alvo.get("op_type") != 0:
+        raise HTTPException(status_code=409, detail="Registro da OS não pode ser excluído.")
+    usuario = ctx.session.username
+    autor = str(alvo.get("user_username") or "").strip()
+    propria = not alvo.get("op_client") and autor.lower() == usuario.strip().lower()
+    if not propria and not permissoes.eh_admin(usuario):
+        raise HTTPException(status_code=403, detail="Só quem enviou pode excluir.")
+
+    # annex/delete apaga só o arquivo; a mensagem sai com op/delete.
+    arquivo = str(alvo.get("op_file") or "").strip()
+    em_uso = any(m.get("op_pk") != op_pk and str(m.get("op_file") or "").strip() == arquivo for m in mensagens)
+    if arquivo and not em_uso:
+        anexos = await ctx.controllr.call_api_post("/support_ctl/annex/list", urlencode({"ticket_pk": ticket_pk}))
+        if not anexos.success:
+            raise HTTPException(status_code=400, detail=detalhe_erro("Não foi possível conferir o anexo.", anexos))
+        # Fora da lista: já apagado em tentativa anterior.
+        if any(a.get("file_name") == arquivo for a in anexos.results or []):
+            resposta = await ctx.controllr.call_api_post("/support_ctl/annex/delete", urlencode({
+                "ticket_pk": ticket_pk, "file_name": arquivo, "op_client_show": "false",
+                "op_desc": f"Anexo Deletado {arquivo}",
+            }))
+            if not resposta.success:
+                raise HTTPException(status_code=400, detail=detalhe_erro("Não foi possível excluir o anexo.", resposta))
+    resposta = await ctx.controllr.call_api_post("/support_ctl/op/delete", urlencode({"op_pk": op_pk, "op_deleted": 1}))
+    if not resposta.success:
+        raise HTTPException(status_code=400, detail=detalhe_erro("Não foi possível excluir a mensagem.", resposta))
+    registrar_auditoria(request, ctx.session, "chamado.excluir_anexo" if arquivo else "chamado.excluir_mensagem", {
+        "ticket_pk": ticket_pk,
+        "op_pk": op_pk,
+        **await contexto.cliente_da_os(ctx, ticket_pk),
+        "alteracoes": [
+            {"rotulo": "Anexo" if arquivo else "Mensagem", "antes": arquivo or str(alvo.get("op_desc") or "")[:300],
+             "depois": "Excluído" if arquivo else "Excluída"},
+            *([] if propria else [{"rotulo": "Enviado por", "antes": autor or "Cliente"}]),
+        ],
+    })
+    return {"success": True}
 
 
 # Até 3 anexos em memória ao mesmo tempo.
