@@ -157,3 +157,41 @@ def test_historico_guarda_no_maximo_as_ultimas(rede, monkeypatch):
     for limite in (8, 16, 8, 16):
         projeto_rede.cto_editada("ana", dp("X-CTO-1.1", limite=limite), {"limite"})
     assert len(list((rede.arquivo.parent / "projeto.kmz.historico").glob("*.kmz"))) == 2
+
+
+def test_cabo_nome_tracado_e_desfazer(rede, monkeypatch, tmp_path):
+    linha = "<Placemark><name>{}</name><description>6FO\n01 VERDE\nVLAN 9</description><LineString><coordinates>-36.1,-9.1,5 -36.2,-9.2,5</coordinates></LineString></Placemark>"
+    rede.arquivo.write_bytes(kmz(KML.replace("</Document>", "<Folder><name>DERIVACAO</name>" + linha.format("XX-H01-06FO-100M") + linha.format("XX-H01-06FO-200M") + "</Folder></Document>")))
+    renomeados = []
+    monkeypatch.setattr(mapa.campo_db, "cabo_renomeado", lambda de, para: renomeados.append((de, para)))
+    c = rede.como("chefe")
+    alvo = {"nome": "XX-H01-06FO-100M", "coords": [[-9.1, -36.1], [-9.2, -36.2]]}
+
+    def editar(**dados):
+        return c.post("/mapa/cabo/editar", json={"alvo": alvo, **dados}).status_code
+
+    monkeypatch.setattr(permissoes, "pode", lambda _u, a: a != "cabo_editar")
+    assert editar(nome="XX-H01-12FO-150M") == 403
+    monkeypatch.setattr(permissoes, "pode", lambda _u, _a: True)
+    assert editar(nome="cabo") == 400 and editar() == 400 and editar(coords=[[-9.1, -36.1]]) == 422
+    assert editar(descricao="senha 1") == 400
+    assert editar(nome="XX-H01-06FO-200M") == 409  # já existe
+    assert editar(nome="XX-BKB-06FO-100M") == 409  # derivação não vira backbone
+    novo = [[-9.1, -36.1], [-9.15, -36.12], [-9.2, -36.2]]
+    assert editar(nome="xx-h01-12fo-150m", descricao="12FO\n01 VERDE", coords=novo) == 200
+    cabo = itens()["XX-H01-12FO-150M"]
+    assert cabo["coords"] == novo and cabo["descricao"] == "12FO\n01 VERDE" and "XX-H01-06FO-200M" in itens()
+    assert b"VLAN 9" in zipfile.ZipFile(rede.arquivo).read("doc.kml")
+    assert editar(coords=novo) == 409  # quem tem o traçado antigo não sobrescreve
+    assert c.post("/mapa/projeto/desfazer", json={"id": projeto_rede.ultima_alteracao()["id"]}).status_code == 200
+    assert itens()["XX-H01-06FO-100M"]["coords"] == alvo["coords"]
+    assert renomeados == [("XX-H01-06FO-100M", "XX-H01-12FO-150M"), ("XX-H01-12FO-150M", "XX-H01-06FO-100M")]
+
+
+def test_cabo_renomeado_leva_os_registros(tmp_path, monkeypatch):
+    from app import campo_db
+
+    monkeypatch.setattr(campo_db, "_pasta", lambda: tmp_path)
+    campo_db.executar("INSERT INTO rompimentos (criado_em, tecnico, cabo, lat, lng, texto, texto_faixa, faixa) VALUES ('2026-12-01', 'ana', 'A', 0, 0, 'x', 'x', '[]')")
+    campo_db.cabo_renomeado("A", "B")
+    assert campo_db.linha("SELECT cabo FROM rompimentos")["cabo"] == "B"

@@ -290,7 +290,7 @@ export default function ModalCto({
               <input
                 className="campo"
                 autoCapitalize="characters"
-                placeholder="Ex.: VSJ"
+                placeholder="ex.: SPE"
                 value={sigla}
                 onChange={(e) => setSigla(e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6))}
               />

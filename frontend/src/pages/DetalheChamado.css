@@ -14,6 +14,17 @@
   background: var(--cor-superficie);
 }
 
+.detalhe-chamado-cabecalho:has(> .cabecalho-tela-voltar) {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  column-gap: 12px;
+}
+
+.detalhe-chamado-cabecalho > .detalhe-chamado-os {
+  grid-column: 2;
+  justify-self: start;
+}
+
 .detalhe-chamado-resumo {
   margin-top: 0;
   min-width: 0;

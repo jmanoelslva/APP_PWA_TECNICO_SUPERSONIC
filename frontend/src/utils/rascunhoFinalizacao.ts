@@ -1,5 +1,5 @@
 /** Rascunho da finalização, apagado ao finalizar. */
-const PREFIXO_RASCUNHO = 'supersonic-tecnico-rascunho-'
+export const PREFIXO_RASCUNHO = 'supersonic-tecnico-rascunho-'
 
 export function lerRascunhoFinalizacao(osPk: number): string {
   try {

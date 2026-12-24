@@ -2,14 +2,15 @@ import { useEffect, useRef, useState } from 'react'
 import { LuScanQrCode, LuX } from 'react-icons/lu'
 import './LeitorCodigoBarras.css'
 import { useFecharComVoltar } from '../hooks/useFecharComVoltar'
+import { abrirCameraDeLeitura } from '../utils/cameraLeitura'
 
 interface Props {
   onDetectado: (valor: string) => void
   onFechar: () => void
 }
 
-// Code128/Code39 nas etiquetas antigas, QR nas novas.
-const FORMATOS_SUPORTADOS = ['qr_code', 'code_128', 'code_39', 'ean_13', 'ean_8', 'upc_a', 'upc_e', 'codabar', 'itf']
+// Code128/Code39 nas etiquetas antigas, QR nas novas. Sem EAN/UPC: é o código do produto, igual em todas as unidades.
+const FORMATOS_SUPORTADOS = ['qr_code', 'code_128', 'code_39', 'codabar', 'itf']
 
 const INTERVALO_LEITURA_MS = 300
 
@@ -32,7 +33,7 @@ export default function LeitorCodigoBarras({ onDetectado, onFechar }: Props) {
 
     async function iniciar() {
       try {
-        const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } })
+        const stream = await abrirCameraDeLeitura(() => cancelado)
         if (cancelado) {
           stream.getTracks().forEach((faixa) => faixa.stop())
           return

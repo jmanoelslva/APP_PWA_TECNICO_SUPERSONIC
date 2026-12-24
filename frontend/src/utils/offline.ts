@@ -4,13 +4,6 @@ import { instanteDoServidor, tempoRelativo } from './formatacao'
 
 export type GrupoOffline = 'hoje' | 'semana' | 'antigos' | 'nunca'
 
-export const ROTULO_GRUPO: Record<GrupoOffline, string> = {
-  hoje: 'Offline desde hoje',
-  semana: 'De 1 a 7 dias',
-  antigos: 'Mais de 7 dias',
-  nunca: 'Nunca conectou',
-}
-
 export const ORDEM_GRUPOS: GrupoOffline[] = ['hoje', 'semana', 'antigos', 'nunca']
 
 const DIA_MS = 24 * 3600_000

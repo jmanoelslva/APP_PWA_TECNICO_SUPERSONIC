@@ -1,13 +1,13 @@
 """Projeto da rede (KMZ/KML) da tela Rede óptica: leitura, arquivo do admin, CTOs do Controllr e caixas de emenda."""
 
 import json
-from typing import Any
+from typing import Annotated, Any
 
 from fastapi import APIRouter, Depends, HTTPException, Request, Response
 from fastapi.concurrency import run_in_threadpool
 from pydantic import BaseModel, Field
 
-from .. import permissoes, projeto_kmz, projeto_rede
+from .. import campo_db, permissoes, projeto_kmz, projeto_rede
 from ..audit import registrar_auditoria
 from ..deps import AuthContext, get_auth_context, get_current_session
 from ..projeto_leitura import LINHA_SENSIVEL, cor_kml, ler_projeto  # noqa: F401
@@ -35,6 +35,11 @@ def _admin(session: TechnicianSession) -> TechnicianSession:
 
 
 def _editor_ceo(ctx: AuthContext = Depends(exigir("ceo_editar"))) -> AuthContext:
+    _rede(ctx.session)
+    return ctx
+
+
+def _editor_cabo(ctx: AuthContext = Depends(exigir("cabo_editar"))) -> AuthContext:
     _rede(ctx.session)
     return ctx
 
@@ -125,13 +130,24 @@ class Desfazer(BaseModel):
     id: str = Field(max_length=64)
 
 
+def _desfazer_seguindo_cabo(id_alteracao: str) -> str:
+    """Cabo renomeado que volta ao nome antigo leva junto rompimentos e preventivas."""
+    antes = projeto_rede.nomes_dos_cabos()
+    texto = projeto_rede.desfazer(id_alteracao)
+    depois = projeto_rede.nomes_dos_cabos()
+    sairam, voltaram = list(antes - depois), list(depois - antes)
+    if len(sairam) == len(voltaram) == 1 and texto == f"{sairam[0]} editado":
+        campo_db.cabo_renomeado(sairam[0], voltaram[0])
+    return texto
+
+
 @router.post("/projeto/desfazer")
 async def desfazer(
     payload: Desfazer, request: Request, session: TechnicianSession = Depends(get_current_session)
 ) -> dict[str, Any]:
     """Volta o projeto para antes da última alteração. O Controllr não muda."""
     _admin(session)
-    texto = await _gravando(projeto_rede.desfazer, payload.id)
+    texto = await _gravando(_desfazer_seguindo_cabo, payload.id)
     registrar_auditoria(request, session, "mapa.projeto_desfazer", {"alteracoes": [{"rotulo": "Desfeito", "depois": texto}]})
     return {"success": True}
 
@@ -211,16 +227,20 @@ class ExclusaoCeo(BaseModel):
     alvo: AlvoCeo
 
 
+def _descricao(texto: str | None) -> str | None:
+    descricao = None if texto is None else projeto_kmz.limpar_texto_ceo(texto)
+    if descricao and any(LINHA_SENSIVEL.search(linha) for linha in descricao.split("\n")):
+        raise HTTPException(400, "Não registre IP, VLAN, usuário ou senha na descrição.")
+    return descricao
+
+
 def _dados_ceo(payload: DadosCeo) -> dict[str, Any]:
     if (payload.lat is None) != (payload.lng is None):
         raise HTTPException(400, "Informe latitude e longitude juntas.")
     nome = (payload.nome or "").strip().upper() or None
     if nome and not projeto_kmz.NOME_CEO.fullmatch(nome):
         raise HTTPException(400, "Nome fora do padrão. Exemplo: SPE-CEO-18.")
-    descricao = None if payload.descricao is None else projeto_kmz.limpar_texto_ceo(payload.descricao)
-    if descricao and any(LINHA_SENSIVEL.search(linha) for linha in descricao.split("\n")):
-        raise HTTPException(400, "Não registre IP, VLAN, usuário ou senha na descrição.")
-    return {"nome": nome, "descricao": descricao, "lat": payload.lat, "lng": payload.lng}
+    return {"nome": nome, "descricao": _descricao(payload.descricao), "lat": payload.lat, "lng": payload.lng}
 
 
 def _auditar_ceo(request: Request, ctx: AuthContext, acao: str, nome: str, linhas: list[dict[str, Any]]) -> None:
@@ -268,4 +288,63 @@ async def excluir_ceo(payload: ExclusaoCeo, request: Request, ctx: AuthContext =
         {"rotulo": "Posição", "depois": f"{antes['lat']:.6f}, {antes['lng']:.6f}"},
         *([{"rotulo": "Descrição", "depois": antes["descricao"]}] if antes["descricao"] else []),
     ])
+    return {"success": True}
+
+
+# ------------------------------------------------------------------ cabos
+
+Coordenada = tuple[Annotated[float, Field(ge=-90, le=90)], Annotated[float, Field(ge=-180, le=180)]]
+Tracado = Annotated[list[Coordenada], Field(min_length=2, max_length=1000)]
+
+
+class AlvoCabo(BaseModel):
+    nome: str = Field(max_length=100)
+    coords: Tracado
+
+
+class EdicaoCabo(BaseModel):
+    alvo: AlvoCabo
+    nome: str | None = Field(default=None, max_length=40)
+    descricao: str | None = Field(default=None, max_length=6000)
+    coords: Tracado | None = None
+
+
+def _tracado(coords: list[Coordenada]) -> list[list[float]]:
+    return [[round(lat, 7), round(lng, 7)] for lat, lng in coords]
+
+
+def _metros(coords: list[list[float]]) -> str:
+    return f"{round(sum(projeto_kmz.metros(*a, *b) for a, b in zip(coords, coords[1:])))} m"
+
+
+@router.post("/cabo/editar")
+async def editar_cabo(payload: EdicaoCabo, request: Request, ctx: AuthContext = Depends(_editor_cabo)) -> dict[str, Any]:
+    alvo = {"nome": payload.alvo.nome, "coords": _tracado(payload.alvo.coords)}
+    nome = (payload.nome or "").strip().upper() or None
+    if nome and not projeto_kmz.NOME_CABO.fullmatch(nome):
+        raise HTTPException(400, "Nome fora do padrão. Exemplo: SPE-H01-12FO-1200M.")
+    dados = {"nome": nome, "descricao": _descricao(payload.descricao), "coords": _tracado(payload.coords) if payload.coords else None}
+    if nome is None and dados["descricao"] is None and dados["coords"] is None:
+        raise HTTPException(400, "Nada para alterar.")
+
+    def gravar() -> dict[str, Any]:
+        antes = projeto_rede.cabo(ctx.session.username, alvo, dados)
+        # Nome repetido no projeto: não dá para saber de qual cabo é o registro.
+        if nome and nome != antes["nome"] and not projeto_rede.nomes_dos_cabos()[antes["nome"]]:
+            campo_db.cabo_renomeado(antes["nome"], nome)
+        return antes
+
+    antes = await _gravando(gravar)
+    linhas: list[dict[str, Any]] = [{"rotulo": "Cabo", "depois": nome or antes["nome"]}]
+    if nome and nome != antes["nome"]:
+        linhas.append({"rotulo": "Nome", "antes": antes["nome"], "depois": nome})
+    if dados["coords"] and dados["coords"] != antes["coords"]:
+        linhas.append({
+            "rotulo": "Traçado",
+            "antes": f"{_metros(antes['coords'])}, {len(antes['coords'])} pontos",
+            "depois": f"{_metros(dados['coords'])}, {len(dados['coords'])} pontos",
+        })
+    if dados["descricao"] is not None and dados["descricao"] != antes["descricao"]:
+        linhas.append({"rotulo": "Descrição", "antes": antes["descricao"], "depois": dados["descricao"] or "(vazia)"})
+    registrar_auditoria(request, ctx.session, "mapa.cabo_editar", {"alteracoes": linhas})
     return {"success": True}

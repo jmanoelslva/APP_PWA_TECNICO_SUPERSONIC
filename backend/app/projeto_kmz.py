@@ -25,7 +25,7 @@ def chave(nome: str | None) -> str:
     return re.sub(r"[\s\-_.]", "", nome or "").lower()
 
 
-def _metros(lat1: float, lng1: float, lat2: float, lng2: float) -> float:
+def metros(lat1: float, lng1: float, lat2: float, lng2: float) -> float:
     return math.hypot((lat1 - lat2) * 111320, (lng1 - lng2) * 111320 * math.cos(math.radians(lat1)))
 
 
@@ -62,7 +62,7 @@ class _Kml:
             lng0, lat0 = (float(v) for v in (coordenadas.text or "").strip().split(",")[:2])
         except (AttributeError, ValueError):
             return False
-        if _metros(lat0, lng0, lat, lng) <= _POSICAO_DIFERENTE_M:
+        if metros(lat0, lng0, lat, lng) <= _POSICAO_DIFERENTE_M:
             return False
         coordenadas.text = f"{lng},{lat},0"
         # Câmera salva apontaria para o lugar antigo.
@@ -266,6 +266,43 @@ def com_ceo(conteudo: bytes, acao: str, alvo: dict[str, Any] | None, dados: dict
         _descrever(kml, item, dados["descricao"])
     if dados.get("lat") is not None:
         item.find(f"{kml.ns}Point/{kml.ns}coordinates").text = f"{dados['lng']},{dados['lat']},0"
+        for camera in item.findall(f"{kml.ns}LookAt"):
+            item.remove(camera)
+    return _fechar(kml, principal, outros), antes
+
+
+# ------------------------------------------------------------------ cabos
+
+NOME_CABO = re.compile(r"^[A-Z]{2,6}-(BKB|H\d{2})-\d{2}FO-[1-9]\d{0,4}M(?:-[A-Z])?$")
+_TIPO_DA_PASTA = {"BACKBONE": "BKB", "DERIVACAO": "H"}
+
+
+def com_cabo(conteudo: bytes, alvo: dict[str, Any], dados: dict[str, Any]) -> tuple[bytes, dict[str, Any]]:
+    """Edita um cabo. alvo = nome e traçado que o app mostrava. LookupError com o motivo da recusa."""
+    kml, principal, outros = _abrir(conteudo, {})
+    linha = f"{kml.ns}LineString/{kml.ns}coordinates"
+    achados = [
+        (pasta, item)
+        for pasta in kml.raiz.iter(f"{kml.ns}Folder")
+        for item in pasta.findall(f"{kml.ns}Placemark")
+        if kml.texto(item, "name") == alvo["nome"] and coordenadas(item.findtext(linha)) == alvo["coords"]
+    ]
+    if len(achados) != 1:
+        raise LookupError("O cabo mudou no projeto. Atualize a tela e tente novamente.")
+    pasta, item = achados[0]
+    antes = {"nome": alvo["nome"], "coords": alvo["coords"], "descricao": limpar_descricao(item.findtext(f"{kml.ns}description"))}
+    nome = dados.get("nome")
+    if nome and nome != alvo["nome"]:
+        tipo = _TIPO_DA_PASTA.get(kml.texto(pasta, "name").upper())
+        if tipo and not NOME_CABO.fullmatch(nome)[1].startswith(tipo):
+            raise LookupError("Cabo de backbone usa BKB no nome; cabo de derivação usa H e o número.")
+        if any(i is not item and chave(kml.texto(i, "name")) == chave(nome) for i in kml.raiz.iter(f"{kml.ns}Placemark")):
+            raise LookupError(f"Já existe {nome} no projeto.")
+        item.find(f"{kml.ns}name").text = nome
+    if dados.get("descricao") is not None:
+        _descrever(kml, item, dados["descricao"])
+    if dados.get("coords"):
+        item.find(linha).text = " ".join(f"{lng},{lat},0" for lat, lng in dados["coords"])
         for camera in item.findall(f"{kml.ns}LookAt"):
             item.remove(camera)
     return _fechar(kml, principal, outros), antes

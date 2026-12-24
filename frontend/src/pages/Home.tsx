@@ -1,15 +1,21 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
+import type { IconType } from 'react-icons'
 import { nomeExibicao } from '../utils/nomeTecnico'
 import { limparRascunhosFinalizacao } from '../utils/rascunhoFinalizacao'
 import {
   LuCalendarClock,
-  LuChevronRight,
   LuHammer,
   LuMap,
   LuServer,
   LuWaypoints,
   LuWifiOff,
+  LuCalculator,
+  LuPackage,
+  LuHardDriveDownload,
+  LuShieldCheck,
+  LuTrendingDown,
+  LuUnplug,
 } from 'react-icons/lu'
 // Atalhos com ícones Lucide, iguais aos da barra de baixo.
 import { useSessao } from '../auth/useSessao'
@@ -28,14 +34,13 @@ import LeitorCodigoBarras from '../components/LeitorCodigoBarras'
 import FolhaConfiguracoes from '../components/FolhaConfiguracoes'
 import MinhasOsHoje, { type ResumoDoDia } from '../components/MinhasOsHoje'
 import PullToRefresh from '../components/PullToRefresh'
+import { listarPreventivas } from '../api/campo'
 import {
   listarCpeOffline,
   resumoDoDia,
-  type CpeDto,
 } from '../api/client'
 import { dataParaFormatoServidor, iniciais } from '../utils/formatacao'
-import { ctosComVariosOffline } from '../utils/offline'
-import { useEventosPon } from '../hooks/useEventosPon'
+import { atualizarEstoque } from '../utils/estoque'
 import './Home.css'
 
 function saudacaoPorHorario(nome: string): string {
@@ -44,19 +49,36 @@ function saudacaoPorHorario(nome: string): string {
   return `${periodo}, ${nome}!`
 }
 
-function plural(n: number, um: string, varios: string): string {
-  return n === 1 ? `1 ${um}` : `${n} ${varios}`
-}
-
 /** Data de hoje ("quarta-feira, 04/11") — as quantidades ficam nos números abaixo. */
 function textoHoje(): string {
   return new Date().toLocaleDateString('pt-BR', { weekday: 'long', day: '2-digit', month: '2-digit' })
 }
 
-// Lista inteira (até 500) para contar também as CTOs com mais de um offline.
-async function lerOffline(): Promise<{ total: number; ctos: number; cpes: CpeDto[] }> {
-  const resposta = await listarCpeOffline({ start: 0, limit: 500 })
-  return { total: resposta.total, ctos: ctosComVariosOffline(resposta.results).length, cpes: resposta.results }
+const lerOffline = async (): Promise<number> => (await listarCpeOffline({ start: 0, limit: 1 })).total
+
+interface PropsAtalho {
+  para: string
+  Icone: IconType
+  cor: string
+  nome: string
+  n?: number
+  // Número em vermelho: pede ação.
+  alerta?: boolean
+  // Outro app no mesmo domínio: fora do router.
+  externo?: boolean
+}
+
+function Atalho({ para, Icone, cor, nome, n = 0, alerta, externo }: PropsAtalho) {
+  const dentro = (
+    <>
+      <span className="home-grade-icone" style={{ background: comAlpha(cor, 14), color: cor }}>
+        <Icone size={24} aria-hidden="true" />
+        {n > 0 && <b className={alerta ? 'alerta' : undefined}>{n > 99 ? '99+' : n}</b>}
+      </span>
+      <span>{nome}</span>
+    </>
+  )
+  return externo ? <a href={para} className="home-grade-item">{dentro}</a> : <Link to={para} className="home-grade-item" viewTransition>{dentro}</Link>
 }
 
 export default function Home() {
@@ -72,15 +94,6 @@ export default function Home() {
   // Rota própria: a lista de OS tira as finalizadas.
   const [progresso, setProgresso] = useState<{ total: number; concluidas: number } | null>(null)
   const [totalOffline, setTotalOffline] = useState<number | null>(null)
-  const [ctosComProblema, setCtosComProblema] = useState(0)
-  const [cpesOffline, setCpesOffline] = useState<CpeDto[] | null>(null)
-  // Queda em massa numa PON: vira destaque na linha do atalho, sem quadro próprio.
-  const quedasPon = useEventosPon(pode('tela_offline') ? cpesOffline : null)
-  function aplicarOffline(resumo: { total: number; ctos: number; cpes: CpeDto[] }) {
-    setTotalOffline(resumo.total)
-    setCtosComProblema(resumo.ctos)
-    setCpesOffline(resumo.cpes)
-  }
   const avisos = useAvisos()
   // Por que o interruptor está travado, quando está.
   const dicaAvisos =
@@ -102,6 +115,20 @@ export default function Home() {
   // Muda a cada "puxar para atualizar" e remonta MinhasOsHoje.
   const [recarga, setRecarga] = useState(0)
 
+  // Números dos ícones: material acabando e preventivas do técnico até hoje.
+  const [acabando, setAcabando] = useState(0)
+  const [preventivas, setPreventivas] = useState(0)
+  const usuario = tecnico?.username
+  const veSinal = pode('tela_sinal')
+  useEffect(() => {
+    if (usuario) void atualizarEstoque(usuario, recarga > 0).then((itens) => setAcabando(itens?.filter((i) => i.acabando).length ?? 0))
+    if (!veSinal) return
+    const hoje = dataParaFormatoServidor(new Date()).slice(0, 10)
+    listarPreventivas()
+      .then(({ agendadas }) => setPreventivas(agendadas.filter((p) => p.minha && p.data <= hoje).length))
+      .catch(() => {})
+  }, [usuario, veSinal, recarga])
+
   useEffect(() => {
     let cancelado = false
     resumoDoDia(dataParaFormatoServidor(new Date()).slice(0, 10))
@@ -110,8 +137,8 @@ export default function Home() {
       })
       .catch(() => {})
     lerOffline()
-      .then((resumo) => {
-        if (!cancelado) aplicarOffline(resumo)
+      .then((total) => {
+        if (!cancelado) setTotalOffline(total)
       })
       .catch(() => {})
     return () => {
@@ -126,7 +153,7 @@ export default function Home() {
         .then((resposta) => setProgresso({ total: resposta.total, concluidas: resposta.concluidas }))
         .catch(() => {}),
       lerOffline()
-        .then(aplicarOffline)
+        .then(setTotalOffline)
         .catch(() => {}),
     ])
   }
@@ -214,109 +241,22 @@ export default function Home() {
             )}
           </form>
 
-          <MinhasOsHoje key={recarga} concluidas={progresso?.concluidas} onResumo={setResumoDia} />
+          <MinhasOsHoje key={recarga} concluidas={progresso?.concluidas} usuario={tecnico?.username} onResumo={setResumoDia} />
 
-          <nav className="home-atalhos" aria-label="Atalhos">
-            <Link to="/suporte?quando=proximas" className="home-atalho" viewTransition>
-              <span className="home-atalho-icone" style={{ background: comAlpha(CORES.suporte, 14), color: CORES.suporte }}>
-                <LuCalendarClock size={22} />
-              </span>
-              <span className="home-atalho-texto">
-                <strong>Próximas OS</strong>
-                <span>
-                  {resumoDia == null
-                    ? 'Agendadas para os próximos dias'
-                    : resumoDia.proximas === 0
-                      ? 'Nenhuma agendada'
-                      : `${plural(resumoDia.proximas, 'agendada', 'agendadas')} para os próximos dias`}
-                </span>
-              </span>
-              <LuChevronRight size={20} className="home-atalho-seta" aria-hidden="true" />
-            </Link>
-            {pode('tela_offline') && (
-            <Link to={quedasPon.length > 0 ? '/offline?motivo=pon' : '/offline'} className="home-atalho" viewTransition>
-              <span className="home-atalho-icone" style={{ background: comAlpha(CORES.offline, 14), color: CORES.offline }}>
-                <LuWifiOff size={22} />
-              </span>
-              <span className="home-atalho-texto">
-                <strong>Clientes offline</strong>
-                <span>
-                  {totalOffline == null ? (
-                    'Sem sessão de internet agora'
-                  ) : (
-                    <>
-                      <b className="home-atalho-destaque">{totalOffline}</b> offline agora
-                      {quedasPon.length > 0 ? (
-                        <>
-                          {' · '}
-                          <b className="home-atalho-alerta">
-                            {quedasPon.length === 1 ? `Queda na PON ${quedasPon[0].porta ?? ''}`.trim() : `${quedasPon.length} quedas em PON`}
-                          </b>
-                        </>
-                      ) : ctosComProblema > 0 && (
-                        <>
-                          {' · '}
-                          <b className="home-atalho-alerta">
-                            {ctosComProblema} {ctosComProblema === 1 ? 'CTO' : 'CTOs'} com vários
-                          </b>
-                        </>
-                      )}
-                    </>
-                  )}
-                </span>
-              </span>
-              <LuChevronRight size={20} className="home-atalho-seta" aria-hidden="true" />
-            </Link>
-            )}
-            {pode('tela_mapa') && (
-            <Link to="/mapa" className="home-atalho" viewTransition>
-              <span className="home-atalho-icone" style={{ background: comAlpha(CORES.conexao, 14), color: CORES.conexao }}>
-                <LuMap size={22} />
-              </span>
-              <span className="home-atalho-texto">
-                <strong>Mapa de CTOs</strong>
-                <span>Perto de você ou do cliente</span>
-              </span>
-              <LuChevronRight size={20} className="home-atalho-seta" aria-hidden="true" />
-            </Link>
-            )}
-            {pode('tela_rede') && (
-            <Link to="/rede" className="home-atalho" viewTransition>
-              <span className="home-atalho-icone" style={{ background: comAlpha(CORES.endereco, 14), color: CORES.endereco }}>
-                <LuWaypoints size={22} />
-              </span>
-              <span className="home-atalho-texto">
-                <strong>Rede óptica</strong>
-                <span>Cabos, emendas, splitters e reservas</span>
-              </span>
-              <LuChevronRight size={20} className="home-atalho-seta" aria-hidden="true" />
-            </Link>
-            )}
-            <Link to="/ferramentas" className="home-atalho" viewTransition>
-              <span className="home-atalho-icone" style={{ background: comAlpha(CORES.ferramentas, 14), color: CORES.ferramentas }}>
-                <LuHammer size={22} />
-              </span>
-              <span className="home-atalho-texto">
-                <strong>Ferramentas</strong>
-                <span>Potência óptica, Meu IP e testes de internet</span>
-              </span>
-              <LuChevronRight size={20} className="home-atalho-seta" aria-hidden="true" />
-            </Link>
-            {/* Coletor de OLTs: outro app no mesmo domínio (/olt/), opcional —
-                só aparece se estiver instalado. Link normal (não do router):
-                sai do PWA do técnico e abre o coletor, que usa a mesma sessão. */}
-            {coletorOlt && (
-              <a href="/olt/" className="home-atalho">
-                <span className="home-atalho-icone" style={{ background: comAlpha(CORES.olts, 14), color: CORES.olts }}>
-                  <LuServer size={22} />
-                </span>
-                <span className="home-atalho-texto">
-                  <strong>OLTs</strong>
-                  <span>Coletor de OLTs</span>
-                </span>
-                <LuChevronRight size={20} className="home-atalho-seta" aria-hidden="true" />
-              </a>
-            )}
+          {/* Ordem por assunto: atendimento, rede e manutenção. Sem permissão, os seguintes ocupam o lugar. */}
+          <nav className="home-grade" aria-label="Atalhos">
+            <Atalho para="/suporte?quando=proximas" Icone={LuCalendarClock} cor={CORES.suporte} nome="Próximas OS" n={resumoDia?.proximas} />
+            {pode('tela_offline') && <Atalho para="/offline" Icone={LuWifiOff} cor={CORES.offline} nome="Clientes offline" n={totalOffline ?? 0} alerta />}
+            <Atalho para="/estoque" Icone={LuPackage} cor={CORES.ferramentas} nome="Meu estoque" n={acabando} alerta />
+            <Atalho para="/ferramentas/potencia" Icone={LuCalculator} cor={CORES.ferramentas} nome="Potência óptica" />
+            {pode('tela_mapa') && <Atalho para="/mapa" Icone={LuMap} cor={CORES.conexao} nome="Mapa de CTOs" />}
+            {pode('tela_rede') && <Atalho para="/rede" Icone={LuWaypoints} cor={CORES.endereco} nome="Rede óptica" />}
+            {pode('tela_rede') && <Atalho para="/rompimentos" Icone={LuUnplug} cor={CORES.offline} nome="Rompimentos" />}
+            {coletorOlt && <Atalho para="/olt/" Icone={LuServer} cor={CORES.olts} nome="OLTs" externo />}
+            {pode('tela_sinal') && <Atalho para="/preventivas" Icone={LuShieldCheck} cor={CORES.conexao} nome="Preventivas" n={preventivas} />}
+            {pode('tela_sinal') && <Atalho para="/sinal" Icone={LuTrendingDown} cor={CORES.offline} nome="Sinal piorando" />}
+            {pode('firmwares') && <Atalho para="/ferramentas/firmwares" Icone={LuHardDriveDownload} cor={CORES.ferramentas} nome="Firmwares" />}
+            <Atalho para="/ferramentas" Icone={LuHammer} cor={CORES.ferramentas} nome="Ferramentas" />
           </nav>
 
         </div>

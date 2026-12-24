@@ -5,6 +5,7 @@ import { ApiError, atualizarDetalhesCpe, buscarCpe, type CpeDto } from '../../ap
 import { useToast } from '../../components/Toast/useToast'
 import { formatarStatusContrato } from '../../utils/formatacao'
 import { gradeDePortas, ocupanteDaPorta, portasDaCto, type CasaPorta } from '../../utils/portasCto'
+import '../Conexao.css'
 
 /** Grade de portas: livre, ocupada, desta conexão ou em conflito. CPE desabilitado libera a porta; habilitado ocupa (o
    Controllr recusa). */

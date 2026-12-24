@@ -72,7 +72,7 @@ def _limpar_antigos(mes_atual: str) -> None:
 
 
 # Ações de campo gravam a localização do cabeçalho X-Localizacao ("lat;lng;precisão_m;idade_s").
-PREFIXOS_ACAO_CAMPO = ("os.", "cpe.", "onu.", "endereco.", "cto.")
+PREFIXOS_ACAO_CAMPO = ("os.", "cpe.", "onu.", "endereco.", "cto.", "campo.")
 # Motivo enviado pelo app quando a ação sai sem local (X-Localizacao-Motivo).
 MOTIVOS_SEM_LOCAL = {"negada", "nao-permitida", "gps-indisponivel", "gps-sem-sinal", "sem-leitura", "sem-suporte"}
 
@@ -192,7 +192,7 @@ def registrar_auditoria(
 
 
 # Ações recusadas (erro do Controllr ou validação): só rotas que alteram algo; consultas por POST ficam de fora.
-_ROTAS_ACAO = re.compile(r"^(os|cpe|onu|dp|enderecos|telefones|financeiro|permissoes|suporte/tickets/\d+/mensagens/\d+)(/|$)")
+_ROTAS_ACAO = re.compile(r"^(os|campo|cpe|onu|dp|enderecos|telefones|financeiro|permissoes|suporte/tickets/\d+/mensagens/\d+)(/|$)")
 _ROTAS_CONSULTA = re.compile(r"^(cpe/offline/motivos|onu/portas-lan/atualizar|onu/historico/atualizar|onu/\d+/atualizar)$")
 
 

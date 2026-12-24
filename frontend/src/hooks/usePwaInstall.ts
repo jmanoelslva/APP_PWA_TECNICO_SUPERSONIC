@@ -67,7 +67,7 @@ export function usePwaInstall() {
   const aoClicarInstalar = useCallback(async () => {
     if (podeInstalarNativo) {
       const resultado = await instalar()
-      if (resultado === 'accepted') toast('App instalado!', 'sucesso')
+      if (resultado === 'accepted') toast('App instalado.', 'sucesso')
       return
     }
     setModalIosAberto(true)

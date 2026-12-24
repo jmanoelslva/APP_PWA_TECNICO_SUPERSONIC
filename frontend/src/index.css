@@ -687,13 +687,13 @@ h3,
 }
 
 /* Cor por função: contato verde, ir azul, rede verde-azulado, registro laranja escuro. */
-:is(.grade-acao, .acoes-contato-botao, .botao, .minhas-os-acao, .minhas-os-vazio-link, .os-linha-rota, .pronto-fechar-acao, .detalhe-ordem-chip, .detalhe-ordem-mensagem):is(.acao-contato, .acao-ir, .acao-rede, .acao-registro) {
+:is(.grade-acao, .acoes-contato-botao, .botao, .minhas-os-acao, .minhas-os-vazio-link, .os-linha-rota, .detalhe-ordem-chip, .detalhe-ordem-mensagem):is(.acao-contato, .acao-ir, .acao-rede, .acao-registro) {
   background: var(--acao-fundo);
   border-color: color-mix(in srgb, var(--acao-texto) 22%, transparent);
   color: var(--acao-texto);
 }
 
-:is(.grade-acao, .acoes-contato-botao, .botao, .minhas-os-acao, .minhas-os-vazio-link, .os-linha-rota, .pronto-fechar-acao, .detalhe-ordem-chip, .detalhe-ordem-mensagem):is(.acao-contato, .acao-ir, .acao-rede, .acao-registro) svg {
+:is(.grade-acao, .acoes-contato-botao, .botao, .minhas-os-acao, .minhas-os-vazio-link, .os-linha-rota, .detalhe-ordem-chip, .detalhe-ordem-mensagem):is(.acao-contato, .acao-ir, .acao-rede, .acao-registro) svg {
   color: var(--acao-texto);
 }
 

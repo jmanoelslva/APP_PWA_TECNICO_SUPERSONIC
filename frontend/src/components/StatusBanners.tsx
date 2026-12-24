@@ -1,35 +1,25 @@
-import { useEffect, useState } from 'react'
+import { useEffect } from 'react'
 import { useRegisterSW } from 'virtual:pwa-register/react'
+import { useAnexosNaFila } from '../hooks/useAnexosNaFila'
+import { useEtapasNaFila } from '../hooks/useEtapasNaFila'
 import { useOnline } from '../hooks/useOnline'
 import { INTERVALO_VERIFICACAO_MS } from '../utils/atualizacaoApp'
-import { EVENTO_FILA, EVENTO_FILA_MUDOU, contarFila, type DetalheEventoFila } from '../utils/filaAnexos'
+import { EVENTO_FILA, type DetalheEventoFila } from '../utils/filaAnexos'
+import { EVENTO_ETAPAS, NOME_ETAPA, type DetalheEventoEtapas } from '../utils/filaEtapas'
 import { useToast } from './Toast/useToast'
 import './StatusBanners.css'
 
-/** Anexos aguardando envio, recontados a cada entrada/saída da fila. */
-function useAnexosNaFila(): number {
-  const [quantidade, setQuantidade] = useState(0)
-  useEffect(() => {
-    const recontar = () => void contarFila().then(setQuantidade)
-    recontar()
-    window.addEventListener(EVENTO_FILA, recontar)
-    window.addEventListener(EVENTO_FILA_MUDOU, recontar)
-    return () => {
-      window.removeEventListener(EVENTO_FILA, recontar)
-      window.removeEventListener(EVENTO_FILA_MUDOU, recontar)
-    }
-  }, [])
-  return quantidade
-}
-
-function textoFila(n: number): string {
-  return n === 1 ? '1 anexo aguardando envio' : `${n} anexos aguardando envio`
+function textoFila(anexos: number, etapas: number): string {
+  const partes = [etapas && `${etapas} ${etapas === 1 ? 'etapa' : 'etapas'}`, anexos && `${anexos} ${anexos === 1 ? 'anexo' : 'anexos'}`]
+  return `${partes.filter(Boolean).join(' e ')} aguardando envio`
 }
 
 /** Faixa fixa no topo: sem internet (e anexos na fila), ou versão nova do app disponível. */
 export default function StatusBanners() {
   const online = useOnline()
-  const naFila = useAnexosNaFila()
+  const anexos = useAnexosNaFila()
+  const etapas = useEtapasNaFila().length
+  const naFila = anexos + etapas
   const { toast } = useToast()
   // Em qualquer tela: anexo da fila que o servidor não aceitou.
   useEffect(() => {
@@ -37,8 +27,19 @@ export default function StatusBanners() {
       const { ticketPk, resultado } = (evento as CustomEvent<DetalheEventoFila>).detail
       if (resultado === 'descartado') toast(`Anexo do chamado #${ticketPk} recusado pelo servidor e retirado da fila. Anexe novamente.`)
     }
+    const avisarEtapa = (evento: Event) => {
+      const { item, resultado } = (evento as CustomEvent<DetalheEventoEtapas>).detail
+      if (!item || !resultado) return
+      const nome = `${NOME_ETAPA[item.etapa]} de ${item.cliente || `chamado #${item.ticketPk}`}`
+      if (resultado === 'enviado') toast(`${nome}: enviada.`, 'sucesso')
+      else toast(`${nome}: não enviada. A OS já foi fechada ou o prazo passou. Verificar com o escritório.`)
+    }
     window.addEventListener(EVENTO_FILA, avisar)
-    return () => window.removeEventListener(EVENTO_FILA, avisar)
+    window.addEventListener(EVENTO_ETAPAS, avisarEtapa)
+    return () => {
+      window.removeEventListener(EVENTO_FILA, avisar)
+      window.removeEventListener(EVENTO_ETAPAS, avisarEtapa)
+    }
   }, [toast])
   const {
     needRefresh: [precisaAtualizar],
@@ -60,7 +61,7 @@ export default function StatusBanners() {
   if (!online) {
     return (
       <div className="status-banner status-banner-offline" role="status">
-        Sem conexão com a internet{naFila > 0 && ` · ${textoFila(naFila)}`}
+        Sem conexão com a internet{naFila > 0 && ` · ${textoFila(anexos, etapas)}`}
       </div>
     )
   }
@@ -69,7 +70,7 @@ export default function StatusBanners() {
   if (precisaAtualizar) {
     return (
       <div className="status-banner status-banner-atualizar">
-        <span>Nova versão disponível{naFila > 0 && ` · ${textoFila(naFila)}`}</span>
+        <span>Nova versão disponível{naFila > 0 && ` · ${textoFila(anexos, etapas)}`}</span>
         <button onClick={() => updateServiceWorker(true)}>Atualizar</button>
       </div>
     )
@@ -78,7 +79,7 @@ export default function StatusBanners() {
   if (naFila > 0) {
     return (
       <div className="status-banner status-banner-fila" role="status">
-        {textoFila(naFila)}
+        {textoFila(anexos, etapas)}
       </div>
     )
   }

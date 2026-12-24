@@ -899,3 +899,14 @@ html body:has(.detalhe-ordem-barra-acao) {
 .detalhe-ordem-ver-anexos {
   margin-top: 12px;
 }
+
+.detalhe-ordem-apoio {
+  margin-bottom: 16px;
+}
+
+.detalhe-ordem-causa {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  margin-bottom: 14px;
+}

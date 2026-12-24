@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { FaWhatsapp } from 'react-icons/fa'
-import { LuCloudOff, LuExternalLink, LuNavigation, LuPhone, LuWrench } from 'react-icons/lu'
+import { LuCloudOff, LuExternalLink, LuNavigation, LuPhone, LuRoute, LuWrench } from 'react-icons/lu'
 import { buscarDetalheCliente, listarTodasOrdensServico, type EnderecoDto, type OrdemServicoDto } from '../api/client'
 import {
   caminhoOs,
@@ -16,6 +16,7 @@ import {
   type OsDoDia,
 } from '../utils/minhasOs'
 import { escolherEndereco } from '../utils/dadosDaOs'
+import { guardarOsDoDia } from '../utils/copiaOs'
 import { linkLigar, linkWhatsapp } from '../utils/formatacao'
 import Skeleton from './Skeleton'
 import './MinhasOsHoje.css'
@@ -34,10 +35,13 @@ export interface ResumoDoDia {
 
 export default function MinhasOsHoje({
   concluidas = 0,
+  usuario,
   onResumo,
 }: {
   /** Concluídas hoje: muda o texto de quando não resta nenhuma. */
   concluidas?: number
+  /** Técnico da sessão: as OS dele ficam no aparelho para abrir sem internet. */
+  usuario?: string
   onResumo?: (resumo: ResumoDoDia | null) => void
 }) {
   const navigate = useNavigate()
@@ -56,6 +60,7 @@ export default function MinhasOsHoje({
     listarTodasOrdensServico({ minhas: true, abertas: true })
       .then((ordens) => {
         if (cancelado) return
+        void guardarOsDoDia(ordens, usuario)
         const lista = osDoDia(ordens)
         const futuras = osFuturas(ordens)
         setItens(lista)
@@ -225,6 +230,11 @@ export default function MinhasOsHoje({
             </li>
           ))}
         </ul>
+      )}
+      {demais.length > 0 && (
+        <Link to="/rota" className="botao botao-secundario botao-largo minhas-os-rota" viewTransition>
+          <LuRoute size={18} /> Rota do dia
+        </Link>
       )}
     </section>
   )

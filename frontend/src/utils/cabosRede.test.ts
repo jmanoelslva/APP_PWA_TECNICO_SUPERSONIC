@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { CpeDto, DpDto, ItemProjetoDto, MotivoOfflineDto } from '../api/client'
-import { comprimento, localizarRompimento, pontosDoCabo, trechoEmComum } from './cabosRede'
+import { cabosSeguintes, caixasDoCaminho, comprimento, lerMetros, localizarRompimento, metragemDivergente, pontosDoCabo, trechoEmComum, type Rompimento, type TrechoOtdr } from './cabosRede'
 import { diferencasCtos } from './projetoRede'
 import { quedasDeFibra, usuariosParaConferir } from './quedaFibra'
 
@@ -28,16 +28,66 @@ describe('rompimento pelo OTDR', () => {
     expect(pontos.map((p) => p.nome)).toEqual(['X-CTO-1.3', 'X-CTO-1.2', 'X-CTO-1.1', 'X-SPL-H01'])
   })
 
+  const de = (i: number, paraOFim: boolean): TrechoOtdr => ({ cabo: tronco, de: pontos[i].posicao, paraOFim })
+  const local = (r: Rompimento) => {
+    if (r.excede !== undefined) throw new Error('passou do fim')
+    return r
+  }
+
   it('mede para os dois lados e desconta a sobra do cabo', () => {
     // Cabo de 500 m para 444,8 m de desenho: 125 m de fibra = 111,2 m no mapa.
-    const sobe = localizarRompimento(tronco, pontos, pontos[2], false, 125)
-    const desce = localizarRompimento(tronco, pontos, pontos[1], true, 125)
-    expect(sobe.excede === undefined && sobe.ponto.lat).toBeCloseTo(0.002, 5)
-    expect(desce.excede === undefined && desce.ponto.lat).toBeCloseTo(0.002, 5)
+    expect(local(localizarRompimento([de(2, false)], itens, 125)).ponto.lat).toBeCloseTo(0.002, 5)
+    expect(local(localizarRompimento([de(1, true)], itens, 125)).ponto.lat).toBeCloseTo(0.002, 5)
+  })
+
+  it('faixa: da sobra toda antes do evento até nenhuma', () => {
+    // 250 m com 55 m de sobra: 195 a 250 m no desenho, mais 10 m de cada lado.
+    const r = local(localizarRompimento([de(3, false)], itens, 250))
+    expect(r.faixaM).toBeCloseTo(75.2, 0)
+    expect(r.entre).toEqual(['X-CTO-1.1', 'X-CTO-1.2'])
+    expect(comprimento(r.faixa[0])).toBeCloseTo(r.faixaM, 0)
   })
 
   it('avisa quando passa do fim do cabo', () => {
-    expect(localizarRompimento(tronco, pontos, pontos[0], true, 600)).toEqual({ excede: 100 })
+    expect(localizarRompimento([de(0, true)], itens, 600)).toEqual({ excede: 100 })
+  })
+
+  it('continua no cabo seguinte', () => {
+    const antes = item('X-H01-06FO-111M', 'DERIVACAO', [0.002, -0.001], [0.002, 0])
+    const todos = [...itens, antes]
+    const caminho: TrechoOtdr[] = [{ cabo: antes, de: 0, paraOFim: true }]
+    const opcoes = cabosSeguintes(caminho, todos)
+    // A lateral começa na ponta; o tronco passa por ela e dá os dois lados.
+    expect(opcoes.map((o) => [o.trecho.cabo.nome, o.destino])).toEqual([
+      ['X-H01-06FO-200M', 'X-CTO-1.4'], ['X-H01-12FO-500M', 'X-SPL-H01'], ['X-H01-12FO-500M', 'X-CTO-1.3'],
+    ])
+    const r = local(localizarRompimento([...caminho, opcoes[0].trecho], todos, 222))
+    expect(r.cabo).toBe('X-H01-06FO-200M')
+    expect(r.ponto.lng).toBeCloseTo(0.001, 4)
+  })
+
+  it('caixa conhecida estreita a faixa, antes e depois dela', () => {
+    const caminho = [de(3, false)]
+    const cto = caixasDoCaminho(caminho, itens).find((c) => c.nome === 'X-CTO-1.2')!
+    expect(cto.distancia).toBeCloseTo(333.6, 0)
+    // Toda a sobra (55 m) está antes da CTO: depois dela o local é exato.
+    const depois = local(localizarRompimento(caminho, itens, 444.4, { distancia: cto.distancia, metros: 388.8 }))
+    expect(depois.ponto.lat).toBeCloseTo(0.0035, 5)
+    expect(depois.faixaM).toBeCloseTo(20, 0)
+    // Sem sobra até a CTO: antes dela também.
+    const antes = local(localizarRompimento(caminho, itens, 222.4, { distancia: cto.distancia, metros: cto.distancia }))
+    expect(antes.ponto.lat).toBeCloseTo(0.002, 5)
+    expect(antes.faixaM).toBeCloseTo(20, 0)
+  })
+
+  it('metragem do nome: aceita a reserva e avisa o que está distante', () => {
+    expect(metragemDivergente(tronco)).toBeNull()
+    expect(metragemDivergente(item('X-H01-06FO-300M', 'DERIVACAO', [0, 0], [0.004, 0]))?.nome).toBe(300)
+    expect(metragemDivergente(item('X-H01-06FO-900M-A', 'DERIVACAO', [0, 0], [0.004, 0]))?.nome).toBe(900)
+  })
+
+  it('lê metros com milhar e decimal', () => {
+    expect(['350', '350,5', '1.234', '1.234,5', '12.5', '', 'x', '-3'].map(lerMetros)).toEqual([350, 350.5, 1234, 1234.5, 12.5, null, null, null])
   })
 })
 

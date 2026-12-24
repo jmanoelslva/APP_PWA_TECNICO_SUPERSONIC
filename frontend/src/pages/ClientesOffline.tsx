@@ -1,9 +1,10 @@
 import { useEffect, useMemo, useState } from 'react'
-import { Link, useSearchParams } from 'react-router-dom'
-import { LuBox, LuCable, LuChevronDown, LuListFilter, LuMap, LuPhone, LuSearch, LuSearchX, LuUser, LuWifi, LuWifiOff } from 'react-icons/lu'
+import { Link } from 'react-router-dom'
+import { LuBox, LuCable, LuChevronDown, LuListFilter, LuMap, LuPhone, LuSearch, LuSearchX, LuTriangleAlert, LuUser, LuWifi, LuWifiOff } from 'react-icons/lu'
 import { ApiError, listarCpeOffline, listarDps, motivosOffline, type CpeDto, type DpDto, type MotivoOfflineDto } from '../api/client'
 import Abas, { useAbaLembrada, type Aba } from '../components/Abas'
 import CabecalhoTela from '../components/CabecalhoTela'
+import { Aviso } from '../components/Campo'
 import LidoHa from '../components/LidoHa'
 import FiltroSegmentado, { type OpcaoSegmentada } from '../components/FiltroSegmentado'
 import EstadoVazio from '../components/EstadoVazio'
@@ -13,10 +14,10 @@ import Skeleton from '../components/Skeleton'
 import { useToast } from '../components/Toast/useToast'
 import { CORES } from '../utils/cores'
 import { linkLigarDoCliente } from '../utils/contato'
+import { eventosPon } from '../utils/eventosPon'
 import { formatarDataHora } from '../utils/formatacao'
 import {
   ORDEM_GRUPOS,
-  ROTULO_GRUPO,
   ctosComVariosOffline,
   grupoOffline,
   instanteDaQueda,
@@ -83,12 +84,7 @@ export default function ClientesOffline() {
   // Motivo por PPPoE; chega depois da lista, em lotes.
   const [motivos, setMotivos] = useState<Map<string, MotivoOfflineDto>>(new Map())
   const [lendoMotivos, setLendoMotivos] = useState(false)
-  // Vindo do aviso de queda na PON do Início: já filtrado.
-  const [parametros] = useSearchParams()
-  const [motivoFiltro, setMotivoFiltro] = useState<TipoMotivo | null>(() => {
-    const pedido = parametros.get('motivo') as TipoMotivo | null
-    return pedido && ORDEM_MOTIVOS.includes(pedido) ? pedido : null
-  })
+  const [motivoFiltro, setMotivoFiltro] = useState<TipoMotivo | null>(null)
   const [folhaFiltro, setFolhaFiltro] = useState<'motivo' | 'cto' | null>(null)
 
   useEffect(() => {
@@ -183,6 +179,7 @@ export default function ClientesOffline() {
       .sort((a, b) => (b.instante ?? -Infinity) - (a.instante ?? -Infinity))
   }, [cpes, atualizadoEm, motivos])
 
+  const quedasPon = useMemo(() => eventosPon(cpes, motivos), [cpes, motivos])
   const ctosVarios = useMemo(() => ctosComVariosOffline(cpes), [cpes])
   const offlinePorCto = useMemo(() => new Map(ctosVarios.map((cto) => [cto.dpPk, cto.quantidade])), [ctosVarios])
 
@@ -223,12 +220,9 @@ export default function ClientesOffline() {
     { chave: 'antigos', rotulo: '+7 dias', quantidade: porGrupo.get('antigos')!.length },
     { chave: 'nunca', rotulo: 'Nunca', quantidade: porGrupo.get('nunca')!.length },
   ]
-  const gruposVisiveis = periodo === 'todos' ? ORDEM_GRUPOS : [periodo]
-  const visiveis = gruposVisiveis.reduce((soma, g) => soma + porGrupo.get(g)!.length, 0)
-  const cpesVisiveis = useMemo(
-    () => (periodo === 'todos' ? ORDEM_GRUPOS : [periodo]).flatMap((g) => porGrupo.get(g)!.map((item) => item.cpe)),
-    [porGrupo, periodo],
-  )
+  const itensVisiveis = useMemo(() => (periodo === 'todos' ? ORDEM_GRUPOS : [periodo]).flatMap((g) => porGrupo.get(g)!), [porGrupo, periodo])
+  const cpesVisiveis = useMemo(() => itensVisiveis.map((item) => item.cpe), [itensVisiveis])
+  const visiveis = itensVisiveis.length
   const [mostrar, verMais] = useVerMais('offline', `${termoBusca}|${ctoFiltro?.pk ?? ''}|${motivoFiltro ?? ''}|${periodo}`)
   const aindaCarregandoLista = cpes.length < total
   const filtroAtivo = Boolean(termoBusca || ctoFiltro || motivoFiltro || periodo !== 'todos')
@@ -374,6 +368,29 @@ export default function ClientesOffline() {
               {!aindaCarregandoLista && motivosPendentes && <span> · lendo os motivos…</span>}
             </p>
 
+            {quedasPon.length > 0 && (
+              <Aviso
+                tipo="erro"
+                icone={LuTriangleAlert}
+                titulo={quedasPon.length === 1 ? `Queda na PON ${quedasPon[0].porta ?? ''}`.trim() : `Queda em ${quedasPon.length} PONs`}
+              >
+                {quedasPon.map((q) => (
+                  <span key={q.chave}>
+                    {[
+                      quedasPon.length > 1 && `PON ${q.porta ?? ''}`.trim(),
+                      q.olt,
+                      `${q.clientes} ${q.clientes === 1 ? 'cliente offline' : 'clientes offline'}`,
+                    ].filter(Boolean).join(' · ')}
+                  </span>
+                ))}
+                {motivoFiltro !== 'pon' && (
+                  <button type="button" className="botao botao-secundario botao-pequeno clientes-offline-pon" onClick={() => setMotivoFiltro('pon')}>
+                    Ver só estes clientes
+                  </button>
+                )}
+              </Aviso>
+            )}
+
             {/* Motivo e CTO: uma linha; a escolha abre em folha. Vários offline na mesma CTO = provável problema coletivo. */}
             <div className="clientes-offline-filtros">
               <button
@@ -414,21 +431,9 @@ export default function ClientesOffline() {
 
             {exibicao === 'mapa' && visiveis > 0 && <AbaMapaOffline cpes={cpesVisiveis} dpsPorPk={dpsPorPk} motivos={motivos} />}
 
-            {exibicao === 'lista' && gruposVisiveis.map((grupo, i) => {
-              const lista = porGrupo.get(grupo)!
-              const antes = gruposVisiveis.slice(0, i).reduce((soma, g) => soma + porGrupo.get(g)!.length, 0)
-              if (lista.length === 0 || antes >= mostrar) return null
-              return (
-                <section key={grupo} className="clientes-offline-grupo">
-                  {periodo === 'todos' && (
-                    <h2 className={`clientes-offline-grupo-titulo grupo-${grupo}`}>
-                      {ROTULO_GRUPO[grupo]} <span>{lista.length}</span>
-                    </h2>
-                  )}
-                  <ul className="clientes-offline-lista">{lista.slice(0, mostrar - antes).map(cartao)}</ul>
-                </section>
-              )
-            })}
+            {exibicao === 'lista' && visiveis > 0 && (
+              <ul className="clientes-offline-lista clientes-offline-itens">{itensVisiveis.slice(0, mostrar).map(cartao)}</ul>
+            )}
 
             {exibicao === 'lista' && visiveis > mostrar && (
               <button type="button" className="botao botao-secundario botao-bloco clientes-offline-ver-mais" onClick={verMais}>

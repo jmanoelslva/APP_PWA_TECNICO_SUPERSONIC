@@ -1,0 +1,60 @@
+.tracado-mapa {
+  position: relative;
+  /* Abaixo do conteúdo da folha (Leaflet usa z-index até 1000). */
+  z-index: 0;
+  height: min(52dvh, 440px);
+  border-radius: 10px;
+  overflow: hidden;
+  background: var(--cor-borda);
+}
+
+.tracado-alca {
+  display: grid;
+  place-items: center;
+}
+
+.tracado-alca i {
+  width: 16px;
+  height: 16px;
+  border: 3px solid #0d3bd8;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 0 0 1px rgb(0 0 0 / 50%);
+}
+
+.tracado-alca.ponta i {
+  border-radius: 4px;
+}
+
+.tracado-alca.nova i {
+  width: 12px;
+  height: 12px;
+  border: 2px solid #fff;
+  background: rgb(201 67 0 / 75%);
+}
+
+.tracado-alca.escolhida i {
+  width: 22px;
+  height: 22px;
+  background: #0d3bd8;
+  border-color: #fff;
+}
+
+.tracado-nome.leaflet-tooltip {
+  padding: 1px 5px;
+  border: 0;
+  background: rgb(0 0 0 / 70%);
+  color: #fff;
+  font-size: 11px;
+  font-weight: 600;
+  box-shadow: none;
+}
+
+.tracado-nome.leaflet-tooltip::before,
+.sem-nomes .tracado-nome {
+  display: none;
+}
+
+.tracado-acoes {
+  margin-top: 10px;
+}

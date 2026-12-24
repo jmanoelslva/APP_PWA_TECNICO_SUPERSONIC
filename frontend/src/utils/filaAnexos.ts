@@ -44,6 +44,11 @@ export function decidirAposFalha(erro: unknown, idadeMs = 0): 'manter' | 'proxim
   return idadeMs >= PRAZO_RECUSA_MS ? 'descartar' : 'proximo'
 }
 
+/** Sem resposta do servidor: sem rede, tempo esgotado ou servidor fora. */
+export function semServidor(erro: unknown): boolean {
+  return erro instanceof ApiError ? erro.status === 0 || erro.status >= 500 : ehFalhaDeRede(erro)
+}
+
 /** Erro de rede (sem sinal), não resposta do servidor. */
 export function ehFalhaDeRede(erro: unknown): boolean {
   return !(erro instanceof ApiError) && !(erro instanceof SessaoExpiradaError)

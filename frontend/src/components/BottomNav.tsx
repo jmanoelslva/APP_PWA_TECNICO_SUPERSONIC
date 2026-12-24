@@ -17,13 +17,13 @@ const ITENS = [
 const TOTAL_SLOTS = ITENS.length
 
 // Telas do atendimento sem aba própria: mantêm a aba de onde se veio.
-const TELAS_DO_ATENDIMENTO = ['/clientes/', '/financeiro']
+const TELAS_DO_ATENDIMENTO = ['/clientes/', '/financeiro', '/ficha/']
 
-/** Telas fora das abas marcam a origem: detalhe da OS em "OS", cliente e financeiro na anterior, as demais em "Início". */
+/** Telas fora das abas marcam a origem: OS, rota e apoio em "OS", cliente, financeiro e ficha na anterior, as demais em "Início". */
 export function itemMarcado(caminho: string, anterior = 0): number {
   const direto = ITENS.findIndex((item) => (item.fim ? caminho === item.to : caminho.startsWith(item.to)))
   if (direto >= 0) return direto
-  if (caminho.startsWith('/os/')) return ITENS.findIndex((item) => item.to === '/suporte')
+  if (/^\/(os|rota|apoio)(\/|$)/.test(caminho)) return ITENS.findIndex((item) => item.to === '/suporte')
   if (caminho === '/login') return -1
   if (TELAS_DO_ATENDIMENTO.some((tela) => caminho.startsWith(tela))) return anterior >= 0 ? anterior : 0
   return 0

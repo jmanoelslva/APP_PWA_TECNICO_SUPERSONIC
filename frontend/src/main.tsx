@@ -6,6 +6,7 @@ import { ToastProvider } from './components/Toast/ToastContext.tsx'
 import ErrorBoundary from './components/ErrorBoundary.tsx'
 import { iniciarTema } from './utils/tema.ts'
 import { iniciarFilaAnexos } from './utils/filaAnexos.ts'
+import { iniciarFilaEtapas } from './utils/filaEtapas.ts'
 import { iniciarArrastarFolhas } from './utils/arrastarFolhas.ts'
 import { iniciarTeclado } from './utils/teclado.ts'
 import { iniciarAtualizacaoApp } from './utils/atualizacaoApp.ts'
@@ -18,6 +19,8 @@ import App from './App.tsx'
 iniciarTema()
 // Anexos que ficaram na fila sem sinal: envia agora e quando a rede voltar.
 iniciarFilaAnexos()
+// Etapas da OS confirmadas sem internet.
+iniciarFilaEtapas()
 // Janelas que sobem de baixo fecham ao arrastar para baixo.
 iniciarArrastarFolhas()
 // Folhas acima do teclado (ver utils/teclado.ts).

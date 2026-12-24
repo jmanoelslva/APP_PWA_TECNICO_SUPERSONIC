@@ -8,6 +8,8 @@ import RestaurarRolagem from './components/RestaurarRolagem'
 import Spinner from './components/Spinner'
 import { useSessao } from './auth/useSessao'
 import { aplicarVersaoNovaSePreciso } from './utils/atualizacaoApp'
+import { copiaDasOs } from './utils/copiaOs'
+import { copiaDoProjeto } from './utils/copiaRede'
 import type { AcaoPermissao } from './utils/permissoes'
 
 // Uma página por chunk — carregada só quando o técnico navega até ela.
@@ -31,18 +33,38 @@ const LogControllr = lazy(() => import('./pages/LogControllr'))
 const Permissoes = lazy(() => import('./pages/Permissoes'))
 const SuportesFechados = lazy(() => import('./pages/SuportesFechados'))
 const Suporte = lazy(() => import('./pages/Suporte'))
+const Rompimentos = lazy(() => import('./pages/campo/Rompimentos'))
+const Rompimento = lazy(() => import('./pages/campo/Rompimento'))
+const Afetados = lazy(() => import('./pages/campo/Afetados'))
+const Ficha = lazy(() => import('./pages/campo/Ficha'))
+const PotenciaPortas = lazy(() => import('./pages/campo/PotenciaPortas'))
+const SinalPiorando = lazy(() => import('./pages/campo/SinalPiorando'))
+const Preventivas = lazy(() => import('./pages/campo/Preventivas'))
+const PreventivaDetalhe = lazy(() => import('./pages/campo/PreventivaDetalhe'))
+const MeuEstoque = lazy(() => import('./pages/campo/MeuEstoque'))
+const SetorEstoque = lazy(() => import('./pages/campo/SetorEstoque'))
+const Indicadores = lazy(() => import('./pages/campo/Indicadores'))
+const RotaDoDia = lazy(() => import('./pages/os/RotaDoDia'))
+const Conferir = lazy(() => import('./pages/os/Conferir'))
+const Apoio = lazy(() => import('./pages/os/Apoio'))
 
-// Telas com sessão; `acao`: a permissão que libera a tela.
-const ROTAS: { path: string; Tela: ComponentType; acao?: AcaoPermissao; comCopia?: boolean }[] = [
+const temCopiaOs = () => copiaDasOs() != null
+const temCopiaRede = () => copiaDoProjeto() != null
+
+// Telas com sessão; `acao`: a permissão que libera a tela; `comCopia`: abre sem internet se houver cópia.
+const ROTAS: { path: string; Tela: ComponentType; acao?: AcaoPermissao; comCopia?: () => boolean }[] = [
   { path: '/', Tela: Home },
   { path: '/clientes', Tela: BuscaCliente },
   { path: '/clientes/:clientPk', Tela: DetalheCliente },
   { path: '/conexao', Tela: Conexao },
   { path: '/offline', Tela: ClientesOffline, acao: 'tela_offline' },
   { path: '/onu', Tela: OnuStatus },
-  { path: '/suporte', Tela: Suporte },
+  { path: '/suporte', Tela: Suporte, comCopia: temCopiaOs },
   { path: '/suporte/:ticketPk', Tela: DetalheChamado },
-  { path: '/os/:ticketPk', Tela: DetalheOrdemServico },
+  { path: '/os/:ticketPk', Tela: DetalheOrdemServico, comCopia: temCopiaOs },
+  { path: '/os/:ticketPk/conferir', Tela: Conferir },
+  { path: '/rota', Tela: RotaDoDia },
+  { path: '/apoio/:id', Tela: Apoio },
   { path: '/ferramentas', Tela: Ferramentas },
   { path: '/ferramentas/potencia', Tela: Potencia },
   { path: '/ferramentas/firmwares', Tela: Firmwares, acao: 'firmwares' },
@@ -51,7 +73,18 @@ const ROTAS: { path: string; Tela: ComponentType; acao?: AcaoPermissao; comCopia
   { path: '/suportes-fechados', Tela: SuportesFechados },
   { path: '/permissoes', Tela: Permissoes },
   { path: '/mapa', Tela: MapaCtos, acao: 'tela_mapa' },
-  { path: '/rede', Tela: RedeOptica, acao: 'tela_rede', comCopia: true },
+  { path: '/rede', Tela: RedeOptica, acao: 'tela_rede', comCopia: temCopiaRede },
+  { path: '/rompimentos', Tela: Rompimentos, acao: 'tela_rede' },
+  { path: '/rompimentos/:id', Tela: Rompimento, acao: 'tela_rede' },
+  { path: '/rompimentos/:id/afetados', Tela: Afetados, acao: 'tela_rede' },
+  { path: '/ficha/:tipo/:chave', Tela: Ficha },
+  { path: '/ficha/cto/:pk/potencia', Tela: PotenciaPortas },
+  { path: '/sinal', Tela: SinalPiorando, acao: 'tela_sinal' },
+  { path: '/preventivas', Tela: Preventivas, acao: 'tela_sinal' },
+  { path: '/preventivas/detalhe', Tela: PreventivaDetalhe, acao: 'tela_sinal' },
+  { path: '/indicadores', Tela: Indicadores },
+  { path: '/estoque', Tela: MeuEstoque },
+  { path: '/estoque/setor', Tela: SetorEstoque, acao: 'estoque_gerir' },
   { path: '/financeiro', Tela: Financeiro, acao: 'fin_ver' },
 ]
 

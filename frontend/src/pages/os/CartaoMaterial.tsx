@@ -1,0 +1,157 @@
+import { useEffect, useState } from 'react'
+import { LuMinus, LuPlus, LuScanBarcode } from 'react-icons/lu'
+import type { ItemMaterial } from '../../api/campo'
+import type { ProdutoEstoque } from '../../api/estoque'
+import { useSessao } from '../../auth/useSessao'
+import { Cartao, Folha, Item } from '../../components/Campo'
+import LeitorCodigoBarras from '../../components/LeitorCodigoBarras'
+import { atualizarEstoque, copiaDoEstoque, lerQuantidade, textoSaldo } from '../../utils/estoque'
+import { MATERIAIS, mudarQuantidade } from '../../utils/registroOs'
+
+/** Material usado na OS; entra no texto da finalização. */
+export default function CartaoMaterial({ material, onMudar }: { material: ItemMaterial[]; onMudar: (material: ItemMaterial[]) => void }) {
+  const [outro, setOutro] = useState<{ codigo?: string } | null>(null)
+  const [lendo, setLendo] = useState(false)
+  const dono = useSessao().tecnico?.username
+  // Com depósito, a lista é o saldo do técnico; sem, a lista padrão.
+  const [estoque, setEstoque] = useState<ProdutoEstoque[] | null>(() => copiaDoEstoque(dono)?.itens ?? null)
+  useEffect(() => {
+    if (dono) void atualizarEstoque(dono, true).then(setEstoque)
+  }, [dono])
+  const usado = (nome: string) => material.find((m) => m.nome === nome)?.quantidade ?? 0
+  const padrao: { nome: string; detalhe: string; unidade: string; passo: number; produto?: number }[] = estoque
+    ? estoque
+        .filter((p) => p.saldo > 0 || usado(p.nome) > 0)
+        .map((p) => ({
+          nome: p.nome,
+          detalhe: [textoSaldo(p.saldo, usado(p.nome), p.unidade), material.find((m) => m.nome === p.nome)?.codigo].filter(Boolean).join('\n'),
+          unidade: p.unidade,
+          passo: p.unidade === 'm' ? 10 : 1,
+          produto: p.product_pk,
+        }))
+    : MATERIAIS
+  const linhas = [
+    ...padrao,
+    ...material
+      .filter((m) => !padrao.some((p) => p.nome === m.nome))
+      .map((m) => ({ nome: m.nome, detalhe: m.codigo ?? '', unidade: m.unidade, passo: 1, produto: undefined })),
+  ]
+  return (
+    <Cartao titulo="Material usado">
+      <ul className="campo-lista">
+        {linhas.map(({ nome, detalhe, unidade, passo, produto }) => {
+          const quantidade = usado(nome)
+          const somar = (n: number) => onMudar(mudarQuantidade(material, nome, unidade, n, produto))
+          return (
+            <Item key={nome} titulo={nome} detalhe={detalhe}>
+              <span className="campo-quantidade">
+                <button type="button" className="campo-mini" disabled={quantidade === 0} aria-label={`Diminuir ${nome}`} onClick={() => somar(-passo)}>
+                  <LuMinus size={20} />
+                </button>
+                <strong aria-live="polite">{quantidade}{unidade && ` ${unidade}`}</strong>
+                <button type="button" className="campo-mini" aria-label={`Aumentar ${nome}`} onClick={() => somar(passo)}>
+                  <LuPlus size={20} />
+                </button>
+              </span>
+            </Item>
+          )
+        })}
+      </ul>
+      <div className="campo-par">
+        <button type="button" className="botao botao-secundario" onClick={() => setOutro({})}>
+          <LuPlus size={18} /> Outro item
+        </button>
+        <button type="button" className="botao botao-secundario" onClick={() => setLendo(true)}>
+          <LuScanBarcode size={18} /> Ler código
+        </button>
+      </div>
+      <p className="campo-nota">{estoque ? 'Os itens entram no texto da finalização e saem do seu estoque.' : 'Os itens entram no texto da finalização.'}</p>
+      {lendo && (
+        <LeitorCodigoBarras
+          onDetectado={(codigo) => {
+            setLendo(false)
+            setOutro({ codigo: codigo.trim().slice(0, 60) })
+          }}
+          onFechar={() => setLendo(false)}
+        />
+      )}
+      {outro && (
+        <FolhaItem
+          codigo={outro.codigo}
+          // Etiqueta lida costuma ser da ONU.
+          nomeInicial={outro.codigo && !estoque ? 'ONU' : ''}
+          produtos={estoque ?? undefined}
+          onFechar={() => setOutro(null)}
+          onIncluir={(item) => {
+            onMudar([...material.filter((m) => m.nome !== item.nome), item])
+            setOutro(null)
+          }}
+        />
+      )}
+    </Cartao>
+  )
+}
+
+export function FolhaItem({
+  titulo = 'Outro item',
+  codigo,
+  nomeInicial = '',
+  produtos,
+  onFechar,
+  onIncluir,
+}: {
+  titulo?: string
+  codigo?: string
+  nomeInicial?: string
+  // Do estoque do técnico, com ou sem saldo.
+  produtos?: ProdutoEstoque[]
+  onFechar: () => void
+  onIncluir: (item: ItemMaterial) => void
+}) {
+  const [nome, setNome] = useState(nomeInicial)
+  const [quantidade, setQuantidade] = useState('1')
+  const [escolhido, setEscolhido] = useState('')
+  const produto = produtos?.find((p) => String(p.product_pk) === escolhido)
+  const digitar = !produtos?.length || escolhido === 'outro'
+  const item = produto?.nome ?? (digitar ? nome.trim() : '')
+  const numero = lerQuantidade(quantidade)
+  const valido = item.length > 1 && numero > 0 && numero <= 10_000
+  return (
+    <Folha titulo={titulo} travada={!!item} onFechar={onFechar}>
+      {codigo && <p className="campo-texto">Código lido: {codigo}</p>}
+      {!!produtos?.length && (
+        <label>
+          <span className="campo-rotulo">Material</span>
+          <select className="campo" value={escolhido} onChange={(e) => setEscolhido(e.target.value)}>
+            <option value="">Escolher</option>
+            {produtos.map((p) => (
+              <option key={p.product_pk} value={p.product_pk}>{p.nome} ({textoSaldo(p.saldo, 0, p.unidade).toLowerCase()})</option>
+            ))}
+            <option value="outro">Outro, fora do estoque</option>
+          </select>
+        </label>
+      )}
+      {digitar && (
+        <label>
+          <span className="campo-rotulo">Item</span>
+          <input className="campo" value={nome} maxLength={60} onChange={(e) => setNome(e.target.value)} placeholder="ex.: Roteador, fonte 12 V" />
+        </label>
+      )}
+      <label>
+        <span className="campo-rotulo">Quantidade{produto?.unidade && ` (${produto.unidade})`}</span>
+        <input className="campo" inputMode="decimal" value={quantidade} onChange={(e) => setQuantidade(e.target.value)} />
+      </label>
+      <div className="campo-par">
+        <button type="button" className="botao botao-secundario" onClick={onFechar}>Cancelar</button>
+        <button
+          type="button"
+          className="botao botao-primario"
+          disabled={!valido}
+          onClick={() => onIncluir({ nome: item, quantidade: numero, unidade: produto?.unidade ?? '', ...(codigo ? { codigo } : {}), ...(produto ? { product_pk: produto.product_pk } : {}) })}
+        >
+          Incluir
+        </button>
+      </div>
+    </Folha>
+  )
+}

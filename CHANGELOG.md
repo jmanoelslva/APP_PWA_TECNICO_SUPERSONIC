@@ -7,11 +7,45 @@ e este projeto adere ao [Versionamento Semântico](https://semver.org/lang/pt-BR
 
 ## [Não lançado]
 
+## [1.50.0] - 2026-12-24
+
 ### Adicionado
 
 - **Foto da câmera com carimbo:** número da OS, data, hora (HH:mm:ss) e coordenadas do GPS com a precisão no rodapé da foto, no chamado e na aba Fotos da OS. Sem GPS, o carimbo informa "Localização indisponível". Galeria e arquivo seguem sem carimbo.
 - **Chamado e aba Fotos da OS:** botão para excluir mensagem ou anexo enviado pelo próprio técnico, com confirmação e só com o chamado aberto; o admin exclui de qualquer um. Nova ação em Permissões ("Excluir mensagem e anexo"), bloqueada até o admin liberar, e registro na Auditoria.
 - **Fotos obrigatórias:** foto excluída do chamado volta a faltar na aba Fotos, e a OS não finaliza sem ela.
+- **Rompimentos:** registro com ponto, causa, três fotos e andamento até o reparo; histórico com aviso de cabo que rompe com frequência; lista dos clientes afetados, por CTO, para ligar ou enviar ao escritório.
+- **Vizinhos da CTO na OS:** quem está online na mesma caixa, com o sinal, para separar problema do cliente e problema da CTO.
+- **OS anteriores:** causa, solução e sinal das últimas, com aviso de cliente reincidente em 60 dias.
+- **Finalizar:** causa e solução por botões em suporte e troca de endereço; material usado (menos em retirada); roteiro obrigatório na instalação, sem repetir as fotos obrigatórias, que seguem no cartão delas.
+- **Retirada:** equipamentos recolhidos, do contrato, pela etiqueta ou incluídos à mão, no texto da finalização e na Auditoria. Não altera o estoque do Controllr.
+- **Conferir cadastro:** telefone, endereço, localização, ONU, CTO e porta, item a item.
+- **Pedir apoio:** aviso no celular de outro técnico ou do escritório, com cliente, CTO e localização.
+- **Rota do dia:** OS na melhor ordem, respeitando os horários marcados, com ordem manual e abertura no Maps.
+- **Sem internet:** OS salvas no celular; etapas e finalização ficam em fila e são enviadas quando a conexão volta, com o horário em que foram feitas.
+- **Ficha da CTO e da caixa de emenda:** fotos, observações, serviços e histórico.
+- **Potência por porta:** medidas da CTO contra o esperado e contra as outras portas.
+- **Sinal piorando:** leitura diária às 5h, com CTOs e clientes em queda.
+- **Preventivas:** sugestões pelo sinal e pelos rompimentos, com clientes, o que fazer, o que falta registrar e última visita, agendadas para um técnico. Ficam no app, sem OS no Controllr.
+- **Indicadores (admin):** OS, tempo médio, retornos, causas, rompimentos e CTOs com mais OS.
+- **Meu estoque** (Ferramentas): saldo do depósito do técnico no Controllr, item acabando e pedido de material.
+- **Setor de estoque** (permissão nova, fechada por padrão): pedidos, abastecimento por transferência entre depósitos, depósito e consumo de cada técnico, baixas não lançadas.
+- **Material usado** na OS lista o estoque do técnico e dá baixa no Controllr ao finalizar, com ou sem saldo; desfazer a finalização devolve o material. Técnico sem depósito segue com a lista padrão.
+- **Voltar** no topo das telas fora do rodapé (Ferramentas, mapas, estoque, preventivas e demais), na OS, no cliente e no chamado, para o iPhone, que não tem botão do sistema.
+- **Rede óptica**: edição de cabo de fibra (ramal, fibras, metragem, destinos e traçado no mapa), com permissão nova ("Editar cabos de fibra"), fechada por padrão, auditoria e desfazer.
+
+### Alterado
+
+- **Rede óptica, rompimento pelo OTDR:** faixa provável destacada no mapa, conforme as reservas do cabo; leitura que passa do fim continua no cabo seguinte, escolhido pelo técnico; segunda leitura opcional (caixa identificada no traço ou medição pelo outro lado) para estreitar a faixa; aviso quando a metragem do nome difere do traçado; envio do local pelo WhatsApp. Distância aceita ponto de milhar ("1.234").
+- **Início** com atalhos em grade, na ordem atendimento, rede e manutenção: estoque, potência, rompimentos, preventivas, sinal piorando e firmwares a um toque, com o número do que pede atenção.
+- **Ferramentas**: a aba Campo virou Rede e Estoque.
+- **Clientes offline**: aviso de queda em PON na própria tela (saiu do Início) e lista sem os títulos de período, que repetiam o filtro.
+
+### Corrigido
+
+- **Leitor de etiqueta:** usa a câmera traseira principal, com foco automático, em alta resolução; ignora o código comercial do produto (EAN/UPC), que não identifica o aparelho.
+- **OS feita sem internet:** duração e deslocamento usam a hora em que cada etapa foi feita; antes ficavam zerados e fora da média dos Indicadores.
+- **Auditoria:** ação recusada no projeto da rede aparece com o nome da ação.
 
 ## [1.48.0] - 2026-12-24
 
@@ -1589,7 +1623,8 @@ aplicativo.
   inferior.
 - Link de Contrato na tela de ONU.
 
-[não lançado]: https://github.com/jmanoelslva/APP_PWA_TECNICO_SUPERSONIC/compare/v1.48.0...HEAD
+[não lançado]: https://github.com/jmanoelslva/APP_PWA_TECNICO_SUPERSONIC/compare/v1.50.0...HEAD
+[1.50.0]: https://github.com/jmanoelslva/APP_PWA_TECNICO_SUPERSONIC/compare/v1.48.0...v1.50.0
 [1.48.0]: https://github.com/jmanoelslva/APP_PWA_TECNICO_SUPERSONIC/compare/v1.46.0...v1.48.0
 [1.46.0]: https://github.com/jmanoelslva/APP_PWA_TECNICO_SUPERSONIC/compare/v1.45.0...v1.46.0
 [1.45.0]: https://github.com/jmanoelslva/APP_PWA_TECNICO_SUPERSONIC/compare/v1.44.0...v1.45.0

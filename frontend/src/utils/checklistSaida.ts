@@ -194,3 +194,11 @@ export function nomeArquivoFoto(chave: string, numeroOs: string | number, nomeOr
   const extensao = /\.[a-z0-9]{2,5}$/i.exec(nomeOriginal)?.[0].toLowerCase() ?? '.jpg'
   return `${chave}-${numeroOs}${extensao}`
 }
+
+// Passos do roteiro (utils/registroOs.ts) já cobertos pelas fotos obrigatórias.
+const FOTOS_REPETIDAS = ['foto_cto', 'foto_onu', 'foto_equipamento']
+
+/** Roteiro sem as fotos que o cartão de fotos obrigatórias já pede. */
+export function roteiroSemFotosRepetidas<T extends { itens: { chave: string }[] }>(roteiro: T | null, obrigatorias: boolean): T | null {
+  return roteiro && obrigatorias ? { ...roteiro, itens: roteiro.itens.filter((i) => !FOTOS_REPETIDAS.includes(i.chave)) } : roteiro
+}

@@ -1,7 +1,12 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
-import { LuClock, LuLocateFixed, LuNavigation, LuSearch, LuSearchX, LuUser, LuWrench, LuX } from 'react-icons/lu'
+import { LuClock, LuLocateFixed, LuNavigation, LuRoute, LuSearch, LuSearchX, LuUser, LuWifiOff, LuWrench, LuX } from 'react-icons/lu'
 import { ApiError, listarTodasOrdensServico, type OrdemServicoDto } from '../api/client'
+import { useSessao } from '../auth/useSessao'
+import AguardandoEnvio from '../components/AguardandoEnvio'
+import { Aviso } from '../components/Campo'
+import { useOnline } from '../hooks/useOnline'
+import { copiaDasOs, guardarOsDoDia } from '../utils/copiaOs'
 import FiltroSegmentado from '../components/FiltroSegmentado'
 import LidoHa from '../components/LidoHa'
 import CabecalhoTela from '../components/CabecalhoTela'
@@ -12,6 +17,7 @@ import PullToRefresh from '../components/PullToRefresh'
 import { agruparPorDia, caminhoOs, enderecoCurto, linkRota, osAtrasada, quandoOs, tituloGrupo } from '../utils/minhasOs'
 import { FILTRO_VAZIO, filtrarOs, filtroAtivo, tarefasDaLista, tecnicosDaLista, type FiltroOs, type FiltroQuando } from '../utils/filtroOs'
 import { CORES } from '../utils/cores'
+import { semServidor } from '../utils/filaAnexos'
 import { seloOs } from '../utils/seloOs'
 import { ordenarPorDistancia } from '../utils/osPerto'
 import { useToast } from '../components/Toast/useToast'
@@ -63,11 +69,16 @@ export default function Suporte() {
   const [posicao, setPosicao] = useState(posicaoGuardada)
   const [localizando, setLocalizando] = useState(false)
   const { toast } = useToast()
+  const { tecnico } = useSessao()
+  // Sem internet: instante da cópia que está na tela.
+  const [copiaDe, setCopiaDe] = useState<number | null>(null)
+  const online = useOnline()
 
+  // Ao abrir e quando a internet volta.
   useEffect(() => {
     carregar()
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [])
+  }, [online])
 
   // Acompanha o filtro quando a tela é reaproveitada.
   const enderecoAnterior = useRef(chaveDoEndereco)
@@ -89,7 +100,8 @@ export default function Suporte() {
 
   const tarefas = useMemo(() => tarefasDaLista(ordens), [ordens])
   const tecnicos = useMemo(() => tecnicosDaLista(ordens), [ordens])
-  const filtradas = useMemo(() => filtrarOs(ordens, filtro), [ordens, filtro])
+  // A cópia tem só as OS do dia: sem filtros.
+  const filtradas = useMemo(() => (copiaDe != null ? ordens : filtrarOs(ordens, filtro)), [ordens, filtro, copiaDe])
   const grupos = useMemo(() => agruparPorDia(filtradas), [filtradas])
   // Grupos da tela: por dia ou, com "Perto de mim", por distância.
   const secoes = useMemo(() => {
@@ -155,9 +167,18 @@ export default function Suporte() {
     // O técnico andou: refaz as distâncias, se o botão continuar ligado.
     if (posicaoGuardada) lerPosicao().then((nova) => posicaoGuardada && guardarPosicao(nova), () => {})
     try {
-      setOrdens(await listarTodasOrdensServico({ minhas: false, abertas: true }))
+      const lidas = await listarTodasOrdensServico({ minhas: false, abertas: true })
+      setOrdens(lidas)
+      setCopiaDe(null)
       setAtualizadoEm(Date.now())
+      void guardarOsDoDia(lidas, tecnico?.username)
     } catch (excecao) {
+      const copia = semServidor(excecao) ? copiaDasOs() : null
+      if (copia && (ordens.length === 0 || copiaDe != null)) {
+        setOrdens(copia.ordens)
+        setCopiaDe(copia.em)
+        return
+      }
       setErro(excecao instanceof ApiError ? excecao.message : 'Não foi possível carregar as OS.')
     } finally {
       setCarregando(false)
@@ -168,6 +189,13 @@ export default function Suporte() {
     <PullToRefresh aoAtualizar={carregar}>
       <div className="suporte-tela tela-entrada">
         <CabecalhoTela icone={LuWrench} cor={CORES.suporte} titulo="OS" />
+
+        {copiaDe != null && (
+          <Aviso tipo="atencao" icone={LuWifiOff} titulo="Sem internet">
+            Mostrando as OS salvas às {new Date(copiaDe).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}.
+          </Aviso>
+        )}
+        <AguardandoEnvio />
 
         {carregando && ordens.length === 0 && (
           <ul className="suporte-lista">
@@ -194,7 +222,7 @@ export default function Suporte() {
           />
         )}
 
-        {ordens.length > 0 && (
+        {ordens.length > 0 && copiaDe == null && (
           <div className="suporte-filtros">
             <div className="suporte-busca">
               <LuSearch size={20} className="suporte-busca-icone" aria-hidden="true" />
@@ -301,6 +329,9 @@ export default function Suporte() {
                 <LuLocateFixed size={16} aria-hidden="true" /> {localizando ? 'Localizando…' : 'Perto de mim'}
               </button>
             </div>
+            <Link to="/rota" className="botao botao-secundario botao-largo" viewTransition>
+              <LuRoute size={18} /> Rota do dia
+            </Link>
           </div>
         )}
 
@@ -401,6 +432,9 @@ export default function Suporte() {
               </ul>
             </section>
           ))}
+        {copiaDe != null && (
+          <p className="campo-nota">Endereço, telefone, CTO, porta e usuário de cada OS ficam disponíveis. Sinal e conexão precisam de internet.</p>
+        )}
       </div>
     </PullToRefresh>
   )

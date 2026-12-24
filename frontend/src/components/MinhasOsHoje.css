@@ -238,3 +238,7 @@
   color: var(--cor-texto);
   background: color-mix(in srgb, var(--cor-alerta) 14%, var(--cor-superficie));
 }
+
+.minhas-os-rota {
+  margin-top: 10px;
+}

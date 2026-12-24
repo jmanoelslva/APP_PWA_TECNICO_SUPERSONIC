@@ -14,7 +14,7 @@ const IDADE_MAXIMA_ENVIO_MS = 30 * 60 * 1000
 // Ação de campo sem leitura espera o GPS até este limite (app recém-aberto).
 const ESPERA_MAXIMA_MS = 8_000
 // Rotas cujas ações gravam o local na auditoria (backend: audit.PREFIXOS_ACAO_CAMPO).
-const ROTAS_CAMPO = /^(os|cpe|onu|dp|enderecos)\//
+const ROTAS_CAMPO = /^(os|campo|cpe|onu|dp|enderecos)\//
 const ROTAS_CONSULTA = /^(cpe\/offline\/motivos|onu\/portas-lan\/atualizar|onu\/historico\/atualizar)$/
 
 let ultima: LeituraLocal | null = null

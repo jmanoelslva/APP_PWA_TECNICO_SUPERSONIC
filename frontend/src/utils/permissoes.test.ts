@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import type { EstadoPermissoes, TecnicoPermissao } from '../api/client'
 import { agruparAcoes, filtrarTecnicos, liberadas, quandoCurto } from './permissoes'
 
-const tudo = { coletor: false, auditoria: false, onu_remover: true, onu_associar: true, onu_reiniciar: true, cto_cadastrar: true, cto_editar: true, cto_excluir: false, fin_ver: true, fin_liberar: true, os_desfazer: true, chamado_excluir: false, tela_offline: true, tela_mapa: true, tela_rede: false, ceo_editar: false, firmwares: true, firmware_enviar: false, firmware_excluir: false }
+const tudo = { coletor: false, auditoria: false, onu_remover: true, onu_associar: true, onu_reiniciar: true, cto_cadastrar: true, cto_editar: true, cto_excluir: false, fin_ver: true, fin_liberar: true, os_desfazer: true, chamado_excluir: false, tela_offline: true, tela_mapa: true, tela_rede: false, tela_sinal: true, cabo_editar: false, ceo_editar: false, ficha_editar: true, preventiva_agendar: false, estoque_gerir: false, firmwares: true, firmware_enviar: false, firmware_excluir: false }
 const tec = (usuario: string, nome: string | null, perfil: string | null): TecnicoPermissao => ({
   usuario, nome, perfil, admin: perfil === null, nunca_entrou: false, excecoes: {}, acoes: tudo,
 })
@@ -26,7 +26,7 @@ describe('permissoes', () => {
   })
 
   it('conta liberadas e filtra por busca e perfil', () => {
-    expect(liberadas(estado.perfis[0])).toBe(11)
+    expect(liberadas(estado.perfis[0])).toBe(13)
     expect(filtrarTecnicos(estado, 'joão', 'todos').map((t) => t.usuario)).toEqual(['joao'])
     expect(filtrarTecnicos(estado, '', 'completo').map((t) => t.usuario)).toEqual(['joao'])
     expect(filtrarTecnicos(estado, 'mar', 'todos').map((t) => t.usuario)).toEqual(['maria'])

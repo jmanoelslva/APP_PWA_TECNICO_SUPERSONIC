@@ -1,4 +1,5 @@
 import { Fragment, useEffect, useRef, useState, type ChangeEvent } from 'react'
+import BotaoVoltar from '../components/BotaoVoltar'
 import { Link, useLocation, useParams, useSearchParams } from 'react-router-dom'
 import { LuCamera, LuDownload, LuFileText, LuFileType, LuImage, LuMessageCircle, LuMinus, LuPaperclip, LuWrench, LuX } from 'react-icons/lu'
 import { prepararFotoDaCamera } from '../utils/carimbo'
@@ -250,6 +251,7 @@ function DetalheChamadoConteudo() {
   return (
     <div className="detalhe-chamado-tela tela-entrada">
       <header className="detalhe-chamado-cabecalho">
+        <BotaoVoltar />
         {ticket && (
           <div className="detalhe-chamado-resumo">
             <div className="detalhe-chamado-resumo-topo">

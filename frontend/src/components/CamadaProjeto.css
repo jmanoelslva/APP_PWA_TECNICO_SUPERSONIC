@@ -258,6 +258,50 @@
   color: var(--cor-erro);
 }
 
+.form-rompimento-passou {
+  margin: 14px 0 0;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--cor-texto);
+}
+
+.form-rompimento .folha-projeto-lista {
+  margin-top: 4px;
+}
+
+/* Nome do cabo e, embaixo, para onde ele vai. */
+.form-rompimento .folha-projeto-lista button > span:first-child {
+  flex: 1;
+  min-width: 0;
+  padding: 8px 0;
+  overflow-wrap: anywhere;
+}
+
+.form-rompimento .folha-projeto-lista small {
+  display: block;
+  font-size: 13px;
+  color: var(--cor-texto-secundario);
+}
+
+.form-rompimento-caminho {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 10px;
+}
+
+.form-rompimento-caminho p {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.form-rompimento-caminho .botao {
+  flex: none;
+  margin: 0;
+}
+
 .rede-secao-topo {
   display: flex;
   align-items: center;

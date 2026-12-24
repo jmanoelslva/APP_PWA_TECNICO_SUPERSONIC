@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { passoAba } from './navegacaoAbas'
+import { passoAba, telaAnterior } from './navegacaoAbas'
 
 describe('abas do rodapé', () => {
   it('do Início, empilha a aba (Voltar volta ao Início)', () => {
@@ -27,4 +27,29 @@ describe('abas do rodapé', () => {
     expect(passoAba('/', '/', 0, 0)).toEqual({ tipo: 'nada' })
     expect(passoAba('/suporte', '/suporte', 1, 0)).toEqual({ tipo: 'nada' })
   })
+})
+
+describe('destino do Voltar em tela aberta direto', () => {
+  it.each([
+    ['/', null],
+    ['/suporte', null],
+    ['/onu', null],
+    ['/ferramentas', '/'],
+    ['/ferramentas/potencia', '/ferramentas'],
+    ['/estoque', '/ferramentas'],
+    ['/estoque/setor', '/ferramentas'],
+    ['/rompimentos', '/ferramentas'],
+    ['/rompimentos/3', '/rompimentos'],
+    ['/rompimentos/3/afetados', '/rompimentos/3'],
+    ['/preventivas/detalhe', '/preventivas'],
+    ['/ficha/cto/5/potencia', '/ficha/cto/5'],
+    ['/ficha/cto/5', '/'],
+    ['/os/7/conferir', '/os/7'],
+    ['/rota', '/suporte'],
+    ['/apoio/2', '/suporte'],
+    ['/os/7', '/suporte'],
+    ['/suporte/7', '/suporte'],
+    ['/clientes/7', '/'],
+    ['/mapa', '/'],
+  ])('%s → %s', (caminho, destino) => expect(telaAnterior(caminho)).toBe(destino))
 })

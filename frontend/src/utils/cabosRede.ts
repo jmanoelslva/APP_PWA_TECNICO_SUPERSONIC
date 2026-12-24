@@ -10,8 +10,11 @@ type Par = [number, number]
 const CAIXA_NO_CABO_M = 20
 // Folga para ligar cabos do mesmo ramal e CTO ao cabo.
 const LIGACAO_M = 40
-// Acima disso o nome do cabo não descreve o traçado (trecho dividido, metragem antiga).
+// Fora destes limites, a metragem do nome é avisada: antiga ou com muita reserva.
+const FATOR_MINIMO = 0.97
 const FATOR_MAXIMO = 1.3
+// Folga do próprio desenho, para cada lado do local.
+const MARGEM_M = 10
 
 export function comprimento(coords: Par[]): number {
   let total = 0
@@ -66,6 +69,7 @@ function trechoDoCabo(coords: Par[], de: number, ate: number): Par[] {
 export interface PontoNoCabo {
   nome: string
   posicao: number
+  semCaixa?: boolean
 }
 
 /** CTOs, emendas, splitters e POP sobre o cabo, na ordem do traçado; pontas sem caixa entram sem nome próprio. */
@@ -82,41 +86,206 @@ export function pontosDoCabo(cabo: ItemProjetoDto, itens: ItemProjetoDto[]): Pon
     if (distancia <= CAIXA_NO_CABO_M) pontos.push({ nome: item.nome || 'Caixa sem nome', posicao })
   }
   pontos.sort((a, b) => a.posicao - b.posicao)
-  if (!pontos.length || pontos[0].posicao > CAIXA_NO_CABO_M) pontos.unshift({ nome: 'Início do cabo', posicao: 0 })
-  if (total - pontos[pontos.length - 1].posicao > CAIXA_NO_CABO_M) pontos.push({ nome: 'Fim do cabo', posicao: total })
+  if (!pontos.length || pontos[0].posicao > CAIXA_NO_CABO_M) pontos.unshift({ nome: 'Início do cabo', posicao: 0, semCaixa: true })
+  if (total - pontos[pontos.length - 1].posicao > CAIXA_NO_CABO_M) pontos.push({ nome: 'Fim do cabo', posicao: total, semCaixa: true })
   return pontos
 }
 
-/** Metros de cabo por metro de desenho (sobras e reservas), pela metragem do nome. */
-export function fatorDoCabo(cabo: ItemProjetoDto): number {
+/** Metragem do nome do cabo; inclui as reservas. */
+function metragemDoNome(cabo: ItemProjetoDto): number | null {
   const metros = /-(\d+)M(?:-|$)/i.exec(cabo.nome)
+  return metros ? Number(metros[1]) : null
+}
+
+/** Metros de cabo além do desenho (reservas e sobras). Nome menor que o desenho: vale o desenho. */
+function sobraDoCabo(cabo: ItemProjetoDto): number {
+  return Math.max(0, (metragemDoNome(cabo) ?? 0) - comprimento(cabo.coords))
+}
+
+/** Metragem do nome distante do desenho; null = compatível. */
+export function metragemDivergente(cabo: ItemProjetoDto): { nome: number; desenho: number } | null {
+  const nome = metragemDoNome(cabo)
   const desenho = comprimento(cabo.coords)
-  if (!metros || desenho === 0) return 1
-  const fator = Number(metros[1]) / desenho
-  return fator > 1 && fator <= FATOR_MAXIMO ? fator : 1
+  if (nome === null || desenho === 0) return null
+  const fator = nome / desenho
+  return fator < FATOR_MINIMO || fator > FATOR_MAXIMO ? { nome, desenho } : null
+}
+
+/** Parte do caminho do OTDR: de uma posição do cabo até a ponta escolhida. */
+export interface TrechoOtdr {
+  cabo: ItemProjetoDto
+  de: number
+  paraOFim: boolean
+}
+
+const tamanhoDoTrecho = (t: TrechoOtdr) => (t.paraOFim ? comprimento(t.cabo.coords) - t.de : t.de)
+
+export interface CaixaNoCaminho {
+  nome: string
+  // Metros de desenho desde a origem.
+  distancia: number
+}
+
+/** Caixas do caminho, da origem em diante. Ponta sem caixa só entra no começo e no fim do caminho. */
+export function caixasDoCaminho(caminho: TrechoOtdr[], itens: ItemProjetoDto[]): CaixaNoCaminho[] {
+  const caixas: CaixaNoCaminho[] = []
+  let antes = 0
+  caminho.forEach((t, i) => {
+    const tamanho = tamanhoDoTrecho(t)
+    const doCabo = pontosDoCabo(t.cabo, itens)
+      .map((p) => ({ ...p, distancia: t.paraOFim ? p.posicao - t.de : t.de - p.posicao }))
+      .filter((p) => p.distancia >= -1)
+      .sort((a, b) => a.distancia - b.distancia)
+    for (const { nome, distancia, semCaixa } of doCabo) {
+      const naPonta = distancia < 1 ? i === 0 : i === caminho.length - 1 && tamanho - distancia < 1
+      if (semCaixa && !naPonta) continue
+      if (!caixas.some((c) => c.nome === nome)) caixas.push({ nome, distancia: antes + Math.max(0, distancia) })
+    }
+    antes += tamanho
+  })
+  return caixas
+}
+
+export interface CaboSeguinte {
+  trecho: TrechoOtdr
+  destino: string
+}
+
+/** Cabos que passam na ponta do caminho; quem começa nela e é do mesmo ramal vem primeiro. A fusão é o técnico que confirma. */
+export function cabosSeguintes(caminho: TrechoOtdr[], itens: ItemProjetoDto[]): CaboSeguinte[] {
+  const ultimo = caminho[caminho.length - 1]
+  const coords = ultimo.cabo.coords
+  const ponta = ultimo.paraOFim ? coords[coords.length - 1] : coords[0]
+  const opcoes: (CaboSeguinte & { ordem: number })[] = []
+  for (const cabo of itens) {
+    if (cabo.tipo !== 'linha' || !['backbone', 'derivacao'].includes(camadaDe(cabo)) || caminho.some((t) => t.cabo === cabo)) continue
+    const { distancia, posicao } = projetarNoCabo(ponta, cabo.coords)
+    if (distancia > CAIXA_NO_CABO_M) continue
+    const total = comprimento(cabo.coords)
+    const pontos = pontosDoCabo(cabo, itens)
+    const noMeio = posicao > CAIXA_NO_CABO_M && total - posicao > CAIXA_NO_CABO_M
+    const outroRamal = ramalDe(cabo.nome) !== ramalDe(ultimo.cabo.nome)
+    for (const paraOFim of noMeio ? [true, false] : [posicao < total / 2]) {
+      const de = noMeio ? posicao : paraOFim ? 0 : total
+      const destino = (paraOFim ? pontos[pontos.length - 1] : pontos[0]).nome
+      opcoes.push({ trecho: { cabo, de, paraOFim }, destino, ordem: (noMeio ? 2 : 0) + (outroRamal ? 1 : 0) })
+    }
+  }
+  return opcoes
+    .sort((a, b) => a.ordem - b.ordem || a.trecho.cabo.nome.localeCompare(b.trecho.cabo.nome, 'pt-BR', { numeric: true }))
+    .map(({ trecho, destino }) => ({ trecho, destino }))
+}
+
+/** Caixa do caminho com a distância em fibra conhecida: vista no traço, ou soma das leituras dos dois lados. */
+export interface ReferenciaOtdr {
+  distancia: number
+  metros: number
 }
 
 export type Rompimento =
-  | { ponto: Coordenada; perto: string; pertoM: number; excede?: undefined }
-  // Metros que passam do fim do cabo nesse sentido.
+  | {
+      ponto: Coordenada
+      cabo: string
+      perto: string
+      pertoM: number
+      // Onde o evento pode estar, conforme a posição das reservas.
+      faixa: Par[][]
+      faixaM: number
+      entre: [string, string]
+      excede?: undefined
+    }
+  // Metros que passam do fim do caminho.
   | { excede: number }
 
-/** Local do evento do OTDR: `metros` de fibra a partir de um ponto do cabo, no sentido escolhido. */
+/** Local do evento do OTDR: `metros` de fibra desde o começo do caminho. */
 export function localizarRompimento(
-  cabo: ItemProjetoDto,
-  pontos: PontoNoCabo[],
-  origem: PontoNoCabo,
-  paraOFim: boolean,
+  caminho: TrechoOtdr[],
+  itens: ItemProjetoDto[],
   metros: number,
+  referencia: ReferenciaOtdr | null = null,
 ): Rompimento {
-  const total = comprimento(cabo.coords)
-  const fator = fatorDoCabo(cabo)
-  const disponivel = (paraOFim ? total - origem.posicao : origem.posicao) * fator
-  if (metros > disponivel + 1) return { excede: Math.round(metros - disponivel) }
-  const posicao = origem.posicao + (paraOFim ? 1 : -1) * (metros / fator)
-  const [lat, lng] = pontoNaPosicao(cabo.coords, posicao)
-  const perto = pontos.reduce((a, b) => (Math.abs(b.posicao - posicao) < Math.abs(a.posicao - posicao) ? b : a))
-  return { ponto: { lat, lng }, perto: perto.nome, pertoM: Math.abs(perto.posicao - posicao) }
+  const partes: { inicio: number; tamanho: number; sobra: number; esperada: number }[] = []
+  let total = 0
+  for (const t of caminho) {
+    const tamanho = tamanhoDoTrecho(t)
+    const sobra = sobraDoCabo(t.cabo)
+    partes.push({ inicio: total, tamanho, sobra, esperada: (sobra * tamanho) / (comprimento(t.cabo.coords) || 1) })
+    total += tamanho
+  }
+
+  let [centro, minimo, maximo] = [0, 0, 0]
+  if (referencia && metros <= referencia.metros) {
+    // Antes da caixa conhecida: a sobra do trecho é a diferença medida.
+    const sobra = Math.max(0, referencia.metros - referencia.distancia)
+    centro = referencia.metros === 0 ? 0 : (metros * referencia.distancia) / referencia.metros
+    minimo = metros - sobra
+    maximo = Math.min(metros, referencia.distancia)
+  } else {
+    const base = referencia?.distancia ?? 0
+    const fibra = metros - (referencia?.metros ?? 0)
+    // Sobra já gasta até a caixa conhecida não conta de novo.
+    let gasta = Math.max(0, (referencia?.metros ?? 0) - base)
+    let [ateEsperado, ateMaior] = [0, 0]
+    let [achouCentro, achouMinimo] = [false, false]
+    for (const p of partes) {
+      const fim = p.inicio + p.tamanho
+      const sobra = Math.max(0, p.sobra - gasta)
+      gasta = Math.max(0, gasta - p.sobra)
+      if (fim <= base) continue
+      const inicio = Math.max(base, p.inicio)
+      const tamanho = fim - inicio
+      const esperada = Math.min(sobra, (p.esperada * tamanho) / p.tamanho)
+      if (!achouCentro && fibra <= ateEsperado + tamanho + esperada) {
+        centro = inicio + ((fibra - ateEsperado) * tamanho) / (tamanho + esperada)
+        achouCentro = true
+      }
+      if (!achouMinimo && fibra <= ateMaior + tamanho + sobra) {
+        minimo = inicio + Math.max(0, fibra - ateMaior - sobra)
+        achouMinimo = true
+      }
+      ateEsperado += tamanho + esperada
+      ateMaior += tamanho + sobra
+    }
+    if (fibra > ateEsperado + 1) return { excede: Math.round(fibra - ateEsperado) }
+    if (!achouCentro) centro = total
+    if (!achouMinimo) minimo = total
+    maximo = base + fibra
+  }
+  centro = Math.max(0, Math.min(total, centro))
+  minimo = Math.max(0, Math.min(minimo, centro) - MARGEM_M)
+  maximo = Math.min(total, Math.max(maximo, centro) + MARGEM_M)
+
+  const naParte = (i: number, distancia: number) => {
+    const t = caminho[i]
+    const d = Math.max(0, Math.min(partes[i].tamanho, distancia - partes[i].inicio))
+    return t.paraOFim ? t.de + d : t.de - d
+  }
+  const faixa = caminho.flatMap((t, i) => {
+    const [a, b] = [naParte(i, minimo), naParte(i, maximo)]
+    return Math.abs(b - a) < 0.5 ? [] : [trechoDoCabo(t.cabo.coords, Math.min(a, b), Math.max(a, b))]
+  })
+  const doPonto = Math.max(0, partes.findIndex((p) => centro <= p.inicio + p.tamanho))
+  const [lat, lng] = pontoNaPosicao(caminho[doPonto].cabo.coords, naParte(doPonto, centro))
+  const caixas = caixasDoCaminho(caminho, itens)
+  const perto = caixas.reduce((a, b) => (Math.abs(b.distancia - centro) < Math.abs(a.distancia - centro) ? b : a))
+  const antes = caixas.filter((c) => c.distancia <= minimo).pop() ?? caixas[0]
+  const depois = caixas.find((c) => c.distancia >= maximo) ?? caixas[caixas.length - 1]
+  return {
+    ponto: { lat, lng },
+    cabo: caminho[doPonto].cabo.nome,
+    perto: perto.nome,
+    pertoM: Math.abs(perto.distancia - centro),
+    faixa,
+    faixaM: maximo - minimo,
+    entre: [antes.nome, depois.nome],
+  }
+}
+
+/** Metros digitados: "350", "350,5" e "1.234" (milhar, ou km com três casas: dá no mesmo). */
+export function lerMetros(texto: string): number | null {
+  const limpo = texto.trim()
+  const valor = Number(/^\d{1,3}(\.\d{3})+(,\d+)?$/.test(limpo) ? limpo.replace(/\./g, '').replace(',', '.') : limpo.replace(',', '.'))
+  return limpo && Number.isFinite(valor) && valor >= 0 ? valor : null
 }
 
 interface Passo {
@@ -165,6 +334,22 @@ function caminhosDoRamal(ramal: string, itens: ItemProjetoDto[]): { cabos: ItemP
     if (melhor) caminhos.set(cto.nome, melhor.passos)
   }
   return { cabos, caminhos }
+}
+
+/** CTOs do ramal alimentadas depois do ponto do cabo, na ordem em que a fibra chega nelas. */
+export function ctosDepoisDoPonto(cabo: ItemProjetoDto, ponto: Coordenada, itens: ItemProjetoDto[]): string[] {
+  const ramal = ramalDe(cabo.nome)
+  if (!ramal) return []
+  const { cabos, caminhos } = caminhosDoRamal(ramal, itens)
+  const alvo = cabos.indexOf(cabo)
+  const { posicao } = projetarNoCabo([ponto.lat, ponto.lng], cabo.coords)
+  const achadas: { nome: string; metros: number }[] = []
+  for (const [nome, passos] of caminhos) {
+    const passo = passos.find((p) => p.cabo === alvo)
+    if (!passo || posicao < Math.min(passo.entrada, passo.saida) || posicao >= Math.max(passo.entrada, passo.saida)) continue
+    achadas.push({ nome, metros: passos.reduce((soma, p) => soma + Math.abs(p.saida - p.entrada), 0) })
+  }
+  return achadas.sort((a, b) => a.metros - b.metros).map((c) => c.nome)
 }
 
 /** Partes de cabo por onde passam todas as CTOs sem sinal e nenhuma com sinal; vazio = não há trecho em comum. */

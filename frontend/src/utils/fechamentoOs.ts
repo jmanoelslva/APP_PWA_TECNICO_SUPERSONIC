@@ -27,8 +27,8 @@ export interface DadosFechamento {
   falhaOnu?: boolean
   falhaOnline?: boolean
   falhaCliente?: boolean
-  /** Foto ou vídeo do atendimento; null = lista de anexos ainda não lida. */
-  temFoto?: boolean | null
+  /** Foto ou vídeo do atendimento; 'fila' = aguarda internet; null = lista de anexos ainda não lida. */
+  temFoto?: boolean | 'fila' | null
   falhaAnexos?: boolean
 }
 
@@ -148,7 +148,7 @@ export function verificarFechamento(d: DadosFechamento): ItemFechamento[] {
             chave: 'foto',
             rotulo: 'Foto do atendimento',
             situacao: d.temFoto ? 'ok' : 'atencao',
-            detalhe: d.temFoto ? 'Anexada ao chamado' : 'Nenhuma foto neste atendimento',
+            detalhe: d.temFoto === 'fila' ? 'Aguardando envio' : d.temFoto ? 'Anexada ao chamado' : 'Nenhuma foto neste atendimento',
           },
     )
   }

@@ -285,3 +285,23 @@ def ceo(usuario: str, acao: str, alvo: dict[str, Any] | None, dados: dict[str, A
     nome = dados.get("nome") or (alvo or {}).get("nome")
     alterar(usuario, f"{nome} {({'criar': 'cadastrada', 'editar': 'editada', 'excluir': 'excluída'})[acao]}", editar)
     return antes
+
+
+def cabo(usuario: str, alvo: dict[str, Any], dados: dict[str, Any]) -> dict[str, Any]:
+    """Edita um cabo. Devolve como estava antes."""
+    antes: dict[str, Any] = {}
+
+    def editar(original: bytes, itens: list[dict[str, Any]]) -> Edicao | None:
+        try:
+            novo, anterior = projeto_kmz.com_cabo(original, alvo, dados)
+        except LookupError as erro:
+            raise ErroProjeto(str(erro.args[0])) from None
+        antes.update(anterior)
+        return novo, 1, 0
+
+    alterar(usuario, f"{dados.get('nome') or alvo['nome']} editado", editar)
+    return antes
+
+
+def nomes_dos_cabos() -> Counter[str]:
+    return Counter(i["nome"] for i in ler()["itens"] if i["tipo"] == "linha")

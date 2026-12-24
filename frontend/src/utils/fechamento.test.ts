@@ -132,4 +132,9 @@ describe('consultas da OS que falham', () => {
     expect(itens[5]).toMatchObject({ chave: 'foto', situacao: 'atencao' })
     expect(pendenciasFechamento(itens)).toEqual([])
   })
+
+  it('foto na fila não aparece como anexada', () => {
+    const itens = verificarFechamento({ cpe: cpeOk, onu: onuBoa, carregandoOnu: false, online: true, clientPk: 7, endereco: endOk, temFoto: 'fila' })
+    expect(itens[5]).toMatchObject({ situacao: 'ok', detalhe: 'Aguardando envio' })
+  })
 })

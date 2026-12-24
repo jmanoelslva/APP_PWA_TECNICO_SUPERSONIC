@@ -7,6 +7,7 @@ import { usePermissao } from '../auth/usePermissao'
 import { useFecharComVoltar } from '../hooks/useFecharComVoltar'
 import { caminhoOs, quandoOs } from '../utils/minhasOs'
 import { useToast } from './Toast/useToast'
+import BotaoVoltar from './BotaoVoltar'
 import {
   EVENTO_ATENDIMENTO,
   destinosAtendimento,
@@ -20,6 +21,7 @@ import {
   type TelaAtendimento,
 } from '../utils/atendimento'
 import { CORES } from '../utils/cores'
+import { telaAnterior } from '../utils/navegacaoAbas'
 import './BarraAtendimento.css'
 
 const ITENS: { tela: TelaAtendimento; rotulo: string; Icone: IconType; cor: string }[] = [
@@ -61,7 +63,17 @@ export default function BarraAtendimento({ tela, dados }: { tela: TelaAtendiment
   const destinos = destinosAtendimento(atual)
   const { pode } = usePermissao()
   const itens = ITENS.filter((item) => (item.tela === tela || destinos[item.tela]) && (item.tela !== 'financeiro' || pode('fin_ver')))
-  if (!atual || itens.length < 2) return null
+  // Conexão e ONU abertas pela aba do rodapé não têm para onde voltar.
+  const comVoltar = telaAnterior(location.pathname) !== null || location.search !== ''
+  if (!atual || itens.length < 2) {
+    return comVoltar ? (
+      <div className="barra-atendimento">
+        <div className="barra-atendimento-itens">
+          <BotaoVoltar />
+        </div>
+      </div>
+    ) : null
+  }
 
   // A OS guardada pode já ter sido fechada: confere nas OS abertas do cliente. Se a consulta falhar, abre a guardada.
   async function abrirOs(para: string) {
@@ -88,6 +100,7 @@ export default function BarraAtendimento({ tela, dados }: { tela: TelaAtendiment
   return (
     <div className="barra-atendimento">
       <nav className="barra-atendimento-itens" aria-label="Telas do atendimento">
+        {comVoltar && <BotaoVoltar />}
         {itens.map(({ tela: destino, rotulo, Icone, cor }) => {
           const ativo = destino === tela
           return (

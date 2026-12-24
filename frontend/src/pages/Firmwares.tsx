@@ -568,7 +568,7 @@ function FolhaObservacao({ item, onFechar, onConcluir }: { item: ItemPasta; onFe
           value={texto}
           onChange={(e) => setTexto(e.target.value)}
           maxLength={OBSERVACAO_MAX}
-          placeholder="Ex.: somente hardware V2"
+          placeholder="ex.: somente hardware V2"
           aria-invalid={erro ? true : undefined}
         />
         {erro && (

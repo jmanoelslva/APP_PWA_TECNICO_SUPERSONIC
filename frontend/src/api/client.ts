@@ -70,7 +70,7 @@ async function tratarResposta<T>(response: Response, path: string): Promise<T> {
   return (await response.json()) as T
 }
 
-async function get<T>(path: string, params?: Record<string, string | number | boolean | undefined>): Promise<T> {
+export async function get<T>(path: string, params?: Record<string, string | number | boolean | undefined>): Promise<T> {
   // Tempo-limite só em consultas; envios não são cortados para não deixar dúvida se gravou.
   let response: Response
   try {
@@ -126,7 +126,7 @@ async function cabecalhosAcao(path: string, json: boolean): Promise<Record<strin
   return cabecalhos
 }
 
-async function post<T>(path: string, body?: unknown): Promise<T> {
+export async function post<T>(path: string, body?: unknown): Promise<T> {
   const response = await fetch(`${API_BASE}/${path}`, {
     method: 'POST',
     credentials: 'include',
@@ -136,7 +136,7 @@ async function post<T>(path: string, body?: unknown): Promise<T> {
   return tratarResposta<T>(response, path)
 }
 
-async function put<T>(path: string, body?: unknown): Promise<T> {
+export async function put<T>(path: string, body?: unknown): Promise<T> {
   const response = await fetch(`${API_BASE}/${path}`, {
     method: 'PUT',
     credentials: 'include',
@@ -146,7 +146,7 @@ async function put<T>(path: string, body?: unknown): Promise<T> {
   return tratarResposta<T>(response, path)
 }
 
-async function del<T>(path: string): Promise<T> {
+export async function del<T>(path: string): Promise<T> {
   const response = await fetch(`${API_BASE}/${path}`, {
     method: 'DELETE',
     credentials: 'include',
@@ -155,7 +155,7 @@ async function del<T>(path: string): Promise<T> {
   return tratarResposta<T>(response, path)
 }
 
-async function postForm<T>(path: string, form: FormData): Promise<T> {
+export async function postForm<T>(path: string, form: FormData): Promise<T> {
   const response = await fetch(`${API_BASE}/${path}`, { method: 'POST', credentials: 'include', headers: await cabecalhosAcao(path, false), body: form })
   return tratarResposta<T>(response, path)
 }
@@ -242,7 +242,7 @@ interface ItemContratoDto {
 }
 
 // Comodato (stock_lend/list): roteador, ONU etc. vinculados ao contrato.
-interface EquipamentoContratoDto {
+export interface EquipamentoContratoDto {
   contract_item_pk?: number
   contract_pk?: number
   contract_item_description?: string | null
@@ -723,6 +723,17 @@ export function excluirCeo(alvo: AlvoCeo): Promise<{ success: boolean }> {
   return post('mapa/ceo/excluir', { alvo })
 }
 
+export interface DadosCabo {
+  nome?: string
+  descricao?: string
+  coords?: [number, number][]
+}
+
+// O cabo como estava na tela: se mudou no servidor, ele recusa (409).
+export function editarCabo(alvo: { nome: string; coords: [number, number][] }, dados: DadosCabo): Promise<{ success: boolean }> {
+  return post('mapa/cabo/editar', { ...dados, alvo })
+}
+
 // ---------------------------------------------------------------------
 // ONU
 // ---------------------------------------------------------------------
@@ -1027,6 +1038,11 @@ export interface OrdemServicoDto {
   task_pk?: number
   // Tipo de serviço definido pelo escritório (fora da doc).
   task_name?: string
+  // CTO e porta gravadas na conexão da OS.
+  dp_name?: string
+  dp_pk?: number
+  cpe_dp_port?: number
+  cpe_username?: string
   // Cliente, contrato e endereço já vêm na OS.
   client_pk?: number
   client_complete_name?: string
@@ -1090,17 +1106,18 @@ export function resumoDoDia(data: string): Promise<{ success: boolean; total: nu
 // Etapas do técnico: responder, iniciar e finalizar. Fechar é só do escritório.
 export function responderOrdemServico(
   ticketPk: number,
-  parametros: { opOsPk: number; opDesc?: string },
+  parametros: { opOsPk: number; opDesc?: string; feitoEm?: string },
 ): Promise<{ success: boolean; results: unknown }> {
-  return post(`os/${ticketPk}/responder`, { op_os_pk: parametros.opOsPk, op_desc: parametros.opDesc })
+  return post(`os/${ticketPk}/responder`, { op_os_pk: parametros.opOsPk, op_desc: parametros.opDesc, feito_em: parametros.feitoEm })
 }
 
 // onuSerial (iniciar e finalizar): o servidor lê o sinal no Controllr e registra na auditoria.
 export function iniciarOrdemServico(
   ticketPk: number,
-  parametros: { opOsPk: number; opDesc?: string; onuSerial?: string },
+  parametros: { opOsPk: number; opDesc?: string; onuSerial?: string; feitoEm?: string },
 ): Promise<{ success: boolean; results: unknown }> {
   return post(`os/${ticketPk}/iniciar`, {
+    feito_em: parametros.feitoEm,
     op_os_pk: parametros.opOsPk,
     op_desc: parametros.opDesc,
     onu_serial: parametros.onuSerial || undefined,
@@ -1109,9 +1126,11 @@ export function iniciarOrdemServico(
 
 export function finalizarOrdemServico(
   ticketPk: number,
-  parametros: { opOsPk: number; opDesc?: string; onuSerial?: string; pendencias?: string[] },
+  parametros: { opOsPk: number; opDesc?: string; onuSerial?: string; pendencias?: string[]; feitoEm?: string; registro?: unknown },
 ): Promise<{ success: boolean; results: unknown }> {
   return post(`os/${ticketPk}/finalizar`, {
+    feito_em: parametros.feitoEm,
+    registro: parametros.registro,
     op_os_pk: parametros.opOsPk,
     op_desc: parametros.opDesc,
     onu_serial: parametros.onuSerial || undefined,

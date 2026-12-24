@@ -1,8 +1,11 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import L from 'leaflet'
-import { LuCheck, LuDownload, LuGitCompareArrows, LuLayers, LuNavigation, LuPencil, LuUpload, LuX } from 'react-icons/lu'
+import { Link, useNavigate } from 'react-router-dom'
+import { FaWhatsapp } from 'react-icons/fa'
+import { LuCheck, LuClipboardList, LuDownload, LuGitCompareArrows, LuLayers, LuNavigation, LuPencil, LuUnplug, LuUpload, LuX } from 'react-icons/lu'
 import { ApiError, baixarProjetoRede, enviarProjetoRede, type DpDto, type ItemProjetoDto } from '../api/client'
+import { registrarRompimento } from '../api/campo'
 import { useSessao } from '../auth/useSessao'
 import { useFecharComVoltar } from '../hooks/useFecharComVoltar'
 import { carregarProjetoRede, useProjetoRede } from '../hooks/useProjetoRede'
@@ -11,10 +14,11 @@ import { baixarArquivo } from '../utils/auditoriaCsv'
 import { fibrasDoCabo, type DestinoFibra } from '../utils/fibrasCabo'
 import { formatarTamanho } from '../utils/firmwares'
 import { formatarData } from '../utils/formatacao'
-import { CAMADAS_REDE, camadaDe, compararCtos, pontoDoItem, ramalDe, resumoDoItem, type CamadaRede, type Coordenada } from '../utils/projetoRede'
+import { mensagemRompimento, type MarcaRompimento } from '../utils/marcaRompimento'
+import { CAMADAS_REDE, camadaDe, compararCtos, nomeCeoValido, pontoDoItem, ramalDe, resumoDoItem, type CamadaRede, type Coordenada } from '../utils/projetoRede'
 import FibrasDoCabo from './FibrasDoCabo'
 import FolhaConferencia from './FolhaConferencia'
-import FormRompimento, { type MarcaRompimento } from './FormRompimento'
+import FormRompimento from './FormRompimento'
 import { useToast } from './Toast/useToast'
 import UltimaAlteracao from './UltimaAlteracao'
 import './CamadaProjeto.css'
@@ -69,6 +73,7 @@ export default function CamadaProjeto({
   trechos = SEM_TRECHOS,
   onSelecionarCto,
   onEditarCeo,
+  onEditarCabo,
   chavePreferencia,
   ocultasPadrao,
 }: {
@@ -83,6 +88,7 @@ export default function CamadaProjeto({
   trechos?: Coordenadas[]
   onSelecionarCto: (dp: DpDto) => void
   onEditarCeo?: (ceo: ItemProjetoDto) => void
+  onEditarCabo?: (cabo: ItemProjetoDto) => void
   chavePreferencia: string
   ocultasPadrao: CamadaRede[]
 }) {
@@ -211,6 +217,20 @@ export default function CamadaProjeto({
 
   useEffect(() => {
     if (!rompimento) return
+    const faixa = L.layerGroup().addTo(mapa)
+    const comum = { renderer: desenho.renderer, pane: 'projeto', interactive: false }
+    for (const coords of rompimento.faixa) {
+      L.polyline(coords, { ...comum, color: '#ffffff', weight: 13, opacity: 0.9 }).addTo(faixa)
+      L.polyline(coords, { ...comum, color: COR_FALHA, weight: 8 }).addTo(faixa)
+    }
+    return () => {
+      faixa.remove()
+    }
+    // Redesenho dos cabos: volta para cima deles.
+  }, [mapa, desenho, rompimento, visiveis, ramal])
+
+  useEffect(() => {
+    if (!rompimento) return
     const simbolo = document.createElement('span')
     simbolo.className = 'projeto-rompimento'
     const marcador = L.marker([rompimento.ponto.lat, rompimento.ponto.lng], {
@@ -221,7 +241,12 @@ export default function CamadaProjeto({
     })
       .on('click', () => setRompimentoAberto(true))
       .addTo(mapa)
-    mapa.setView([rompimento.ponto.lat, rompimento.ponto.lng], 18)
+    // Espaço embaixo para a janela do resultado.
+    mapa.fitBounds(L.latLngBounds([[rompimento.ponto.lat, rompimento.ponto.lng], ...rompimento.faixa.flat()]), {
+      paddingTopLeft: [40, 40],
+      paddingBottomRight: [40, Math.min(260, mapa.getSize().y / 2)],
+      maxZoom: 18,
+    })
     return () => {
       marcador.remove()
     }
@@ -297,6 +322,7 @@ export default function CamadaProjeto({
   }
 
   const semProjeto = projeto.situacao === 'ausente'
+  const editarItem = tocados?.itens[0].tipo === 'linha' ? onEditarCabo : tocados && camadaDe(tocados.itens[0]) === 'emendas' ? onEditarCeo : undefined
   return (
     <>
       {(!semProjeto || admin) && (
@@ -364,9 +390,9 @@ export default function CamadaProjeto({
             dps={dps}
             onIrFibra={irParaFibra}
             onEditar={
-              onEditarCeo && camadaDe(tocados.itens[0]) === 'emendas'
+              editarItem
                 ? () => {
-                    onEditarCeo(tocados.itens[0])
+                    editarItem(tocados.itens[0])
                     setTocados(null)
                     setDestaque(null)
                   }
@@ -405,6 +431,29 @@ function FolhaRompimento({
 }) {
   useFecharComVoltar(true, onFechar)
   const { ponto } = marca
+  const navigate = useNavigate()
+  const { toast } = useToast()
+  const [registrando, setRegistrando] = useState(false)
+
+  async function registrar() {
+    setRegistrando(true)
+    try {
+      const { id } = await registrarRompimento({
+        cabo: marca.cabo,
+        lat: ponto.lat,
+        lng: ponto.lng,
+        texto: marca.texto,
+        texto_faixa: marca.textoFaixa,
+        perto: marca.perto,
+        perto_m: marca.pertoM,
+        faixa: marca.faixa,
+      })
+      navigate(`/rompimentos/${id}`, { viewTransition: true })
+    } catch (ex) {
+      toast(ex instanceof ApiError ? ex.message : 'Rompimento não registrado. Verificar a internet.')
+      setRegistrando(false)
+    }
+  }
   return (
     <div className="folha-fundo folha-fundo-claro" onClick={onFechar}>
       <div
@@ -425,10 +474,8 @@ function FolhaRompimento({
           {minhaLocalizacao &&
             ` · ${formatarDistancia(distanciaMetros(minhaLocalizacao.lat, minhaLocalizacao.lng, ponto.lat, ponto.lng))} de você`}
         </p>
+        <p className="folha-projeto-resumo">{marca.textoFaixa}</p>
         <div className="folha-projeto-acoes">
-          <button type="button" className="botao botao-secundario" onClick={onApagar}>
-            Apagar marca
-          </button>
           <a
             className="botao botao-secundario acao-ir"
             href={`https://www.google.com/maps/dir/?api=1&destination=${ponto.lat}%2C${ponto.lng}`}
@@ -437,7 +484,21 @@ function FolhaRompimento({
           >
             <LuNavigation size={18} /> Rota
           </a>
+          <a
+            className="botao botao-secundario acao-contato"
+            href={`https://wa.me/?text=${encodeURIComponent(mensagemRompimento(marca))}`}
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            <FaWhatsapp size={18} /> Enviar
+          </a>
         </div>
+        <button type="button" className="botao botao-primario botao-largo" disabled={registrando} aria-busy={registrando} onClick={() => void registrar()}>
+          <LuUnplug size={18} /> {registrando ? 'Registrando…' : 'Registrar rompimento'}
+        </button>
+        <button type="button" className="botao botao-secundario botao-largo" onClick={onApagar}>
+          Apagar marca
+        </button>
       </div>
     </div>
   )
@@ -458,7 +519,7 @@ function FolhaItem({
   projeto: ItemProjetoDto[]
   dps: DpDto[]
   onIrFibra: (destino: DestinoFibra) => void
-  // Só caixa de emenda, com permissão.
+  // Só caixa de emenda e cabo, com permissão.
   onEditar?: () => void
   onMarcar: (marca: MarcaRompimento) => void
   itens: ItemProjetoDto[]
@@ -515,6 +576,11 @@ function FolhaItem({
             </button>
           )}
         </div>
+        {camada === 'emendas' && nomeCeoValido(item.nome) && (
+          <Link to={`/ficha/ceo/${nomeCeoValido(item.nome)}`} className="botao botao-secundario botao-largo" viewTransition>
+            <LuClipboardList size={18} /> Ficha da caixa
+          </Link>
+        )}
         {item.tipo === 'linha' && <FormRompimento key={item.nome} cabo={item} itens={projeto} onMarcar={onMarcar} />}
         {outros.length > 0 && (
           <>

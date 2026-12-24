@@ -120,30 +120,12 @@
   background: color-mix(in srgb, var(--cor-erro) 12%, transparent);
 }
 
-.clientes-offline-grupo {
-  margin-top: 20px;
+.clientes-offline-itens {
+  margin-top: 16px;
 }
 
-.clientes-offline-grupo-titulo {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  margin: 0 0 8px 2px;
-  font-size: 12px;
-  font-weight: 800;
-  color: var(--cor-texto-secundario);
-}
-
-.clientes-offline-grupo-titulo span {
-  font-size: 12px;
-  padding: 1px 8px;
-  border-radius: 999px;
-  background: var(--cor-borda);
-  color: var(--cor-texto-secundario);
-}
-
-.clientes-offline-grupo-titulo.grupo-hoje {
-  color: var(--cor-erro);
+.clientes-offline-pon {
+  margin-top: 8px;
 }
 
 .clientes-offline-ver-mais {

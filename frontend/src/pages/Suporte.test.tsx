@@ -10,6 +10,7 @@ vi.mock('../api/client', async (original) => ({
   ...(await original<typeof import('../api/client')>()),
   listarTodasOrdensServico: vi.fn(),
 }))
+vi.mock('../auth/useSessao', () => ({ useSessao: () => ({ tecnico: { username: 'ana' } }) }))
 vi.mock('../components/PullToRefresh', () => ({
   default: ({ aoAtualizar, children }: { aoAtualizar: () => void; children: ReactNode }) => (
     <>

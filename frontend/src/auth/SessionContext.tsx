@@ -6,7 +6,10 @@ import { limparRecentes } from '../utils/buscaUnica'
 import { limparAtendimento } from '../utils/atendimento'
 import { SessionContext, type TecnicoLogado } from './session-context'
 import { lembrarNome } from '../utils/nomeTecnico'
+import { apagarCopiaOs } from '../utils/copiaOs'
+import { apagarCopiaEstoque } from '../utils/estoque'
 import { definirDonoFila } from '../utils/filaAnexos'
+import { definirDonoEtapas } from '../utils/filaEtapas'
 import { esquecerProjetoRede } from '../hooks/useProjetoRede'
 
 /** /auth/me com novas tentativas (2, 4, 8, 16 e 32 s): sem ele o app não sabe as permissões. */
@@ -51,7 +54,11 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       // 401: segue para o login. Sem rede ou servidor fora: a sessão pode continuar válida.
       .catch((erro) => {
         const expirou = erro instanceof SessaoExpiradaError
-        if (expirou) esquecerProjetoRede()
+        if (expirou) {
+          esquecerProjetoRede()
+          apagarCopiaOs()
+          apagarCopiaEstoque()
+        }
         setSemConexao(!expirou)
       })
       .finally(() => setVerificando(false))
@@ -103,14 +110,19 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       // Nomes de clientes buscados não ficam no celular depois de sair.
       limparRecentes()
       limparAtendimento()
+      apagarCopiaOs()
+      apagarCopiaEstoque()
       esquecerProjetoRede()
       setLogado(false)
       setTecnico(null)
     }
   }, [])
 
-  // Fila de anexos só envia os do técnico da sessão.
-  useEffect(() => definirDonoFila(tecnico?.username ?? null), [tecnico?.username])
+  // As filas só enviam o que é do técnico da sessão.
+  useEffect(() => {
+    definirDonoFila(tecnico?.username ?? null)
+    definirDonoEtapas(tecnico?.username ?? null)
+  }, [tecnico?.username])
 
   // 401 de qualquer tela; só conta se já havia sessão nesta aba.
   useEffect(() => {

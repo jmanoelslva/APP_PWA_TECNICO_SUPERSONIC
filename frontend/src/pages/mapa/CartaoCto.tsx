@@ -1,6 +1,6 @@
 import { useState } from 'react'
-import { LuCheck, LuGrid3X3, LuNavigation, LuPencil, LuX } from 'react-icons/lu'
-import { useNavigate } from 'react-router-dom'
+import { LuCheck, LuClipboardList, LuGrid3X3, LuNavigation, LuPencil, LuX } from 'react-icons/lu'
+import { Link, useNavigate } from 'react-router-dom'
 import type { CpeDto, DpDto } from '../../api/client'
 import { corMaisProxima } from '../../utils/coresFibra'
 import { formatarDistancia } from '../conexao/localizacao'
@@ -84,6 +84,9 @@ export default function CartaoCto({
             <LuGrid3X3 size={18} /> {portasAbertas ? 'Ocultar portas' : 'Ver portas'}
           </button>
         )}
+        <Link className="botao botao-secundario" to={`/ficha/cto/${dp.pk}`} viewTransition>
+          <LuClipboardList size={18} /> Ficha
+        </Link>
         {onEditar && (
           <button type="button" className="botao botao-secundario" onClick={onEditar}>
             <LuPencil size={18} /> Editar

@@ -78,6 +78,7 @@ export default function MapaCto({
   foco = null,
   trechos,
   onEditarCeo,
+  onEditarCabo,
 }: {
   centro: Ponto
   dps: DpDto[]
@@ -103,6 +104,7 @@ export default function MapaCto({
   trechos?: Coordenadas[]
   // Sem ele, a caixa de emenda só é consultada (Rede óptica).
   onEditarCeo?: (ceo: ItemProjetoDto) => void
+  onEditarCabo?: (cabo: ItemProjetoDto) => void
 }) {
   const divRef = useRef<HTMLDivElement>(null)
   const mapaRef = useRef<L.Map | null>(null)
@@ -415,6 +417,7 @@ export default function MapaCto({
             trechos={trechos}
             onSelecionarCto={onSelecionar}
             onEditarCeo={onEditarCeo}
+            onEditarCabo={onEditarCabo}
             chavePreferencia="supersonic-mapa-camadas-ocultas"
             ocultasPadrao={CAMADAS_OCULTAS}
           />
