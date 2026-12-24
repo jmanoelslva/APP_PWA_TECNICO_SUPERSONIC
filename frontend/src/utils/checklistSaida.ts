@@ -97,8 +97,8 @@ export function textoDispensas(lista: FotoObrigatoria[], dispensas: FotosDispens
   return partes.length ? `Fotos não tiradas: ${partes.join('; ')}.` : ''
 }
 
-/** Foto anexada: chave → id na fila de anexos (null quando já foi enviada). */
-export type FotosAnexadas = Record<string, number | null>
+/** Foto anexada: chave → id na fila de anexos, nome do arquivo no chamado ou null (enviada, nome desconhecido). */
+export type FotosAnexadas = Record<string, number | string | null>
 
 const PREFIXO_FOTOS = 'supersonic-tecnico-fotos-'
 
@@ -108,7 +108,7 @@ export function lerFotos(osPk: number): FotosAnexadas {
     if (!dados || typeof dados !== 'object' || Array.isArray(dados)) return {}
     const fotos: FotosAnexadas = {}
     for (const [chave, valor] of Object.entries(dados)) {
-      if (valor === null || typeof valor === 'number') fotos[chave] = valor
+      if (valor === null || typeof valor === 'number' || typeof valor === 'string') fotos[chave] = valor
     }
     return fotos
   } catch {
@@ -123,6 +123,23 @@ export function salvarFotos(osPk: number, fotos: FotosAnexadas): void {
   } catch {
     // sem armazenamento: vale só nesta tela
   }
+}
+
+/** Foto da fila saiu: grava o nome no chamado, ou volta a faltar se foi recusada. Só se a etapa ainda espera este item. */
+export function concluirFotoDaFila(osPk: number, chave: string, filaId: number, enviada: boolean, arquivo?: string | null): void {
+  const fotos = lerFotos(osPk)
+  if (fotos[chave] !== filaId) return
+  if (enviada) fotos[chave] = arquivo ?? null
+  else delete fotos[chave]
+  salvarFotos(osPk, fotos)
+}
+
+/** Etapas cuja foto não está mais no chamado. `antes`: marcação lida antes da consulta (envio no meio dela não conta). */
+export function fotosExcluidas(antes: FotosAnexadas, agora: FotosAnexadas, arquivosNoChamado: ReadonlySet<string>): string[] {
+  return Object.keys(agora).filter((chave) => {
+    const nome = agora[chave]
+    return typeof nome === 'string' && antes[chave] === nome && !arquivosNoChamado.has(nome)
+  })
 }
 
 /** Miniaturas por OS (data URL); somem ao finalizar ou após MINIATURA_VALIDADE_MS. */

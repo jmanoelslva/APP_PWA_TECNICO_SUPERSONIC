@@ -1,4 +1,11 @@
 import { ApiError, enviarAnexoTicket, SessaoExpiradaError } from '../api/client'
+import { concluirFotoDaFila } from './checklistSaida'
+
+/** Etapa da OS a que a foto pertence (foto obrigatória). */
+export interface FotoDaEtapa {
+  osPk: number
+  chave: string
+}
 
 /** Anexos sem internet ficam no IndexedDB e saem quando o sinal volta. Etapas da OS nunca entram. */
 
@@ -11,6 +18,7 @@ export interface AnexoNaFila {
   criadoEm: number
   /** Técnico que anexou; outro técnico no mesmo celular não envia. Sem dono: item antigo. */
   dono?: string
+  foto?: FotoDaEtapa
 }
 
 /** Avisa as telas abertas: um item da fila foi enviado ou descartado. */
@@ -19,6 +27,7 @@ export interface DetalheEventoFila {
   id: number
   ticketPk: number
   resultado: 'enviado' | 'descartado'
+  foto?: FotoDaEtapa
 }
 
 const BANCO = 'supersonic-tecnico-fila'
@@ -73,7 +82,7 @@ export function definirDonoFila(usuario: string | null): void {
 const ehMeu = (item: AnexoNaFila) => !item.dono || item.dono === dono
 
 /** Guarda o anexo na fila; devolve o id do item. */
-export async function enfileirarAnexo(ticketPk: number, arquivo: File): Promise<number> {
+export async function enfileirarAnexo(ticketPk: number, arquivo: File, foto?: FotoDaEtapa): Promise<number> {
   const item: Omit<AnexoNaFila, 'id'> = {
     ticketPk,
     nome: arquivo.name,
@@ -81,6 +90,7 @@ export async function enfileirarAnexo(ticketPk: number, arquivo: File): Promise<
     arquivo,
     criadoEm: Date.now(),
     dono: dono ?? undefined,
+    foto,
   }
   const id = await transacao('readwrite', (loja) => loja.add(item))
   window.dispatchEvent(new Event(EVENTO_FILA_MUDOU))
@@ -124,15 +134,17 @@ async function processarFila(): Promise<void> {
     const itens = (await listarFila()).filter(ehMeu)
     for (const item of itens) {
       try {
-        await enviarAnexoTicket(item.ticketPk, new File([item.arquivo], item.nome, { type: item.tipo }))
+        const { arquivo } = await enviarAnexoTicket(item.ticketPk, new File([item.arquivo], item.nome, { type: item.tipo }))
         await remover(item.id)
-        avisar({ id: item.id, ticketPk: item.ticketPk, resultado: 'enviado' })
+        if (item.foto) concluirFotoDaFila(item.foto.osPk, item.foto.chave, item.id, true, arquivo)
+        avisar({ id: item.id, ticketPk: item.ticketPk, resultado: 'enviado', foto: item.foto })
       } catch (erro) {
         const decisao = decidirAposFalha(erro, Date.now() - item.criadoEm)
         if (decisao === 'manter') break
         if (decisao === 'proximo') continue
         await remover(item.id)
-        avisar({ id: item.id, ticketPk: item.ticketPk, resultado: 'descartado' })
+        if (item.foto) concluirFotoDaFila(item.foto.osPk, item.foto.chave, item.id, false)
+        avisar({ id: item.id, ticketPk: item.ticketPk, resultado: 'descartado', foto: item.foto })
       }
     }
   } catch {

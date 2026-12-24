@@ -983,7 +983,7 @@ export function criarMensagemTicket(ticketPk: number, opDesc: string): Promise<{
   return post(`suporte/tickets/${ticketPk}/mensagens`, { op_desc: opDesc })
 }
 
-export async function enviarAnexoTicket(ticketPk: number, arquivo: File): Promise<{ success: boolean; results: unknown }> {
+export async function enviarAnexoTicket(ticketPk: number, arquivo: File): Promise<{ success: boolean; results: unknown; arquivo?: string | null }> {
   const form = new FormData()
   form.append('file', arquivo)
   return postForm(`suporte/tickets/${ticketPk}/anexos`, form)

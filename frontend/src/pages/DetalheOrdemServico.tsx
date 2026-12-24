@@ -85,6 +85,7 @@ import {
   lerFotos,
   nomeArquivoFoto,
   salvarFotos,
+  fotosExcluidas,
   textoSinal,
   type FotoObrigatoria,
   type FotosAnexadas,
@@ -369,7 +370,7 @@ function DetalheOrdemServicoConteudo() {
   // Anexo da fila saiu ou foi recusado; obrigatória recusada volta a faltar.
   useEffect(() => {
     function aoMudarFila(evento: Event) {
-      const { id, resultado } = (evento as CustomEvent<DetalheEventoFila>).detail
+      const { id, resultado, foto } = (evento as CustomEvent<DetalheEventoFila>).detail
       setAnexosEnviados((atuais) =>
         atuais.map((a) => (a.filaId === id ? { ...a, situacao: resultado === 'enviado' ? 'enviado' : 'erro' } : a)),
       )
@@ -377,11 +378,14 @@ function DetalheOrdemServicoConteudo() {
       const opPk = osAtual?.op_pk
       if (!opPk) return
       const atuais = lerFotos(opPk)
-      const chave = Object.keys(atuais).find((c) => atuais[c] === id)
-      if (!chave) return
-      if (resultado === 'enviado') atuais[chave] = null
-      else delete atuais[chave]
-      salvarFotos(opPk, atuais)
+      // Com etapa, a fila já gravou o resultado; sem ela, item guardado por versão anterior.
+      if (!foto) {
+        const chave = Object.keys(atuais).find((c) => atuais[c] === id)
+        if (!chave) return
+        if (resultado === 'enviado') atuais[chave] = null
+        else delete atuais[chave]
+        salvarFotos(opPk, atuais)
+      } else if (foto.osPk !== opPk) return
       setFotos(atuais)
       if (resultado !== 'enviado') toast('Uma foto obrigatória foi recusada pelo servidor. Capture novamente.')
     }
@@ -390,8 +394,9 @@ function DetalheOrdemServicoConteudo() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [osAtual?.op_pk])
 
-  function marcarFoto(opPk: number, chave: string, filaId: number | null) {
-    const novas = { ...lerFotos(opPk), [chave]: filaId }
+  /** `situacao`: id na fila, nome do arquivo no chamado ou null. */
+  function marcarFoto(opPk: number, chave: string, situacao: number | string | null) {
+    const novas = { ...lerFotos(opPk), [chave]: situacao }
     salvarFotos(opPk, novas)
     setFotos(novas)
     // Foto tirada vale mais que a dispensa: some o motivo.
@@ -472,7 +477,8 @@ function DetalheOrdemServicoConteudo() {
       if (respTicket) setTicket(respTicket.ticket)
       const os = escolherOs(respOs.results, osPedida)
       setOsAtual(os)
-      recarregarEventos()
+      // A OS lida agora ainda não está no estado.
+      recarregarEventos(os?.op_pk)
 
       if (os?.client_pk) {
         buscarDetalheCliente(os.client_pk)
@@ -585,8 +591,27 @@ function DetalheOrdemServicoConteudo() {
     carregarConexao(osAtual)
   }
 
+  /** Foto obrigatória apagada do chamado: a etapa volta a faltar. */
+  function desmarcarExcluidas(opPk: number, antes: FotosAnexadas, mensagens: OperacaoDto[]) {
+    const agora = lerFotos(opPk)
+    const excluidas = fotosExcluidas(antes, agora, new Set(mensagens.flatMap((m) => m.op_file?.trim() || [])))
+    if (!excluidas.length) return
+    const minis = lerMiniaturas(opPk)
+    for (const chave of excluidas) {
+      delete agora[chave]
+      delete minis[chave]
+      delete fotosCheiasRef.current[chave]
+      tiradasRef.current.delete(chave)
+    }
+    salvarFotos(opPk, agora)
+    setFotos(agora)
+    salvarMiniaturas(opPk, minis)
+    setMiniaturas(minis)
+  }
+
   // Recarrega só os eventos após uma ação.
-  function recarregarEventos() {
+  function recarregarEventos(opPk = osAtual?.op_pk) {
+    const antes = opPk ? lerFotos(opPk) : {}
     listarMensagensTicket(pk)
       .then((resposta) => {
         setEventos(resposta.results)
@@ -594,6 +619,7 @@ function DetalheOrdemServicoConteudo() {
         falhou({ anexos: false })
         // Os enviados nesta visita já vêm na lista do chamado.
         setAnexosEnviados((atuais) => atuais.filter((a) => a.situacao !== 'enviado'))
+        if (opPk) desmarcarExcluidas(opPk, antes, resposta.results)
       })
       .catch(() => falhou({ anexos: true }))
   }
@@ -804,7 +830,7 @@ function DetalheOrdemServicoConteudo() {
     // Sem sinal: guarda no aparelho e envia quando a internet voltar.
     async function paraFila() {
       try {
-        const filaId = await enfileirarAnexo(pk, arquivo)
+        const filaId = await enfileirarAnexo(pk, arquivo, foto && opPk ? { osPk: opPk, chave: foto.chave } : undefined)
         situacao('fila', filaId)
         if (foto && opPk) marcarFoto(opPk, foto.chave, filaId)
         toast('Sem conexão: o anexo ficou na fila e será enviado quando a conexão voltar.', 'info')
@@ -820,9 +846,9 @@ function DetalheOrdemServicoConteudo() {
         return
       }
       // Anexo vai para o chamado.
-      await enviarAnexoTicket(pk, arquivo)
+      const enviado = await enviarAnexoTicket(pk, arquivo)
       situacao('enviado')
-      if (foto && opPk) marcarFoto(opPk, foto.chave, null)
+      if (foto && opPk) marcarFoto(opPk, foto.chave, enviado.arquivo ?? null)
       toast(foto ? `Foto "${foto.rotulo}" enviada.` : 'Anexo enviado.', 'sucesso')
       recarregarEventos()
     } catch (excecao) {
@@ -1286,7 +1312,7 @@ function DetalheOrdemServicoConteudo() {
                     <div className="detalhe-ordem-fotos">
                       {fotosTarefa.fotos.map((foto, indice) => {
                         const anexada = foto.chave in fotos
-                        const naFila = anexada && fotos[foto.chave] !== null
+                        const naFila = anexada && typeof fotos[foto.chave] === 'number'
                         const motivo = !anexada ? dispensas[foto.chave] : undefined
                         const miniatura = anexada ? miniaturas[foto.chave] : undefined
                         const novoLocal = indice === 0 || fotosTarefa.fotos[indice - 1].local !== foto.local

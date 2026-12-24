@@ -178,6 +178,28 @@ async def _ler_anexo(file: UploadFile) -> bytes:
     return b"".join(partes)
 
 
+async def _arquivos_do_chamado(ctx: AuthContext, ticket_pk: int) -> dict[str, int] | None:
+    """Nome → tamanho dos anexos no Controllr; None se não der para ler (não impede o envio)."""
+    try:
+        resposta = await ctx.controllr.call_api_post("/support_ctl/annex/list", urlencode({"ticket_pk": ticket_pk}))
+    except Exception:
+        logger.exception("Anexo: não foi possível listar os arquivos do chamado %s", ticket_pk)
+        return None
+    if not resposta.success:
+        return None
+    return {str(a["file_name"]): int(a.get("file_st_size") or 0) for a in resposta.results or [] if a.get("file_name")}
+
+
+def _arquivo_novo(antes: dict[str, int] | None, depois: dict[str, int] | None, tamanho: int) -> str | None:
+    """Nome dado pelo Controllr ao anexo recém-enviado; None na dúvida (dois envios juntos do mesmo tamanho)."""
+    if antes is None or depois is None:
+        return None
+    novos = [nome for nome in depois if nome not in antes]
+    if len(novos) > 1:
+        novos = [nome for nome in novos if depois[nome] == tamanho]
+    return novos[0] if len(novos) == 1 else None
+
+
 @router.post("/tickets/{ticket_pk}/anexos")
 async def enviar_anexo_ticket(
     ticket_pk: int, file: UploadFile, ctx: AuthContext = Depends(get_auth_context)
@@ -188,10 +210,13 @@ async def enviar_anexo_ticket(
         form.add_field("file", conteudo, filename=file.filename, content_type=file.content_type)
         form.add_field("ticket_pk", str(ticket_pk))
 
+        antes = await _arquivos_do_chamado(ctx, ticket_pk)
         resposta = await ctx.controllr.support_annex_upload(form)
     if not resposta.success:
         raise HTTPException(status_code=400, detail=detalhe_erro("Não foi possível enviar o anexo.", resposta))
-    return {"success": True, "results": resposta.results}
+    depois = await _arquivos_do_chamado(ctx, ticket_pk) if antes is not None else None
+    # O Controllr troca o nome do arquivo: o app guarda este para saber se a foto da etapa ainda existe.
+    return {"success": True, "results": resposta.results, "arquivo": _arquivo_novo(antes, depois, len(conteudo))}
 
 
 # Mesmo domínio do app: só abre na tela o que não executa script; o resto vai como download.

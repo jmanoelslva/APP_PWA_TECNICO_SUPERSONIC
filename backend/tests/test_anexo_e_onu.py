@@ -410,6 +410,37 @@ def test_anexo_grande_demais_e_recusado(cliente, monkeypatch):
     assert enviados == []
 
 
+@pytest.mark.parametrize(
+    ("listas", "esperado"),
+    [
+        ([{"velha.jpg": 4}, {"velha.jpg": 4, "nova.jpg": 9}], "nova.jpg"),
+        ([{}, {"outra.jpg": 9, "nova.jpg": 4}], "nova.jpg"),
+        ([{}, {"outra.jpg": 4, "nova.jpg": 4}], None),
+        ([None], None),
+    ],
+)
+def test_envio_devolve_o_nome_dado_pelo_controllr(cliente, listas, esperado):
+    from app.deps import AuthContext, get_auth_context
+    from app.main import app
+
+    respostas = iter(listas)
+
+    class _Controllr:
+        async def support_annex_upload(self, form):
+            return SimpleNamespace(success=True, results=[])
+
+        async def call_api_post(self, caminho, body):
+            lista = next(respostas)
+            if lista is None:
+                raise RuntimeError("sem resposta")
+            return SimpleNamespace(success=True, results=[{"file_name": n, "file_st_size": t} for n, t in lista.items()])
+
+    app.dependency_overrides[get_auth_context] = lambda: AuthContext(session=sessao(), controllr=_Controllr())
+    r = cliente.post("/suporte/tickets/1/anexos", files={"file": ("cto.jpg", b"foto", "image/jpeg")})
+    assert r.status_code == 200
+    assert r.json()["arquivo"] == esperado
+
+
 def test_anexo_que_nao_responde_a_tempo_vira_504(cliente, monkeypatch):
     import asyncio
 

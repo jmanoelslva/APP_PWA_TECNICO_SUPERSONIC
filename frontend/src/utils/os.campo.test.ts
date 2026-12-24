@@ -11,6 +11,8 @@ import {
   nomeArquivoFoto,
   salvarDispensas,
   salvarFotos,
+  concluirFotoDaFila,
+  fotosExcluidas,
   salvarMiniaturas,
   textoSinal,
   textoDispensas,
@@ -113,6 +115,24 @@ describe('fotos obrigatórias', () => {
     expect(lerFotos(11)).toEqual({})
     salvarFotos(10, {})
     expect(lerFotos(10)).toEqual({})
+  })
+
+  it('foto apagada do chamado volta a faltar', () => {
+    const marcadas = { a: 'a.jpg', b: 'b.jpg', fila: 7, antiga: null }
+    expect(fotosExcluidas(marcadas, marcadas, new Set(['a.jpg']))).toEqual(['b'])
+    // Enviada ou refeita durante a consulta: a lista ainda não tem a nova.
+    expect(fotosExcluidas({}, marcadas, new Set())).toEqual([])
+    expect(fotosExcluidas({ a: 'velha.jpg' }, { a: 'nova.jpg' }, new Set(['velha.jpg']))).toEqual([])
+  })
+
+  it('foto da fila grava o nome; recusada volta a faltar; etapa refeita não muda', () => {
+    salvarFotos(10, { a: 7, b: 8, c: 'c.jpg' })
+    concluirFotoDaFila(10, 'a', 7, true, 'a.jpg')
+    concluirFotoDaFila(10, 'b', 8, false)
+    concluirFotoDaFila(10, 'c', 9, true, 'outra.jpg')
+    expect(lerFotos(10)).toEqual({ a: 'a.jpg', c: 'c.jpg' })
+    concluirFotoDaFila(11, 'a', 7, true, 'a.jpg')
+    expect(lerFotos(11)).toEqual({})
   })
 
   it('nomeia o arquivo pela etapa', () => {
