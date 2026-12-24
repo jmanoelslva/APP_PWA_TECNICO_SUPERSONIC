@@ -7,10 +7,6 @@ e este projeto adere ao [Versionamento Semântico](https://semver.org/lang/pt-BR
 
 ## [Não lançado]
 
-### Segurança
-
-- **Backup diário:** configuração, projeto da rede, permissões, auditoria e firmwares, no MEGA (`deploy/backup-mega.sh`).
-
 ## [1.48.0] - 2026-12-24
 
 ### Adicionado
@@ -111,6 +107,7 @@ e este projeto adere ao [Versionamento Semântico](https://semver.org/lang/pt-BR
 ### Segurança
 
 - **Servidor:** o serviço não altera mais o próprio código; grava só em configuração, firmwares, registros e dados.
+- **Backup diário:** configuração, projeto da rede, permissões, auditoria e firmwares, no MEGA (`deploy/backup-mega.sh`).
 
 ## [1.46.0] - 2026-12-19
 
