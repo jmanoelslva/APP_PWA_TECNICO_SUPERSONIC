@@ -23,7 +23,7 @@ export default function CardPppoe({ cpe }: { cpe: CpeDto }) {
       <div className="conexao-campo">
         <span>Senha</span>
         <div className="conexao-campo-valor">
-          <strong>{mostrarSenha ? cpe.password ?? '—' : '••••••••'}</strong>
+          <strong className={mostrarSenha ? 'valor-senha' : undefined}>{mostrarSenha ? cpe.password ?? '—' : '••••••••'}</strong>
           <button onClick={() => setMostrarSenha((v) => !v)} aria-label={mostrarSenha ? 'Ocultar senha' : 'Mostrar senha'}>
             {mostrarSenha ? <LuEyeOff size={16} /> : <LuEye size={16} />}
           </button>

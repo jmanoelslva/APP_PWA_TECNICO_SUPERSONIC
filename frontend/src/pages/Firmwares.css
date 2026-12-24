@@ -264,3 +264,54 @@
   gap: 8px;
   margin-top: 18px;
 }
+
+/* Quebra em linhas: a orientação precisa ser lida inteira. */
+.firmwares-item-texto .firmwares-item-obs {
+  color: var(--cor-texto);
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.firmwares-selos {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 2px 0;
+}
+
+.firmwares-folha > .firmwares-selos {
+  margin-top: 10px;
+}
+
+.firmwares-selos .firmwares-selo {
+  padding: 2px 8px;
+  border-radius: 6px;
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1.4;
+  color: var(--firmware-selo-cor);
+  background: var(--firmware-selo-fundo);
+}
+
+.firmwares-selo-beta {
+  --firmware-selo-cor: var(--funcao-registro);
+  --firmware-selo-fundo: var(--funcao-registro-fundo);
+}
+
+.firmwares-selo-intermediario {
+  --firmware-selo-cor: var(--funcao-ir);
+  --firmware-selo-fundo: var(--funcao-ir-fundo);
+}
+
+.firmwares-folha .firmwares-obs-campo {
+  height: auto;
+  padding: 12px 14px;
+  resize: vertical;
+}
+
+.firmwares-folha-menu {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin-top: 18px;
+}

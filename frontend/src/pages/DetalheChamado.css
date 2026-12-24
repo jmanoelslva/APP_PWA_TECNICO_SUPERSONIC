@@ -42,35 +42,8 @@
   color: var(--cor-texto-terciario);
 }
 
-.ticket-status-badge {
-  font-size: 12px;
-  font-weight: 800;
-  color: var(--cor-branco-fixo);
-  border-radius: 12px;
-  padding: 4px 10px;
-  white-space: nowrap;
-}
-
-.badge-aberto {
-  background: var(--cor-primaria);
-}
-
-.badge-fechado {
-  background: var(--cor-sucesso);
-}
-
-.detalhe-chamado-chip-os {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
+.detalhe-chamado-os {
   margin-top: 10px;
-  padding: 6px 12px;
-  border-radius: 14px;
-  border: 1px solid var(--cor-suporte);
-  color: var(--cor-suporte);
-  font-size: 12px;
-  font-weight: 700;
-  text-decoration: none;
 }
 
 .detalhe-chamado-chat {
@@ -115,6 +88,30 @@
   box-shadow: var(--sombra-card);
   color: var(--cor-texto);
   border-bottom-left-radius: 4px;
+}
+
+.linha-minha {
+  justify-content: flex-end;
+}
+
+.balao-minha {
+  background: color-mix(in srgb, var(--cor-suporte) 14%, var(--cor-superficie));
+  border-bottom-left-radius: 16px;
+  border-bottom-right-radius: 4px;
+}
+
+.balao-autor {
+  margin-bottom: 2px;
+  font-size: 12px;
+  color: var(--cor-texto-secundario);
+}
+
+.chamado-dia {
+  margin: 4px 0;
+  text-align: center;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--cor-texto-secundario);
 }
 
 .balao-texto {
@@ -235,6 +232,13 @@
   padding-bottom: max(12px, env(safe-area-inset-bottom, 0px));
   border-top: 1px solid var(--cor-borda-suave);
   background: var(--cor-superficie);
+}
+
+.detalhe-chamado-aviso {
+  justify-content: space-between;
+  margin: 0;
+  font-size: 14px;
+  color: var(--cor-texto-secundario);
 }
 
 .detalhe-chamado-btn-anexar {

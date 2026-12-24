@@ -52,7 +52,7 @@ export default function CardAcessoRoteador({
             autoCapitalize="none"
             autoCorrect="off"
             spellCheck={false}
-            className="conexao-input"
+            className={`conexao-input${mostrarSenha ? ' valor-senha' : ''}`}
             type={mostrarSenha ? 'text' : 'password'}
             value={acessoSenha}
             onChange={(e) => setAcessoSenha(e.target.value)}

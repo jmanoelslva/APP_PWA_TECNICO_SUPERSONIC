@@ -205,7 +205,7 @@ def test_excluir_cto_vazia_grava_auditoria(cliente, monkeypatch, tmp_path):
 
     monkeypatch.setattr(config, "ADMIN_USUARIOS", {"joao"})
     excluidas = controllr_exclusao(monkeypatch)
-    assert cliente.post("/dp/802/excluir").json() == {"success": True}
+    assert cliente.post("/dp/802/excluir").json()["success"]
     assert excluidas == [802]
     log = "".join(f.read_text(encoding="utf-8") for f in tmp_path.glob("auditoria-*.jsonl"))
     assert "cto.excluir" in log and "VSJ-CTO-1.3" in log

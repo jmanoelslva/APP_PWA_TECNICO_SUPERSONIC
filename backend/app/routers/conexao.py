@@ -127,18 +127,24 @@ async def motivos_offline(
     return {"success": True, "results": resultados}
 
 
+# Busca por usuário: acima disso o app avisa que há mais.
+_LIMITE_USUARIO = 15
+
+
 @router.get("/busca")
 async def buscar_cpe(
     client_pk: int | None = Query(default=None),
     contract_pk: int | None = Query(default=None),
     cpe_pk: int | None = Query(default=None),
     username: str | None = Query(default=None, max_length=120, description="Usuário PPPoE do CPE — mesma busca que sai da tela do cliente"),
+    exato: bool = Query(default=False, description="Com username: só o usuário idêntico, sem diferenciar maiúsculas"),
     dp_pk: int | None = Query(default=None, description="CTO — conexões cadastradas nela (portas ocupadas)"),
     ctx: AuthContext = Depends(get_auth_context),
 ) -> dict[str, Any]:
     if not client_pk and not contract_pk and not cpe_pk and not username and not dp_pk:
         raise HTTPException(status_code=400, detail="Informe client_pk, contract_pk, cpe_pk, username ou dp_pk.")
 
+    limite: int | None = None
     # Prefixo "aaa_cpe." obrigatório para client_pk/contract_pk. username por ILIKE.
     if cpe_pk:
         where = where_eq("cpe_pk", cpe_pk)
@@ -153,13 +159,14 @@ async def buscar_cpe(
         where = where_eq("aaa_cpe.contract_pk", contract_pk)
         resposta = await ctx.controllr.cpe_list(corpo(where, limit=20), model_return=True, model_extended=True)
     elif username:
+        limite = _LIMITE_USUARIO
         # Só clientes ativos.
         where = where_and(
             {"field": "client_status", "oper": OPER_EQ, "value": 0},
-            {"field": "cpe_username", "oper": OPER_ILIKE, "value": f"%{username.strip()}%"},
+            {"field": "cpe_username", "oper": OPER_ILIKE, "value": username.strip() if exato else f"%{username.strip()}%"},
         )
         resposta = await ctx.controllr.cpe_list(
-            corpo(where, page=1, start=0, limit=15, sort="cpe_username", dir="ASC"),
+            corpo(where, page=1, start=0, limit=limite + 1, sort="cpe_username", dir="ASC"),
             model_return=True,
             model_extended=True,
         )
@@ -168,7 +175,12 @@ async def buscar_cpe(
         resposta = await ctx.controllr.cpe_list(corpo(where, limit=20), model_return=True, model_extended=True)
     if not resposta.success:
         raise HTTPException(status_code=400, detail=detalhe_erro("Não foi possível buscar os CPEs.", resposta))
-    return {"success": True, "results": [cpe.model_dump(mode="json") for cpe in resposta.results]}
+    resultados = [cpe.model_dump(mode="json") for cpe in resposta.results]
+    if exato and username:
+        # "_" é curinga no ILIKE.
+        resultados = [c for c in resultados if str(c.get("username") or "").strip().lower() == username.strip().lower()]
+    mais = limite is not None and len(resultados) > limite
+    return {"success": True, "results": resultados[:limite], "mais": mais}
 
 
 @router.get("/{cpe_pk}/sessao")

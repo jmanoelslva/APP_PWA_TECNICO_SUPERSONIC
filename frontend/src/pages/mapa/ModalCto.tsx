@@ -1,11 +1,12 @@
 import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 import { LuCheck, LuLocateFixed, LuTrash2, LuX } from 'react-icons/lu'
-import { ApiError, criarDp, editarDp, excluirDp, listarSetoresDp, type DpDto, type OrigemPosicaoDp, type SetorDpDto } from '../../api/client'
+import { ApiError, criarDp, editarDp, excluirDp, listarSetoresDp, type DpDto, type OrigemPosicaoDp, type SetorDpDto, type SituacaoNoProjeto } from '../../api/client'
 import { usePermissao } from '../../auth/usePermissao'
 import DeslizarParaConfirmar from '../../components/DeslizarParaConfirmar'
 import FiltroSegmentado from '../../components/FiltroSegmentado'
 import { useToast } from '../../components/Toast/useToast'
 import { useFecharComVoltar } from '../../hooks/useFecharComVoltar'
+import { projetoRedeMudou } from '../../hooks/useProjetoRede'
 import { CORES } from '../../utils/cores'
 import { CORES_FIBRA, corMaisProxima } from '../../utils/coresFibra'
 import { lerCoordenadas } from '../../utils/coordenadas'
@@ -187,6 +188,14 @@ export default function ModalCto({
         !posicao && !lendoGps && 'posição',
       ].filter(Boolean).join(', ')
 
+  // Só a infraestrutura vê o que houve no projeto da rede.
+  function avisoDoProjeto(projeto?: SituacaoNoProjeto): string {
+    projetoRedeMudou()
+    if (!pode('tela_rede')) return ''
+    if (projeto === 'fora') return ' Não está no projeto da rede.'
+    return projeto === 'falhou' ? ' O projeto da rede não foi atualizado.' : ''
+  }
+
   async function salvar() {
     if (!podeSalvar) return
     setSalvando(true)
@@ -205,9 +214,9 @@ export default function ModalCto({
           ...((posicao as Posicao).precisao != null ? { precisao_m: (posicao as Posicao).precisao as number } : {}),
           ...(descricaoLimpa ? { descricao: descricaoLimpa } : {}),
         })
-        toast(`${r.nome} cadastrada.`, 'sucesso')
+        toast(`${r.nome} cadastrada.${avisoDoProjeto(r.projeto)}`, 'sucesso')
       } else {
-        await editarDp((dp as DpDto).pk, {
+        const r = await editarDp((dp as DpDto).pk, {
           ...(mudouCor ? { cor: cor as string } : {}),
           ...(mudouCapacidade ? { limite: Number(capacidade) } : {}),
           ...(mudouDescricao ? { descricao: descricaoLimpa } : {}),
@@ -221,7 +230,7 @@ export default function ModalCto({
               }
             : {}),
         })
-        toast(`${mudouNome ? nomeNovo : (dp as DpDto).name} atualizada.`, 'sucesso')
+        toast(`${mudouNome ? nomeNovo : (dp as DpDto).name} atualizada.${avisoDoProjeto(r.projeto)}`, 'sucesso')
       }
       onSalvo()
     } catch (excecao) {
@@ -235,8 +244,8 @@ export default function ModalCto({
     if (!dp) return
     setExcluindo(true)
     try {
-      await excluirDp(dp.pk)
-      toast(`${dp.name} excluída.`, 'sucesso')
+      const r = await excluirDp(dp.pk)
+      toast(`${dp.name} excluída.${avisoDoProjeto(r.projeto)}`, 'sucesso')
       onSalvo()
     } catch (excecao) {
       toast(excecao instanceof ApiError ? excecao.message : 'Não foi possível excluir a CTO.')

@@ -27,56 +27,6 @@
   font-size: 15px;
 }
 
-.ticket-status-badge {
-  font-size: 12px;
-  font-weight: 800;
-  color: var(--cor-branco-fixo);
-  border-radius: 12px;
-  padding: 4px 10px;
-  white-space: nowrap;
-}
-
-/* Etapa em tom claro; seletor duplo vence o .ticket-status-badge do DetalheChamado.css. */
-.ticket-status-badge.badge-agendada,
-.ticket-status-badge.badge-respondida,
-.ticket-status-badge.badge-iniciada {
-  color: var(--cor-selo);
-  background: color-mix(in srgb, var(--cor-selo) 14%, transparent);
-}
-
-.badge-agendada {
-  --cor-selo: var(--cor-primaria-clara);
-}
-
-.badge-respondida {
-  --cor-selo: var(--cor-alerta);
-}
-
-.badge-iniciada {
-  --cor-selo: var(--cor-suporte);
-}
-
-:root[data-theme='light'] .badge-agendada {
-  --cor-selo: var(--cor-primaria);
-}
-
-:root[data-theme='light'] .badge-respondida {
-  --cor-selo: #b26a00;
-}
-
-.badge-fechado {
-  background: var(--cor-sucesso);
-}
-
-.badge-cancelada {
-  background: var(--cor-texto-desabilitado);
-}
-
-/* OS atrasada: borda inteira em vermelho suave + selo com o tempo de atraso. */
-.suporte-lista .ticket-card-atrasada {
-  box-shadow: 0 0 0 1.5px color-mix(in srgb, var(--cor-erro) 60%, var(--cor-borda));
-}
-
 .ticket-cliente {
   margin: 6px 0 0;
   font-size: 13px;
@@ -131,12 +81,21 @@
 
 .suporte-selects {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
   gap: 8px;
+}
+
+/* Três filtros na mesma linha em 360 px. */
+.suporte-selects select.campo {
+  padding-left: 10px;
+  padding-right: 28px;
+  background-position: right 6px center;
 }
 
 .suporte-resumo {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: 8px;
@@ -150,13 +109,41 @@
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  padding: 6px 8px;
+  min-height: 44px;
+  padding: 0 8px;
   border: 0;
   background: transparent;
   color: var(--cor-suporte);
   font-size: 13px;
   font-weight: 700;
   cursor: pointer;
+}
+
+.suporte-perto {
+  margin-left: auto;
+}
+
+.suporte-perto[aria-pressed='true'] {
+  border-color: var(--cor-primaria);
+  color: var(--cor-primaria);
+}
+
+.suporte-erro {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--cor-erro);
+}
+
+/* Até duas linhas: o bairro não pode sumir. */
+.os-linha-endereco {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  font-size: 13px;
+  line-height: 1.25;
+  color: var(--cor-texto-secundario);
 }
 
 /* Grupos por dia, hora à esquerda, rota à direita. */
@@ -177,6 +164,7 @@
 
 .suporte-lista .os-linha {
   display: grid;
+  cursor: pointer;
   grid-template-columns: 64px minmax(0, 1fr) auto;
   align-items: stretch;
   padding: 0;
@@ -205,15 +193,32 @@
 
 .ticket-card-atrasada .os-linha-hora {
   color: var(--cor-erro);
-  background: color-mix(in srgb, var(--cor-erro) 8%, transparent);
+}
+
+.os-linha-hora small {
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.os-linha-distancia {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--cor-texto);
+}
+
+.suporte-grupo-parado {
+  color: var(--cor-erro);
 }
 
 .os-linha-meio {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  gap: 3px;
-  padding: 10px 12px;
+  gap: 2px;
+  padding: 8px 12px;
   min-width: 0;
 }
 
@@ -245,6 +250,19 @@
   background: color-mix(in srgb, var(--cor-erro) 14%, transparent);
 }
 
+.os-linha-abrir {
+  text-decoration: none;
+}
+
+.os-linha-abrir:focus-visible {
+  outline: none;
+}
+
+.os-linha:has(.os-linha-abrir:focus-visible) {
+  outline: 3px solid var(--cor-primaria);
+  outline-offset: -3px;
+}
+
 .os-linha-rota {
   display: flex;
   align-items: center;
@@ -252,4 +270,12 @@
   width: 52px;
   border-left: 1px solid var(--cor-borda-suave);
   color: var(--cor-primaria);
+}
+
+.os-linha-tecnico {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 13px;
+  color: var(--cor-texto-secundario);
 }

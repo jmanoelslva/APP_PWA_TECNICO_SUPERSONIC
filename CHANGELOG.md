@@ -7,11 +7,106 @@ e este projeto adere ao [Versionamento Semântico](https://semver.org/lang/pt-BR
 
 ## [Não lançado]
 
+## [1.48.0] - 2026-12-24
+
 ### Adicionado
 
+- **Rede óptica:** tela nova para a infraestrutura, com o projeto da rede (KMZ) no mapa: backbone, derivação, emendas, splitters, reservas e POP. Tem permissão própria e começa bloqueada.
+- **Rede óptica, cabos e caixas:** o toque mostra fibras com cor e destino, metragem, descrição e rota; há busca por CTO, caixa e cabo, e destaque do ramal da CTO escolhida.
+- **Rede óptica, rompimento pelo OTDR:** o técnico informa onde mediu, o sentido e a distância, e o mapa marca o local aproximado, com rota.
+- **Rede óptica, quedas por fibra:** CTOs do mesmo ramal que perderam sinal juntas, com o trecho de cabo suspeito no mapa (falta de energia não conta).
+- **Rede óptica, emendas e reservas próximas:** as mais perto do técnico, só ao tocar em "Buscar".
+- **Rede óptica, caixas de emenda:** cadastrar, mover, editar e excluir pelo app, com a permissão "Editar CEO do projeto" (começa bloqueada).
+- **Rede óptica, conferência com o Controllr (só admin):** CTOs com posição, portas, cor ou nome diferentes, em só um dos lados ou a mais de 20 m do cabo, com "Atualizar projeto".
+- **Rede óptica, projeto (só admin):** enviar e baixar o KMZ, "Desfazer" a última alteração e cópia das 30 últimas versões; o envio é recusado se o projeto mudou no app depois do último download.
+- **Rede óptica, CTO:** cadastrar, editar ou excluir no app também grava no projeto do servidor.
+- **Rede óptica, sem internet:** abre a cópia salva no aparelho, sem a imagem de satélite; a cópia sai ao deslogar, ao perder a permissão ou em 7 dias.
 - **Log do Controllr (só admin):** log geral do sistema em Ferramentas e log de cada cliente na aba Log do cadastro, com filtro por período, área, origem, usuário e texto.
 - **Equipamentos do contrato:** a aba Contratos do cliente mostra os equipamentos vinculados (roteador, ONU etc.), com MAC, número e comodato.
 - **Permissões de firmware:** "Enviar firmware" (enviar, criar pasta e renomear) e "Excluir firmware" podem ser liberadas por perfil ou por técnico em Permissões; começam bloqueadas e o admin continua com tudo.
+- **Mover firmware:** arquivos e pastas mudam de lugar pelo menu do item, com registro na auditoria.
+- **Observação do firmware:** texto curto (até 200 caracteres) abaixo do arquivo, como a versão de hardware atendida; acompanha o arquivo ao mover ou renomear.
+- **OS, anexos do chamado:** a aba Fotos mostra os anexos já enviados e os que estão na fila, mesmo de outra visita.
+- **OS, foto do atendimento:** novo aviso em "Antes de finalizar", sem impedir a finalização.
+- **OS, Ler sinal:** botão na aba Conexão atualiza só a sessão e o sinal da ONU.
+- **Lista de OS, técnico:** quem vê OS de mais de um técnico passa a ver o responsável e a filtrar por ele.
+- **Selos nos firmwares:** Beta e Intermediário aparecem na lista, lidos do nome do arquivo.
+- **Potência óptica, preencher pelo cliente ou pela CTO:** busca o sinal lido, a distância medida pela OLT, a potência da PON e os splitters; o que não for encontrado fica indicado para conferir.
+- **Teste de conexão:** em Ferramentas, tempo de resposta, variação e consultas sem resposta deste aparelho até o servidor do app.
+- **Suportes fechados:** nova tela do admin em Ferramentas, com período, busca, conversa, anexos e OS.
+
+### Alterado
+
+- **Buscar e lista do Início:** resultados por grupo, clientes primeiro, em ordem alfabética, com leitor de código; avisa quando há mais de 15 clientes com o nome.
+- **Demais buscas (Mapa de CTOs, Rede óptica, Conexão, CTO, ONU, Registrar cliente e cálculo de potência):** mesma lista por grupo, com a quantidade.
+- **Lista de OS:** filtros em uma linha, dia da semana e tempo parado em cada data; o cartão abre também pelo teclado e pelo leitor de tela.
+- **OS:** mesmo título e mesmo selo da lista; a aba "Acesso" passa a "Conexão".
+- **Chamado:** mostra quem escreveu, separa por dia e põe as mensagens do técnico à direita; explica quando está fechado ou não carregou.
+- **Telefone e observação de fatura:** fechar com texto digitado pede confirmação.
+- **Cliente e Financeiro:** atualizar não apaga a tela.
+- **Sair:** o celular deixa de receber os avisos de OS; voltam no próximo login. Sessão expirada mantém os avisos.
+- **Avisos informativos:** não aparecem mais em vermelho, como erro.
+- **Toque:** áreas maiores em copiar, link do roteador e Auditoria.
+- **Lista de OS:** o vermelho fica no tempo parado e na hora; "Perto de mim" ordena pela distância em linha reta e mostra as sem localização no fim.
+- **OS:** números da OS e do protocolo no fim do cartão, com cópia; etapas e botões sobem.
+- **CTOs nas buscas:** portas livres ou "Lotada".
+- **Conexões PPPoE nas buscas:** aviso quando há mais de 15.
+- **Chamado:** categoria igual ao título não se repete.
+- **CTO da conexão:** campo "Nome da CTO"; a lista não tem mais a seta.
+- **Computador:** conteúdo em coluna central de 720 px; os mapas usam a tela toda.
+- **Código:** cerca de 800 linhas sem uso retiradas, sem mudança nas telas; saíram as chamadas do cliente do Controllr que o app não usava, entre elas criar cliente e contrato.
+- **Ferramentas:** guias Campo, Testes e Admin; Meu IP mais curto, com botão de copiar e "Ver detalhes"; saíram os atalhos do teste de Bufferbloat e do verificador de porta aberta.
+- **Mapa de CTOs:** só as CTOs, sem o traçado dos cabos; de longe, os marcadores diminuem.
+- **Download de firmware:** tocar no arquivo mostra nome, tamanho e observação antes de baixar.
+- **Busca de firmwares:** também encontra pastas.
+- **Descrição do problema:** fica no topo da OS, visível em todas as abas.
+- **Anexo no chamado:** sem internet, vai para a fila e sai quando a conexão voltar, como na OS.
+- **Formulários:** campos de endereço, telefone e observação de fatura com rótulo associado, para leitores de tela.
+- **Lista de OS:** cliente e endereço em linhas separadas, quantidade no título do dia, selo "Atrasada" sem repetir a data; se a atualização falhar, a última lista continua na tela.
+- **Clientes offline:** cartões mais baixos, tempo offline e última conexão na mesma linha, "Sem CTO gravada" junto do contrato, aviso quando a leitura do motivo falha e rótulo "Conexão" inteiro em celular estreito.
+- **Fonte única:** PPPoE, IP, serial, protocolo e coordenadas usam a mesma fonte do restante do app; só a senha à mostra segue monoespaçada.
+- **Dependências do app** atualizadas, incluindo o TypeScript 7.1.
+- **Clientes offline e Auditoria:** a lista mostra 20 por vez, com "Ver mais"; ao voltar para a tela, continua de onde estava.
+
+### Corrigido
+
+- **Lista de OS:** tocar em qualquer parte do cartão abre a OS.
+- **OS certa:** chamado com duas OS abre a que foi tocada (lista, Início, aviso, barra e histórico); chamado com mais de 5 OS mostra todas ao app.
+- **OS e chamado fechados no Controllr:** aparecem com a tela aberta, em até 1 minuto.
+- **CTO da conexão:** não salva sem escolher a CTO na lista; a porta não vai mais para a CTO antiga.
+- **Porta 0:** conta como sem porta no fechamento da OS e nas telas.
+- **Histórico da conexão:** falha não aparece mais como "Nenhuma sessão"; trocar o período rápido mostra só o último.
+- **Conexão:** mostra "Bloqueado" como a tela do cliente.
+- **Histórico de OS do cliente:** OS finalizada não aparece mais como "Aberta".
+- **Telefones da OS:** os mesmos do Início.
+- **WhatsApp "Concluído":** só diz que a internet funciona com a conexão online.
+- **Versão nova:** o aviso aparece mesmo com anexos na fila.
+- **Login:** se as permissões não chegarem, o app tenta de novo sozinho.
+- **Barra do atendimento, OS:** não reabre mais uma OS já finalizada ou fechada; procura outra OS aberta do cliente ou avisa que não há.
+- **Quedas por fibra:** avisa quando a atualização falha e as quedas na tela são da última leitura.
+- **Financeiro sem cliente:** informa que falta o cliente, em vez de "Nenhuma fatura encontrada".
+- **Meu IP:** mostra o IP mesmo quando a consulta de provedor e cidade falha, e informa quando a rede não tem IPv4 ou IPv6 detectado.
+- **Auditoria de firmwares:** excluir ou renomear uma pasta aparece como ação em pasta, e não em arquivo.
+- **Sinal ao finalizar a OS:** a leitura é refeita ao abrir a janela e mostra a hora em que foi feita.
+- **Consulta que falha na OS:** aparece como "Não foi possível consultar", com nova tentativa, e não como defeito do cliente nem como pendência na auditoria.
+- **Endereço, contrato e conexão da OS:** o app não troca mais pelo primeiro do cadastro sem avisar.
+- **Mensagem "Concluído":** em OS de retirada, informa a retirada do equipamento em vez de dizer que a internet está funcionando.
+- **Conexão, busca por PPPoE:** abre direto só o usuário idêntico; com parte do nome, mostra a lista em vez de abrir o primeiro parecido.
+- **Projeto da rede no mapa:** cabos e caixas aparecem no mapa inteiro, e não só a 1,5 km do centro.
+- **Mapa de CTOs:** "Usar esta CTO" não fica mais com a conexão do cliente anterior.
+- **ONU e Conexão:** resposta demorada de outro cliente não volta para a tela.
+- **Fila de anexos:** recusa do servidor não apaga a foto na hora; nova tentativa por até 24 horas e aviso em qualquer tela se for retirada.
+- **Abrir o app sem internet:** mostra "Sem conexão com o servidor" em vez do login; volta sozinho.
+- **Sessão:** erro momentâneo do Controllr não desconecta mais o técnico.
+- **Consultas que falham:** cadastro do cliente, diagnóstico da conexão, buscas e Minhas OS avisam a falha em vez de mostrar "nenhum" ou "nada encontrado".
+- **ONU por PPPoE:** usuário curto ou comum não aparece mais como sem ONU.
+- **Início, próxima OS:** usa o endereço da OS e avisa quando ela não informa um.
+- **CEP:** depois de uma falha, digitar o mesmo CEP consulta de novo.
+- **Permissões:** exceção igual ao perfil não aparece mais como exceção.
+
+### Segurança
+
+- **Servidor:** o serviço não altera mais o próprio código; grava só em configuração, firmwares, registros e dados.
 
 ## [1.46.0] - 2026-12-19
 
@@ -1487,7 +1582,8 @@ aplicativo.
   inferior.
 - Link de Contrato na tela de ONU.
 
-[não lançado]: https://github.com/jmanoelslva/APP_PWA_TECNICO_SUPERSONIC/compare/v1.44.0...HEAD
+[não lançado]: https://github.com/jmanoelslva/APP_PWA_TECNICO_SUPERSONIC/compare/v1.48.0...HEAD
+[1.48.0]: https://github.com/jmanoelslva/APP_PWA_TECNICO_SUPERSONIC/compare/v1.46.0...v1.48.0
 [1.46.0]: https://github.com/jmanoelslva/APP_PWA_TECNICO_SUPERSONIC/compare/v1.45.0...v1.46.0
 [1.45.0]: https://github.com/jmanoelslva/APP_PWA_TECNICO_SUPERSONIC/compare/v1.44.0...v1.45.0
 [1.44.0]: https://github.com/jmanoelslva/APP_PWA_TECNICO_SUPERSONIC/compare/v1.43.0...v1.44.0

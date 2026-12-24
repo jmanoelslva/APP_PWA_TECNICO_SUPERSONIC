@@ -229,3 +229,12 @@
   text-decoration: none;
   cursor: pointer;
 }
+
+.minhas-os-presumido {
+  padding: 8px 10px;
+  border-radius: 10px;
+  font-size: 13px;
+  line-height: 1.4;
+  color: var(--cor-texto);
+  background: color-mix(in srgb, var(--cor-alerta) 14%, var(--cor-superficie));
+}

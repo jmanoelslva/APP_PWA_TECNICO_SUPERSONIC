@@ -33,10 +33,6 @@
   color: var(--cor-erro);
 }
 
-.folha-offline-mono {
-  font-family: var(--fonte-mono);
-}
-
 .folha-offline-hoje {
   color: var(--cor-erro);
   font-weight: 700;

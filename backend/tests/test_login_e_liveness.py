@@ -150,3 +150,17 @@ def test_sessao_http_sem_cookie_jar():
         assert s.closed
 
     asyncio.run(usar())
+
+
+@pytest.mark.parametrize(("status", "viva"), [(401, False), (403, False), (500, True), (503, True)])
+def test_so_recusa_de_autenticacao_desloga(monkeypatch, status, viva):
+    class Resposta:
+        async def __aenter__(self):
+            return self
+
+        async def __aexit__(self, *_):
+            return False
+
+    Resposta.status = status
+    monkeypatch.setattr(deps.sessao_http, "obter", lambda: type("S", (), {"post": lambda self, *a, **k: Resposta()})())
+    assert asyncio.run(deps._controllr_sessao_viva("c")) is viva

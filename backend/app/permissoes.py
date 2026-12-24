@@ -32,14 +32,16 @@ ACOES: list[tuple[str, str, str]] = [
     ("os_desfazer", "Desfazer etapa da OS", "OS"),
     ("tela_offline", "Clientes offline", "Telas"),
     ("tela_mapa", "Mapa de CTOs", "Telas"),
+    ("tela_rede", "Rede óptica", "Telas"),
+    ("ceo_editar", "Editar CEO do projeto", "Rede óptica"),
     ("firmwares", "Firmwares", "Firmwares"),
     ("firmware_enviar", "Enviar firmware", "Firmwares"),
     ("firmware_excluir", "Excluir firmware", "Firmwares"),
 ]
 CHAVES = [a[0] for a in ACOES]
 NOME = {a[0]: a[1] for a in ACOES}
-# Ferramentas sensíveis, excluir CTO e alterar firmwares começam fechados; o resto começa liberado (nada muda até o admin bloquear).
-FECHADAS = {"coletor", "auditoria", "cto_excluir", "firmware_enviar", "firmware_excluir"}
+# Ferramentas sensíveis, Rede óptica, editar CEO, excluir CTO e alterar firmwares começam fechados; o resto começa liberado (nada muda até o admin bloquear).
+FECHADAS = {"coletor", "auditoria", "cto_excluir", "tela_rede", "ceo_editar", "firmware_enviar", "firmware_excluir"}
 LIBERA_TODOS = {"*", "todos"}
 HISTORICO_MAX = 300
 PERFIL_INICIAL = "completo"
@@ -178,13 +180,15 @@ def estado() -> dict[str, Any]:
             r = dados["usuarios"].get(u) or {}
             admin = eh_admin(u)
             perfil_id = r.get("perfil") if r.get("perfil") in dados["perfis"] else dados.get("padrao")
+            do_perfil = (dados["perfis"].get(perfil_id) or {"acoes": {}})["acoes"]
             usuarios.append({
                 "usuario": u,
                 "nome": r.get("nome"),
                 "admin": admin,
                 "nunca_entrou": not r.get("visto"),
                 "perfil": None if admin else perfil_id,
-                "excecoes": {} if admin else dict(r.get("excecoes") or {}),
+                # Igual ao perfil não é exceção; fica gravada e volta a valer se o perfil mudar.
+                "excecoes": {} if admin else {k: v for k, v in (r.get("excecoes") or {}).items() if v != do_perfil.get(k)},
                 "acoes": _efetivas(dados, u),
             })
         usuarios.sort(key=lambda t: (not t["admin"], (t["nome"] or t["usuario"]).lower()))

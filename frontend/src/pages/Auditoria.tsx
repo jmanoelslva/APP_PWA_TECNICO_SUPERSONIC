@@ -1,6 +1,6 @@
 import { useEffect, useState, type CSSProperties } from 'react'
 import type { IconType } from 'react-icons'
-import { LuArrowRight, LuBan, LuBanknote, LuClipboardList, LuX, LuCircleX, LuClipboardCheck, LuDownload, LuFolderPlus, LuUpload, LuFileSearch, LuLink, LuLocateFixed, LuLogIn, LuMapPin, LuMapPinOff, LuMapPinPlus, LuNetwork, LuPencil, LuPhone, LuPlay, LuPlus, LuRotateCcw, LuRotateCw, LuRouter, LuShieldCheck, LuStickyNote, LuTrash2, LuUndo2, LuWifi } from 'react-icons/lu'
+import { LuArrowRight, LuBan, LuBanknote, LuClipboardList, LuX, LuCircleX, LuClipboardCheck, LuDownload, LuFolderInput, LuFolderPlus, LuUpload, LuFileSearch, LuLink, LuLocateFixed, LuLogIn, LuMapPin, LuMapPinOff, LuMapPinPlus, LuNetwork, LuPencil, LuPhone, LuPlay, LuPlus, LuRotateCcw, LuRotateCw, LuRouter, LuShieldCheck, LuStickyNote, LuTrash2, LuUndo2, LuWifi } from 'react-icons/lu'
 import { ApiError, listarAuditoria, type CampoFiltroAuditoria, type EventoAuditoria, type ProblemaAuditoria } from '../api/client'
 import { Link } from 'react-router-dom'
 import EstadoErro from '../components/EstadoErro'
@@ -26,6 +26,7 @@ import {
   type DiaAuditoria,
   type PeriodoAuditoria,
 } from '../utils/auditoria'
+import { PASSO_VER_MAIS, useVerMais } from '../hooks/useVerMais'
 import { CORES } from '../utils/cores'
 import './Auditoria.css'
 
@@ -251,13 +252,25 @@ const ACOES: { valor: string; rotulo: string; icone: IconType; cor: string }[] =
   { valor: 'firmware.baixar', rotulo: 'Baixou firmware', icone: LuDownload, cor: CORES.ferramentas },
   { valor: 'firmware.enviar', rotulo: 'Enviou firmware', icone: LuUpload, cor: CORES.ferramentas },
   { valor: 'firmware.pasta', rotulo: 'Criou pasta de firmware', icone: LuFolderPlus, cor: CORES.ferramentas },
+  { valor: 'firmware.pasta_renomear', rotulo: 'Renomeou pasta de firmware', icone: LuPencil, cor: CORES.ferramentas },
+  { valor: 'firmware.pasta_mover', rotulo: 'Moveu pasta de firmware', icone: LuFolderInput, cor: CORES.ferramentas },
+  { valor: 'firmware.mover', rotulo: 'Moveu firmware', icone: LuFolderInput, cor: CORES.ferramentas },
+  { valor: 'firmware.observacao', rotulo: 'Alterou observação do firmware', icone: LuStickyNote, cor: CORES.ferramentas },
+  { valor: 'firmware.pasta_excluir', rotulo: 'Excluiu pasta de firmware', icone: LuTrash2, cor: CORES.erro },
   { valor: 'firmware.renomear', rotulo: 'Renomeou firmware', icone: LuPencil, cor: CORES.ferramentas },
   { valor: 'firmware.excluir', rotulo: 'Excluiu firmware', icone: LuTrash2, cor: CORES.erro },
+  { valor: 'mapa.projeto', rotulo: 'Atualizou o projeto da rede', icone: LuUpload, cor: CORES.ferramentas },
+  { valor: 'mapa.projeto_baixar', rotulo: 'Baixou o projeto da rede', icone: LuDownload, cor: CORES.ferramentas },
+  { valor: 'mapa.projeto_ctos', rotulo: 'Atualizou CTOs do projeto', icone: LuNetwork, cor: CORES.ferramentas },
+  { valor: 'mapa.projeto_desfazer', rotulo: 'Desfez alteração do projeto', icone: LuUndo2, cor: CORES.alerta },
+  { valor: 'mapa.ceo_criar', rotulo: 'Cadastrou CEO', icone: LuMapPinPlus, cor: CORES.conexao },
+  { valor: 'mapa.ceo_editar', rotulo: 'Editou CEO', icone: LuPencil, cor: CORES.conexao },
+  { valor: 'mapa.ceo_excluir', rotulo: 'Excluiu CEO', icone: LuTrash2, cor: CORES.erro },
   { valor: 'falha', rotulo: 'Ação recusada', icone: LuBan, cor: CORES.erro },
 ]
 const POR_ACAO = Object.fromEntries(ACOES.map((a) => [a.valor, a]))
 // Ações que apagam algo: borda vermelha no cartão.
-const GRAVES = new Set(['onu.remover', 'endereco.excluir', 'os.cancelar', 'cto.excluir', 'firmware.excluir', 'falha'])
+const GRAVES = new Set(['onu.remover', 'endereco.excluir', 'os.cancelar', 'cto.excluir', 'mapa.ceo_excluir', 'firmware.excluir', 'firmware.pasta_excluir', 'falha'])
 
 // O backend filtra pelo prefixo da ação ("onu." pega todas da ONU).
 const GRUPOS_ACAO: { grupo: string; opcoes: { valor: string; rotulo: string }[] }[] = [
@@ -319,6 +332,15 @@ const GRUPOS_ACAO: { grupo: string; opcoes: { valor: string; rotulo: string }[] 
       { valor: 'auth.login', rotulo: 'Entradas no app' },
       { valor: 'permissao.', rotulo: 'Permissões' },
       { valor: 'firmware.', rotulo: 'Firmwares' },
+    ],
+  },
+  {
+    grupo: 'Projeto da rede',
+    opcoes: [
+      { valor: 'mapa.', rotulo: 'Tudo do projeto' },
+      { valor: 'mapa.ceo_', rotulo: 'Caixas de emenda' },
+      { valor: 'mapa.projeto_ctos', rotulo: 'CTOs pelo Controllr' },
+      { valor: 'mapa.projeto_baixar', rotulo: 'KMZ baixado' },
     ],
   },
   {
@@ -472,6 +494,14 @@ export default function Auditoria() {
     setFiltro(FILTRO_VAZIO)
   }
 
+  const [mostrar, verMais] = useVerMais('auditoria', JSON.stringify(filtro))
+  // Cartões por dia; o CSV continua com tudo o que foi carregado.
+  const cartoes = (dias ?? []).map((grupo) => ({
+    grupo,
+    itens: agrupar ? agruparPorChamado(grupo.eventos) : grupo.eventos.map((evento) => ({ tipo: 'evento' as const, evento })),
+  }))
+  const totalCartoes = cartoes.reduce((soma, c) => soma + c.itens.length, 0)
+
   const comFiltro = !!(filtro.tecnico || filtro.acao || filtro.de || filtro.ate || filtro.busca || filtro.campo || filtro.problema)
   const totalEventos = dias?.reduce((soma, dia) => soma + dia.eventos.length, 0) ?? 0
 
@@ -599,14 +629,17 @@ export default function Auditoria() {
         {!erro && dias?.length === 0 && <EstadoVazio icone={LuFileSearch} titulo="Nenhuma ação encontrada" />}
 
         {!erro &&
-          dias?.map((grupo) => (
+          cartoes.map(({ grupo, itens }, d) => {
+            const antes = cartoes.slice(0, d).reduce((soma, c) => soma + c.itens.length, 0)
+            if (antes >= mostrar) return null
+            return (
             <section key={grupo.dia} className="auditoria-dia">
               <h2 className="auditoria-dia-titulo">
                 <span>{grupo.titulo}</span>
                 <span>{plural(grupo.eventos.length)}</span>
               </h2>
               <ul className="auditoria-lista">
-                {(agrupar ? agruparPorChamado(grupo.eventos) : grupo.eventos.map((evento) => ({ tipo: 'evento' as const, evento }))).map(
+                {itens.slice(0, mostrar - antes).map(
                   (item, i) =>
                     item.tipo === 'chamado' ? (
                       <CartaoChamado key={`c-${item.ticket}-${i}`} ticket={item.ticket} eventos={item.eventos} aoFiltrar={filtrarPor} />
@@ -616,15 +649,19 @@ export default function Auditoria() {
                 )}
               </ul>
             </section>
-          ))}
+            )
+          })}
 
-        {!erro && mais && (
+        {!erro && (mais || totalCartoes > mostrar) && (
           <button
             className="botao botao-secundario botao-bloco"
-            onClick={() => setLimite((l) => l + PASSO)}
+            onClick={() => {
+              verMais()
+              if (mais && totalCartoes <= mostrar + PASSO_VER_MAIS) setLimite((l) => l + PASSO)
+            }}
             disabled={carregando}
           >
-            {carregando ? 'Carregando…' : 'Carregar mais'}
+            {carregando ? 'Carregando…' : 'Ver mais'}
           </button>
         )}
       </div>

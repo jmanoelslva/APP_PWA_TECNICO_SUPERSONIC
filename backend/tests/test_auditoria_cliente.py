@@ -48,7 +48,7 @@ def cliente(tmp_path, monkeypatch):
         return ok()
 
     monkeypatch.setattr(AsyncControllr, "call_api_post", post)
-    for nome in ("address_create", "address_update", "address_delete", "cpe_update", "phone_create", "phone_update"):
+    for nome in ("address_update", "cpe_update", "phone_create", "phone_update"):
         monkeypatch.setattr(AsyncControllr, nome, sucesso)
     app.dependency_overrides[get_current_session] = lambda: TechnicianSession("s", "joao", "c", 7, 0)
     yield TestClient(app)

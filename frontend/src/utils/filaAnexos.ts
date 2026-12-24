@@ -24,11 +24,15 @@ export interface DetalheEventoFila {
 const BANCO = 'supersonic-tecnico-fila'
 const LOJA = 'anexos'
 
-/** Sem rede ou sessão: mantém; recusado pelo servidor: descarta. */
-export function decidirAposFalha(erro: unknown): 'manter' | 'descartar' {
-  if (erro instanceof SessaoExpiradaError) return 'manter'
-  if (erro instanceof ApiError) return erro.status >= 500 ? 'manter' : 'descartar'
-  return 'manter'
+// Recusa do Controllr pode ser passageira: o anexo só sai da fila depois desse prazo.
+const PRAZO_RECUSA_MS = 24 * 60 * 60_000
+
+/** 'manter': sem rede ou servidor fora, para a rodada. 'proximo': recusado, fica e segue para o outro. 'descartar': grande
+ *  ou inválido, ou recusado por 24 h. */
+export function decidirAposFalha(erro: unknown, idadeMs = 0): 'manter' | 'proximo' | 'descartar' {
+  if (!(erro instanceof ApiError) || erro instanceof SessaoExpiradaError || erro.status >= 500 || erro.status === 0) return 'manter'
+  if (erro.status === 413 || erro.status === 422) return 'descartar'
+  return idadeMs >= PRAZO_RECUSA_MS ? 'descartar' : 'proximo'
 }
 
 /** Erro de rede (sem sinal), não resposta do servidor. */
@@ -96,8 +100,14 @@ export async function contarFila(): Promise<number> {
   }
 }
 
-export function listarFila(): Promise<AnexoNaFila[]> {
+function listarFila(): Promise<AnexoNaFila[]> {
   return transacao('readonly', (loja) => loja.getAll() as IDBRequest<AnexoNaFila[]>)
+}
+
+/** Anexos deste técnico ainda na fila para o chamado. */
+export async function filaDoChamado(ticketPk: number): Promise<AnexoNaFila[]> {
+  if (typeof indexedDB === 'undefined') return []
+  return (await listarFila()).filter((item) => ehMeu(item) && item.ticketPk === ticketPk)
 }
 
 function remover(id: number): Promise<undefined> {
@@ -107,7 +117,7 @@ function remover(id: number): Promise<undefined> {
 let processando = false
 
 /** Tenta enviar tudo que está na fila, na ordem; para no primeiro sem rede. */
-export async function processarFila(): Promise<void> {
+async function processarFila(): Promise<void> {
   if (processando || !dono || typeof indexedDB === 'undefined') return
   processando = true
   try {
@@ -118,7 +128,9 @@ export async function processarFila(): Promise<void> {
         await remover(item.id)
         avisar({ id: item.id, ticketPk: item.ticketPk, resultado: 'enviado' })
       } catch (erro) {
-        if (decidirAposFalha(erro) === 'manter') break
+        const decisao = decidirAposFalha(erro, Date.now() - item.criadoEm)
+        if (decisao === 'manter') break
+        if (decisao === 'proximo') continue
         await remover(item.id)
         avisar({ id: item.id, ticketPk: item.ticketPk, resultado: 'descartado' })
       }
@@ -134,8 +146,13 @@ function avisar(detalhe: DetalheEventoFila) {
   window.dispatchEvent(new CustomEvent<DetalheEventoFila>(EVENTO_FILA, { detail: detalhe }))
 }
 
-/** Chamado uma vez em main.tsx: envia o que sobrou e escuta a volta da rede. */
+const NOVA_TENTATIVA_MS = 5 * 60_000
+
+/** Chamado uma vez em main.tsx: envia o que sobrou, escuta a volta da rede e tenta de novo com o app na tela. */
 export function iniciarFilaAnexos(): void {
   window.addEventListener('online', () => void processarFila())
+  setInterval(() => {
+    if (navigator.onLine && document.visibilityState === 'visible') void processarFila()
+  }, NOVA_TENTATIVA_MS)
   if (navigator.onLine) void processarFila()
 }

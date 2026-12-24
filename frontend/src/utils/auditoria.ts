@@ -46,6 +46,12 @@ export const LONGE_DO_CLIENTE_M = 500
 
 // Ação recusada: rota → o que o técnico tentou.
 const TENTATIVAS: [RegExp, string][] = [
+  [/^mapa\/projeto$/, 'Atualizar o projeto da rede'],
+  [/^mapa\/projeto\/controllr$/, 'Atualizar as CTOs do projeto'],
+  [/^mapa\/projeto\/desfazer$/, 'Desfazer alteração do projeto'],
+  [/^mapa\/ceo\/criar$/, 'Cadastrar CEO'],
+  [/^mapa\/ceo\/editar$/, 'Editar CEO'],
+  [/^mapa\/ceo\/excluir$/, 'Excluir CEO'],
   [/^os\/\d+\/responder$/, 'Responder OS'],
   [/^os\/\d+\/iniciar$/, 'Iniciar OS'],
   [/^os\/\d+\/finalizar$/, 'Finalizar OS'],
@@ -145,7 +151,7 @@ export function detalhes(alvo: Alvo, acao?: string): Detalhe[] {
     // ONU registrada pelo app: ainda sem número na PON.
     itens.push({ rotulo: 'ONU', valor: `PON ${alvo.slot}/${alvo.porta}` })
   }
-  if (tem(alvo.arquivo)) itens.push({ rotulo: 'Arquivo', valor: texto(alvo.arquivo) })
+  if (tem(alvo.arquivo)) itens.push({ rotulo: acao?.startsWith('firmware.pasta') ? 'Pasta' : 'Arquivo', valor: texto(alvo.arquivo) })
   if (tem(alvo.anterior)) itens.push({ rotulo: 'Antes', valor: texto(alvo.anterior) })
   if (typeof alvo.tamanho === 'number') itens.push({ rotulo: 'Tamanho', valor: formatarTamanho(alvo.tamanho) })
   if (tem(alvo.permissao_de)) itens.push({ rotulo: 'Técnico', valor: texto(alvo.permissao_de) })
@@ -161,7 +167,7 @@ export function detalhes(alvo: Alvo, acao?: string): Detalhe[] {
   if (tem(alvo.endereco)) itens.push({ rotulo: 'Endereço', valor: texto(alvo.endereco) })
   if (tem(alvo.telefone)) itens.push({ rotulo: 'Telefone', valor: texto(alvo.telefone) })
   if (tem(alvo.ticket_pk)) {
-    itens.push({ rotulo: 'Chamado', valor: `#${alvo.ticket_pk}`, filtro: { campo: 'ticket_pk', valor: texto(alvo.ticket_pk) }, link: `/os/${encodeURIComponent(texto(alvo.ticket_pk))}` })
+    itens.push({ rotulo: 'Chamado', valor: `#${alvo.ticket_pk}`, filtro: { campo: 'ticket_pk', valor: texto(alvo.ticket_pk) }, link: `/os/${encodeURIComponent(texto(alvo.ticket_pk))}${alvo.op_os_pk ? `?os=${encodeURIComponent(texto(alvo.op_os_pk))}` : ''}` })
   }
   if (tem(alvo.servico)) itens.push({ rotulo: 'Serviço', valor: texto(alvo.servico) })
   if (tem(alvo.motivo)) itens.push({ rotulo: ETAPAS_OS.has(acao ?? '') ? 'Descrição' : 'Motivo', valor: texto(alvo.motivo) })

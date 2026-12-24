@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
+import { Fragment, useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import {
   LuChevronRight,
@@ -21,7 +21,9 @@ import {
   excluirFirmware,
   linkBaixarFirmware,
   listarFirmwares,
+  moverFirmware,
   renomearFirmware,
+  salvarObservacaoFirmware,
   type FirmwaresResponse,
 } from '../api/client'
 import CabecalhoTela from '../components/CabecalhoTela'
@@ -32,10 +34,25 @@ import Skeleton from '../components/Skeleton'
 import { useToast } from '../components/Toast/useToast'
 import { useFecharComVoltar } from '../hooks/useFecharComVoltar'
 import { CORES } from '../utils/cores'
-import { buscarFirmwares, existePasta, formatarTamanho, itensDaPasta, nomeValido, paiDe, type ItemPasta } from '../utils/firmwares'
+import {
+  buscarFirmwares,
+  destinosPara,
+  existePasta,
+  formatarTamanho,
+  itensDaPasta,
+  nomeValido,
+  paiDe,
+  selosDe,
+  totalEncontrado,
+  type ItemPasta,
+  type SeloFirmware,
+} from '../utils/firmwares'
 import './Firmwares.css'
 
-type Folha = { tipo: 'pasta' } | { tipo: 'item'; item: ItemPasta }
+type Folha = { tipo: 'pasta' } | { tipo: 'item' | 'baixar'; item: ItemPasta }
+
+const ROTULO_SELO: Record<SeloFirmware, string> = { beta: 'Beta', intermediario: 'Intermediário' }
+const OBSERVACAO_MAX = 200
 
 interface Envio {
   nome: string
@@ -48,6 +65,10 @@ function mensagem(ex: unknown, padrao: string): string {
 
 function dataCurta(segundos?: number): string {
   return segundos ? new Date(segundos * 1000).toLocaleDateString('pt-BR') : ''
+}
+
+function detalheArquivo(item: ItemPasta): string {
+  return [formatarTamanho(item.tamanho ?? 0), dataCurta(item.modificado)].filter(Boolean).join(' · ')
 }
 
 /** Firmwares por fabricante/modelo. Enviar e excluir dependem da permissão. */
@@ -85,6 +106,7 @@ export default function Firmwares() {
   }, [dados, busca, buscando, pastaAtual])
 
   function abrirPasta(caminho: string) {
+    setBusca('')
     setParams(caminho ? { pasta: caminho } : {})
   }
 
@@ -198,11 +220,11 @@ export default function Firmwares() {
           )
         ) : (
           <>
-            {buscando && <p className="firmwares-total">{lista.length === 1 ? '1 firmware' : `${lista.length} firmwares`}</p>}
+            {buscando && <p className="firmwares-total">{totalEncontrado(lista)}</p>}
             <ul className="firmwares-lista">
               {lista.map((item) => (
                 <li key={item.caminho}>
-                  <Linha item={item} mostrarCaminho={buscando} onAbrir={abrirPasta} />
+                  <Linha item={item} mostrarCaminho={buscando} onAbrir={abrirPasta} onBaixar={() => setFolha({ tipo: 'baixar', item })} />
                   {(podeEnviar || podeExcluir) && (
                     <button type="button" className="botao-icone firmwares-mais" aria-label={`Opções de ${item.nome}`} onClick={() => setFolha({ tipo: 'item', item })}>
                       <LuEllipsisVertical size={20} />
@@ -230,9 +252,11 @@ export default function Firmwares() {
           }}
         />
       )}
-      {folha?.tipo === 'item' && (
+      {folha?.tipo === 'baixar' && <FolhaBaixar item={folha.item} onFechar={() => setFolha(null)} />}
+      {folha?.tipo === 'item' && dados && (
         <FolhaItem
           item={folha.item}
+          destinos={destinosPara(dados.itens, folha.item)}
           podeRenomear={podeEnviar}
           podeExcluir={podeExcluir}
           onFechar={() => setFolha(null)}
@@ -270,7 +294,45 @@ function Trilha({ pasta, onAbrir }: { pasta: string; onAbrir: (caminho: string) 
   )
 }
 
-function Linha({ item, mostrarCaminho, onAbrir }: { item: ItemPasta; mostrarCaminho: boolean; onAbrir: (caminho: string) => void }) {
+/** Nome longo quebra depois do "_", não no meio da versão. */
+function NomeItem({ nome }: { nome: string }) {
+  return nome.split('_').map((parte, i) => (
+    <Fragment key={i}>
+      {i > 0 && (
+        <>
+          _<wbr />
+        </>
+      )}
+      {parte}
+    </Fragment>
+  ))
+}
+
+function Selos({ nome }: { nome: string }) {
+  const selos = selosDe(nome)
+  if (selos.length === 0) return null
+  return (
+    <span className="firmwares-selos">
+      {selos.map((s) => (
+        <span key={s} className={`firmwares-selo firmwares-selo-${s}`}>
+          {ROTULO_SELO[s]}
+        </span>
+      ))}
+    </span>
+  )
+}
+
+function Linha({
+  item,
+  mostrarCaminho,
+  onAbrir,
+  onBaixar,
+}: {
+  item: ItemPasta
+  mostrarCaminho: boolean
+  onAbrir: (caminho: string) => void
+  onBaixar: () => void
+}) {
   if (item.pasta) {
     return (
       <button type="button" className="firmwares-item" onClick={() => onAbrir(item.caminho)}>
@@ -278,26 +340,58 @@ function Linha({ item, mostrarCaminho, onAbrir }: { item: ItemPasta; mostrarCami
           <LuFolder size={22} />
         </span>
         <span className="firmwares-item-texto">
-          <strong>{item.nome}</strong>
+          <strong>
+            <NomeItem nome={item.nome} />
+          </strong>
+          {mostrarCaminho && item.pai && <span>{item.pai}</span>}
           <span>{item.qtd === 0 ? 'Vazia' : item.qtd === 1 ? '1 item' : `${item.qtd} itens`}</span>
         </span>
         <LuChevronRight size={20} className="firmwares-item-seta" aria-hidden="true" />
       </button>
     )
   }
-  const detalhe = [formatarTamanho(item.tamanho ?? 0), dataCurta(item.modificado)].filter(Boolean).join(' · ')
   return (
-    <a className="firmwares-item" href={linkBaixarFirmware(item.caminho)} download={item.nome} aria-label={`Baixar ${item.nome}`}>
+    <button type="button" className="firmwares-item" onClick={onBaixar}>
       <span className="firmwares-item-icone">
         <LuFile size={22} />
       </span>
       <span className="firmwares-item-texto">
-        <strong>{item.nome}</strong>
+        <strong>
+            <NomeItem nome={item.nome} />
+          </strong>
         {mostrarCaminho && item.pai && <span>{item.pai}</span>}
-        <span>{detalhe}</span>
+        <span>{detalheArquivo(item)}</span>
+        <Selos nome={item.nome} />
+        {item.observacao && <span className="firmwares-item-obs">{item.observacao}</span>}
       </span>
       <LuDownload size={20} className="firmwares-item-seta firmwares-item-baixar" aria-hidden="true" />
-    </a>
+    </button>
+  )
+}
+
+/** Confere o arquivo antes de gastar a rede móvel. */
+function FolhaBaixar({ item, onFechar }: { item: ItemPasta; onFechar: () => void }) {
+  useFecharComVoltar(true, onFechar)
+  return (
+    <div className="folha-fundo" onClick={onFechar}>
+      <div className="folha firmwares-folha" role="dialog" aria-modal="true" aria-labelledby="firmwares-baixar-titulo" onClick={(e) => e.stopPropagation()}>
+        <h2 id="firmwares-baixar-titulo">
+          <NomeItem nome={item.nome} />
+        </h2>
+        <p className="firmwares-folha-sub">{detalheArquivo(item)}</p>
+        <Selos nome={item.nome} />
+        {item.observacao && <p className="firmwares-folha-texto">{item.observacao}</p>}
+        <div className="firmwares-folha-acoes">
+          <button type="button" className="botao botao-secundario" onClick={onFechar}>
+            Cancelar
+          </button>
+          <a className="botao botao-primario" href={linkBaixarFirmware(item.caminho)} download={item.nome} onClick={onFechar}>
+            <LuDownload size={20} aria-hidden="true" />
+            Baixar
+          </a>
+        </div>
+      </div>
+    </div>
   )
 }
 
@@ -374,25 +468,151 @@ function FolhaNome({
   )
 }
 
+function FolhaMover({ item, destinos, onFechar, onConcluir }: { item: ItemPasta; destinos: string[]; onFechar: () => void; onConcluir: (texto: string) => Promise<void> }) {
+  useFecharComVoltar(true, onFechar)
+  const [destino, setDestino] = useState<string | null>(null)
+  const [erro, setErro] = useState<string | null>(null)
+  const [ocupado, setOcupado] = useState(false)
+
+  async function salvar(e: FormEvent) {
+    e.preventDefault()
+    if (destino === null) {
+      setErro('Escolha a pasta de destino.')
+      return
+    }
+    setOcupado(true)
+    setErro(null)
+    try {
+      await moverFirmware(item.caminho, destino)
+      await onConcluir(destino ? `Movido para ${destino}.` : 'Movido para a pasta inicial.')
+    } catch (ex) {
+      setErro(mensagem(ex, 'Não foi possível mover. Tente novamente.'))
+      setOcupado(false)
+    }
+  }
+
+  return (
+    <div className="folha-fundo" onClick={onFechar}>
+      <form className="folha firmwares-folha" role="dialog" aria-modal="true" aria-labelledby="firmwares-mover-titulo" onClick={(e) => e.stopPropagation()} onSubmit={salvar}>
+        <h2 id="firmwares-mover-titulo">{item.pasta ? 'Mover pasta' : 'Mover arquivo'}</h2>
+        <p className="firmwares-folha-sub">{item.caminho}</p>
+        <label className="firmwares-folha-rotulo" htmlFor="firmwares-destino">
+          Pasta de destino
+        </label>
+        <select
+          id="firmwares-destino"
+          className="campo"
+          value={destino === null ? '-' : `/${destino}`}
+          onChange={(e) => setDestino(e.target.value.slice(1))}
+          aria-invalid={erro ? true : undefined}
+        >
+          <option value="-" disabled>
+            Escolha a pasta
+          </option>
+          {destinos.map((d) => (
+            <option key={d} value={`/${d}`}>
+              {d || 'Firmwares (pasta inicial)'}
+            </option>
+          ))}
+        </select>
+        {erro && (
+          <p className="firmwares-folha-erro" role="alert">
+            {erro}
+          </p>
+        )}
+        <div className="firmwares-folha-acoes">
+          <button type="button" className="botao botao-secundario" onClick={onFechar}>
+            Cancelar
+          </button>
+          <button type="submit" className="botao botao-primario" disabled={ocupado} aria-busy={ocupado}>
+            Mover
+          </button>
+        </div>
+      </form>
+    </div>
+  )
+}
+
+function FolhaObservacao({ item, onFechar, onConcluir }: { item: ItemPasta; onFechar: () => void; onConcluir: (texto: string) => Promise<void> }) {
+  useFecharComVoltar(true, onFechar)
+  const [texto, setTexto] = useState(item.observacao ?? '')
+  const [erro, setErro] = useState<string | null>(null)
+  const [ocupado, setOcupado] = useState(false)
+
+  async function salvar(e: FormEvent) {
+    e.preventDefault()
+    if (texto.trim() === (item.observacao ?? '')) return onFechar()
+    setOcupado(true)
+    setErro(null)
+    try {
+      await salvarObservacaoFirmware(item.caminho, texto.trim())
+      await onConcluir(texto.trim() ? 'Observação salva.' : 'Observação removida.')
+    } catch (ex) {
+      setErro(mensagem(ex, 'Não foi possível salvar. Tente novamente.'))
+      setOcupado(false)
+    }
+  }
+
+  return (
+    <div className="folha-fundo" onClick={onFechar}>
+      <form className="folha firmwares-folha" role="dialog" aria-modal="true" aria-labelledby="firmwares-obs-titulo" onClick={(e) => e.stopPropagation()} onSubmit={salvar}>
+        <h2 id="firmwares-obs-titulo">Observação</h2>
+        <p className="firmwares-folha-sub">{item.nome}</p>
+        <label className="firmwares-folha-rotulo" htmlFor="firmwares-obs">
+          Texto para os técnicos
+        </label>
+        <textarea
+          id="firmwares-obs"
+          className="campo firmwares-obs-campo"
+          rows={3}
+          value={texto}
+          onChange={(e) => setTexto(e.target.value)}
+          maxLength={OBSERVACAO_MAX}
+          placeholder="Ex.: somente hardware V2"
+          aria-invalid={erro ? true : undefined}
+        />
+        {erro && (
+          <p className="firmwares-folha-erro" role="alert">
+            {erro}
+          </p>
+        )}
+        <div className="firmwares-folha-acoes">
+          <button type="button" className="botao botao-secundario" onClick={onFechar}>
+            Cancelar
+          </button>
+          <button type="submit" className="botao botao-primario" disabled={ocupado} aria-busy={ocupado}>
+            Salvar
+          </button>
+        </div>
+      </form>
+    </div>
+  )
+}
+
 function FolhaItem({
   item,
+  destinos,
   podeRenomear,
   podeExcluir,
   onFechar,
   onConcluir,
 }: {
   item: ItemPasta
+  destinos: string[]
   podeRenomear: boolean
   podeExcluir: boolean
   onFechar: () => void
   onConcluir: (texto: string) => Promise<void>
 }) {
-  const [modo, setModo] = useState<'menu' | 'renomear' | 'excluir'>('menu')
+  const [modo, setModo] = useState<'menu' | 'renomear' | 'mover' | 'observacao' | 'excluir'>('menu')
   const [erro, setErro] = useState<string | null>(null)
   const [ocupado, setOcupado] = useState(false)
   const tipo = item.pasta ? 'pasta' : 'arquivo'
-  // Renomear abre a própria folha, com o próprio voltar.
-  useFecharComVoltar(modo !== 'renomear', onFechar)
+  // Renomear, mover e observação abrem a própria folha, com o próprio voltar.
+  useFecharComVoltar(modo === 'menu' || modo === 'excluir', onFechar)
+
+  if (modo === 'mover') return <FolhaMover item={item} destinos={destinos} onFechar={onFechar} onConcluir={onConcluir} />
+  if (modo === 'observacao') return <FolhaObservacao item={item} onFechar={onFechar} onConcluir={onConcluir} />
 
   if (modo === 'renomear') {
     return (
@@ -426,7 +646,9 @@ function FolhaItem({
   return (
     <div className="folha-fundo" onClick={onFechar}>
       <div className="folha firmwares-folha" role="dialog" aria-modal="true" aria-labelledby="firmwares-item-titulo" onClick={(e) => e.stopPropagation()}>
-        <h2 id="firmwares-item-titulo">{item.nome}</h2>
+        <h2 id="firmwares-item-titulo">
+          <NomeItem nome={item.nome} />
+        </h2>
         <p className="firmwares-folha-sub">
           {item.pasta ? (item.qtd === 1 ? '1 item' : `${item.qtd ?? 0} itens`) : `${formatarTamanho(item.tamanho ?? 0)} · enviado em ${dataCurta(item.modificado)}`}
         </p>
@@ -452,10 +674,20 @@ function FolhaItem({
         ) : (
           <>
             {podeExcluir && pastaComItens && <p className="firmwares-folha-texto">Para excluir a pasta, exclua antes os itens dela.</p>}
-            <div className="firmwares-folha-acoes">
+            <div className="firmwares-folha-menu">
+              {podeRenomear && destinos.length > 0 && (
+                <button type="button" className="botao botao-secundario" onClick={() => setModo('mover')}>
+                  Mover
+                </button>
+              )}
               {podeRenomear && (
                 <button type="button" className="botao botao-secundario" onClick={() => setModo('renomear')}>
                   Renomear
+                </button>
+              )}
+              {podeRenomear && !item.pasta && (
+                <button type="button" className="botao botao-secundario" onClick={() => setModo('observacao')}>
+                  Observação
                 </button>
               )}
               {podeExcluir && (

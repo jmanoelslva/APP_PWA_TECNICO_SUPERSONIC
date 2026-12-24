@@ -1,6 +1,6 @@
 // Última leitura do GPS no cabeçalho X-Localizacao. Não pede permissão; só a ação de campo sem leitura espera o GPS.
 
-export interface LeituraLocal {
+interface LeituraLocal {
   lat: number
   lng: number
   precisao: number

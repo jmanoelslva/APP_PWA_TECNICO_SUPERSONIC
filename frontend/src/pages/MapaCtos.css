@@ -137,7 +137,6 @@
 
 .mapa-ctos-distancia {
   flex: none;
-  font-family: var(--fonte-mono);
   font-size: 13px;
   font-weight: 600;
   color: var(--cor-texto-secundario);
@@ -189,8 +188,7 @@
 }
 
 /* Ponto da CTO: cor da fibra, contorno fino. */
-.mapa-ctos-item i,
-.mapa-ctos-ponto {
+.mapa-ctos-item i {
   flex: none;
   width: 12px;
   height: 12px;
@@ -209,7 +207,6 @@
 }
 
 .mapa-ctos-distancia small {
-  font-family: var(--fonte-corpo, inherit);
   font-size: 12px;
   font-weight: 500;
   color: var(--cor-texto-terciario);

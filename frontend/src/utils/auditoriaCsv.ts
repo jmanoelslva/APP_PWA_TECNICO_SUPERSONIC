@@ -27,7 +27,7 @@ export function auditoriaParaCsv(eventos: EventoAuditoria[], rotuloDaAcao: (acao
 }
 
 /** Baixa o texto como arquivo no aparelho. */
-export function baixarArquivo(nome: string, conteudo: string, tipo = 'text/csv;charset=utf-8'): void {
+export function baixarArquivo(nome: string, conteudo: BlobPart, tipo = 'text/csv;charset=utf-8'): void {
   const url = URL.createObjectURL(new Blob([conteudo], { type: tipo }))
   const link = document.createElement('a')
   link.href = url

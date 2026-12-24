@@ -1,4 +1,4 @@
-"""Firmwares: o técnico com a permissão lista e baixa; enviar (e criar pasta, renomear) e excluir têm permissão própria."""
+"""Firmwares: o técnico com a permissão lista e baixa; enviar (e criar pasta, renomear, mover, observação) e excluir têm permissão própria."""
 import os
 from typing import Any
 
@@ -51,6 +51,16 @@ class NovaPasta(BaseModel):
 class Renomear(BaseModel):
     caminho: str = Field(max_length=600)
     nome: str = Field(max_length=120)
+
+
+class Mover(BaseModel):
+    caminho: str = Field(max_length=600)
+    pasta: str = Field(default="", max_length=600)
+
+
+class Observacao(BaseModel):
+    caminho: str = Field(max_length=600)
+    texto: str = Field(default="", max_length=1000)
 
 
 class Excluir(BaseModel):
@@ -128,12 +138,29 @@ async def criar_pasta(dados: NovaPasta, request: Request, session: TechnicianSes
 @router.post("/renomear")
 async def renomear(dados: Renomear, request: Request, session: TechnicianSession = Depends(_enviar)) -> dict[str, Any]:
     caminho = _executar(firmwares.renomear, dados.caminho, dados.nome)
-    registrar_auditoria(request, session, "firmware.renomear", {"arquivo": caminho, "anterior": dados.caminho})
+    acao = "firmware.pasta_renomear" if firmwares.resolver(caminho).is_dir() else "firmware.renomear"
+    registrar_auditoria(request, session, acao, {"arquivo": caminho, "anterior": dados.caminho})
     return {"caminho": caminho}
+
+
+@router.post("/mover")
+async def mover(dados: Mover, request: Request, session: TechnicianSession = Depends(_enviar)) -> dict[str, Any]:
+    caminho = _executar(firmwares.mover, dados.caminho, dados.pasta)
+    acao = "firmware.pasta_mover" if firmwares.resolver(caminho).is_dir() else "firmware.mover"
+    registrar_auditoria(request, session, acao, {"arquivo": caminho, "anterior": dados.caminho})
+    return {"caminho": caminho}
+
+
+@router.post("/observacao")
+async def observacao(dados: Observacao, request: Request, session: TechnicianSession = Depends(_enviar)) -> dict[str, Any]:
+    texto = _executar(firmwares.definir_observacao, dados.caminho, dados.texto)
+    registrar_auditoria(request, session, "firmware.observacao", {"arquivo": dados.caminho, "observacao": texto or "(removida)"})
+    return {"observacao": texto}
 
 
 @router.post("/excluir")
 async def excluir(dados: Excluir, request: Request, session: TechnicianSession = Depends(_excluir)) -> dict[str, Any]:
+    acao = "firmware.pasta_excluir" if _executar(firmwares.resolver, dados.caminho).is_dir() else "firmware.excluir"
     _executar(firmwares.excluir, dados.caminho)
-    registrar_auditoria(request, session, "firmware.excluir", {"arquivo": dados.caminho})
+    registrar_auditoria(request, session, acao, {"arquivo": dados.caminho})
     return {"success": True}

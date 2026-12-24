@@ -140,7 +140,7 @@ def texto_os(os_: dict[str, Any], agora: datetime | None = None) -> dict[str, st
     return {
         "titulo": "Nova OS",
         "corpo": corpo,
-        "url": f"/os/{ticket}" if ticket else "/suporte",
+        "url": f"/os/{ticket}?os={os_.get('op_pk')}" if ticket else "/suporte",
         "tag": f"os-{os_.get('op_pk')}",
     }
 

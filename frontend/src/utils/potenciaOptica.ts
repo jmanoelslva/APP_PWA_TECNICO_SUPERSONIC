@@ -53,7 +53,7 @@ export function calcularPotencia(e: EntradaPotencia): ResultadoPotencia {
 
   let aviso: string | null = null
   if (diferenca != null && diferenca <= -3) {
-    aviso = `Chegando ${Math.abs(diferenca).toLocaleString('pt-BR')} dB abaixo do esperado: procure conector sujo, emenda ruim ou curva acentuada no drop.`
+    aviso = `Chegando ${Math.abs(diferenca).toLocaleString('pt-BR')} dB abaixo do esperado. Se os splitters e a distância estiverem certos, procure conector sujo, emenda ruim ou curva acentuada no drop.`
   } else if (diferenca != null && diferenca >= 3) {
     aviso = 'Sinal acima do esperado: confira se o caminho informado (splitters, distância) é o real.'
   } else if (diferenca != null) {

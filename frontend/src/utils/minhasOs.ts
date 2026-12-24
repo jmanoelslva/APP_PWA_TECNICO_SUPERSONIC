@@ -52,11 +52,6 @@ export function osFuturas(ordens: OrdemServicoDto[], agora: Date = new Date()): 
     .sort((a, b) => a.op_date_sched!.localeCompare(b.op_date_sched!))
 }
 
-/** A próxima OS agendada depois de hoje — o Início mostra quando não há nenhuma para hoje. */
-export function proximaOsFutura(ordens: OrdemServicoDto[], agora: Date = new Date()): OrdemServicoDto | null {
-  return osFuturas(ordens, agora)[0] ?? null
-}
-
 /** "qui 06/11 08:00" de uma data agendada "AAAA-MM-DD HH:mm:ss". */
 export function quandoOsFutura(sched: string): string {
   const [ano, mes, dia] = sched.slice(0, 10).split('-').map(Number)
@@ -72,6 +67,11 @@ export function horarioOs(item: OsDoDia): string {
   if (!item.diaAnterior) return hora
   const [, mes, dia] = sched.slice(0, 10).split('-')
   return `${dia}/${mes}${hora ? ` ${hora}` : ''}`
+}
+
+/** Endereço da OS no app; o op_pk separa as OS do mesmo chamado. */
+export function caminhoOs(ticketPk: number, osPk?: number | null): string {
+  return osPk ? `/os/${ticketPk}?os=${osPk}` : `/os/${ticketPk}`
 }
 
 /** Rota no Google Maps: coordenadas ou endereço escrito; null sem destino. */
@@ -123,6 +123,16 @@ export function quandoOs(sched: string | null | undefined, agora: Date = new Dat
 export interface GrupoOs {
   rotulo: string
   ordens: OrdemServicoDto[]
+}
+
+/** Título do grupo: antes de ontem ganha o dia da semana e o tempo parado ("Qua 28/10 · há 57 dias"). */
+export function tituloGrupo(grupo: GrupoOs, agora: Date = new Date()): string {
+  const [ano, mes, dia] = (grupo.ordens[0]?.op_date_sched ?? '').slice(0, 10).split('-').map(Number)
+  if (!dia || !/^\d/.test(grupo.rotulo)) return grupo.rotulo
+  const data = new Date(ano, mes - 1, dia)
+  const semana = data.toLocaleDateString('pt-BR', { weekday: 'short' }).replace('.', '')
+  const dias = Math.round((new Date(agora.getFullYear(), agora.getMonth(), agora.getDate()).getTime() - data.getTime()) / 86_400_000)
+  return `${semana[0].toUpperCase()}${semana.slice(1)} ${grupo.rotulo}${dias > 0 ? ` · há ${dias} dias` : ''}`
 }
 
 /** Agrupadas por dia; sem data no fim. */

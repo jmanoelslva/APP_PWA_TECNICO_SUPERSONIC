@@ -61,6 +61,11 @@ describe('diagnosticar', () => {
   it('sem PPPoE e sem ONU vinculada', () => {
     expect(diagnosticar({ ...base, sessaoOnline: false, onu: null }).titulo).toMatch(/sem ONU vinculada/)
   })
+  it('consulta que falhou não vira "sem ONU", "sinal bom" nem espera sem fim', () => {
+    expect(diagnosticar({ ...base, sessaoOnline: false, onu: null, falhaOnu: true }).titulo).toMatch(/ONU não consultada/)
+    expect(diagnosticar({ ...base, sessaoOnline: true, onu: null, falhaOnu: true }).titulo).toMatch(/sinal não consultado/)
+    expect(diagnosticar({ ...base, sessaoOnline: null, falhaSessao: true }).gravidade).toBe('atencao')
+  })
 })
 
 describe('onuSemLink', () => {

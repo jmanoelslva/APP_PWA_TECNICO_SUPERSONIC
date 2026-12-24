@@ -1,0 +1,148 @@
+.busca-cliente-mais {
+  margin: 0 2px 16px;
+  font-size: 13px;
+  color: var(--cor-texto-secundario);
+}
+
+.busca-cliente-grupo {
+  margin-bottom: 20px;
+}
+
+.busca-cliente-grupo h2 {
+  margin: 0 0 8px 2px;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--cor-texto-secundario);
+}
+
+.busca-cliente-grupo h2 b {
+  color: var(--cor-texto);
+}
+
+/* Um cartão por grupo, linhas separadas por um fio. */
+.busca-cliente-lista {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  background: var(--cor-superficie);
+  border-radius: 16px;
+  box-shadow: var(--sombra-card);
+}
+
+.busca-cliente-lista li + li {
+  border-top: 1px solid var(--cor-borda-suave);
+}
+
+.busca-cliente-link {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 60px;
+  padding: 8px 16px;
+  width: 100%;
+  border: none;
+  background: none;
+  color: var(--cor-texto);
+  font: inherit;
+  font-size: 15px;
+  text-align: left;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+@media (hover: hover) {
+  .busca-cliente-link:hover {
+    background: var(--cor-fundo);
+  }
+}
+
+.busca-cliente-link:focus-visible {
+  outline: 3px solid var(--cor-primaria);
+  outline-offset: -3px;
+}
+
+.busca-cliente-link > svg,
+.busca-cliente-link > i {
+  flex-shrink: 0;
+}
+
+.busca-cliente-link .item-duas-linhas {
+  flex: 1;
+}
+
+.busca-cliente-seta {
+  color: var(--cor-texto-terciario);
+}
+
+/* Lista suspensa sob o campo de busca; o pai tem position: relative. */
+.lista-busca {
+  position: absolute;
+  z-index: 5;
+  top: 100%;
+  left: 0;
+  right: 0;
+  margin: 4px 0 0;
+  max-height: 55vh;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  background: var(--cor-superficie);
+  border: 1.5px solid var(--cor-borda);
+  border-radius: 12px;
+  box-shadow: var(--sombra-card);
+}
+
+.lista-busca-aviso {
+  margin: 0;
+  padding: 12px 16px;
+  font-size: 14px;
+  color: var(--cor-texto-secundario);
+}
+
+/* Dentro de lista suspensa ou janela: sem cartão dentro de cartão; o título do grupo acompanha a rolagem. */
+:is(.lista-busca, .registrar-lista) .busca-cliente-mais {
+  margin: 12px 16px;
+}
+
+:is(.lista-busca, .registrar-lista) .busca-cliente-grupo {
+  margin: 0;
+}
+
+:is(.lista-busca, .registrar-lista) .busca-cliente-grupo h2 {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  margin: 0;
+  padding: 10px 16px 6px;
+  font-size: 13px;
+  font-weight: 700;
+  background: var(--cor-superficie);
+}
+
+:is(.lista-busca, .registrar-lista) .busca-cliente-lista {
+  border-radius: 0;
+  box-shadow: none;
+}
+
+/* Cor da fibra da CTO; a margem ocupa o lugar do ícone de 20 px. */
+.mapa-ctos-ponto {
+  flex: none;
+  margin: 0 4px;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  border: 1px solid #000000;
+}
+
+/* Portas livres da CTO. */
+.vagas-cto {
+  color: var(--cor-sucesso);
+}
+
+.vagas-cto-poucas {
+  color: var(--cor-financeiro);
+}
+
+.vagas-cto-lotada {
+  color: var(--cor-erro);
+}

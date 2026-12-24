@@ -40,7 +40,7 @@ export default function AbaMapaOffline({
           minhaLocalizacao={minhaLocalizacao}
           precisaoM={aoVivo?.precisaoM ?? null}
           onEscolher={setEscolha}
-          onSemLocalizacao={() => toast('Aguardando a localização do GPS. Verifique se a permissão está liberada.')}
+          onSemLocalizacao={() => toast('Aguardando a localização do GPS. Verifique se a permissão está liberada.', 'info')}
         />
       </Suspense>
       {foraDoMapa > 0 && (

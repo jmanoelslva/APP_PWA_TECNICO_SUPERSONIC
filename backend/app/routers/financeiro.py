@@ -7,7 +7,7 @@ from pydantic import BaseModel
 
 from .. import contexto_auditoria as contexto
 from ..audit import registrar_auditoria
-from ..deps import AuthContext, get_auth_context
+from ..deps import AuthContext
 from .permissoes import exigir
 from ..http_errors import detalhe_erro
 from ..where import OPER_EQ, OPER_IS, corpo as montar_corpo, where_and

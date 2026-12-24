@@ -4,7 +4,7 @@ import { nivelSinalOnu } from './formatacao'
 import { traduzirCausa } from './historicoSinal'
 import type { ResumoQuedas } from './quedas'
 
-export type GravidadeDiagnostico = 'ok' | 'atencao' | 'problema' | 'verificando'
+type GravidadeDiagnostico = 'ok' | 'atencao' | 'problema' | 'verificando'
 
 export interface Diagnostico {
   gravidade: GravidadeDiagnostico
@@ -34,6 +34,9 @@ export interface EntradaDiagnostico {
   sessaoOnline: boolean | null
   // undefined = ainda carregando; null = sem ONU vinculada.
   onu?: { state?: string | null; rx?: number | null; ultimaQuedaMotivo?: string | null } | null
+  // Consulta que falhou: não é "sem ONU" nem "consultando".
+  falhaOnu?: boolean
+  falhaSessao?: boolean
   quedas?: ResumoQuedas | null
   // Sem o Coletor de OLTs: null/undefined (a regra da queda geral não entra).
   pon?: SituacaoPon | null
@@ -68,6 +71,13 @@ export function diagnosticar(e: EntradaDiagnostico): Diagnostico {
       gravidade: 'problema',
       titulo: 'Conexão desabilitada no sistema',
       passo: 'O PPPoE está desabilitado no Controllr. Peça ao escritório para habilitar.',
+    }
+  }
+  if (e.sessaoOnline == null && e.falhaSessao) {
+    return {
+      gravidade: 'atencao',
+      titulo: 'Não foi possível consultar a conexão',
+      passo: 'Puxe a tela para atualizar antes de concluir que o cliente está sem internet.',
     }
   }
   if (e.sessaoOnline == null) {
@@ -106,6 +116,13 @@ export function diagnosticar(e: EntradaDiagnostico): Diagnostico {
         atalho: 'onu',
       }
     }
+    if (e.falhaOnu) {
+      return {
+        gravidade: 'atencao',
+        titulo: 'Online, sinal não consultado',
+        passo: 'PPPoE conectado, mas a consulta da ONU falhou. Puxe a tela para atualizar.',
+      }
+    }
     return {
       gravidade: 'ok',
       titulo: 'Conexão funcionando',
@@ -117,6 +134,13 @@ export function diagnosticar(e: EntradaDiagnostico): Diagnostico {
   // Sem sessão PPPoE agora.
   if (e.onu === undefined) {
     return { gravidade: 'verificando', titulo: 'Sem sessão PPPoE', passo: 'Consultando a ONU…' }
+  }
+  if (e.onu === null && e.falhaOnu) {
+    return {
+      gravidade: 'atencao',
+      titulo: 'Sem sessão PPPoE, ONU não consultada',
+      passo: 'A consulta da ONU falhou. Puxe a tela para atualizar.',
+    }
   }
   if (e.onu === null) {
     return {

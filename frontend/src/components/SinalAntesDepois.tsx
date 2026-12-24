@@ -14,10 +14,17 @@ export default function SinalAntesDepois({
   ticketPk,
   opOsPk,
   rxAgora,
+  lidoEm,
+  lendo,
+  falhou,
 }: {
   ticketPk: number
   opOsPk: number
   rxAgora: number | null | undefined
+  /** Momento da leitura de rxAgora. */
+  lidoEm: number | null
+  lendo: boolean
+  falhou: boolean
 }) {
   const [inicio, setInicio] = useState<SinalInicioOsDto | null>(null)
 
@@ -34,8 +41,8 @@ export default function SinalAntesDepois({
   if (!inicio || rxAgora == null) return null
 
   const diferenca = rxAgora - inicio.sinal_onu
-  const agora = new Date()
-  const horaAgora = `${String(agora.getHours()).padStart(2, '0')}:${String(agora.getMinutes()).padStart(2, '0')}`
+  const leitura = lidoEm ? new Date(lidoEm) : null
+  const horaLeitura = leitura ? ` · ${String(leitura.getHours()).padStart(2, '0')}:${String(leitura.getMinutes()).padStart(2, '0')}` : ''
   const horaInicio = inicio.quando.slice(11, 16)
   const resultado =
     Math.abs(diferenca) < DIFERENCA_MINIMA_DB
@@ -50,10 +57,16 @@ export default function SinalAntesDepois({
       <div className="sinal-antes-depois-comparar">
         <Lado rotulo={`Ao iniciar · ${horaInicio}`} rx={inicio.sinal_onu} />
         <LuArrowRight size={20} aria-hidden className="sinal-antes-depois-seta" />
-        <Lado rotulo={`Ao finalizar · ${horaAgora}`} rx={rxAgora} />
+        <Lado rotulo={`Última leitura${horaLeitura}`} rx={rxAgora} />
       </div>
       <p className={`sinal-antes-depois-resultado ${resultado.classe}`}>{resultado.texto}</p>
-      <p className="sinal-antes-depois-nota">Leituras do Controllr. Ficam registradas junto com a finalização.</p>
+      <p className="sinal-antes-depois-nota" role="status">
+        {lendo
+          ? 'Lendo o sinal atual…'
+          : falhou
+            ? 'Não foi possível ler o sinal agora: o valor acima é da última leitura.'
+            : 'Ao confirmar, o sinal é lido novamente e registrado na finalização.'}
+      </p>
     </section>
   )
 }

@@ -50,6 +50,12 @@ describe('fila de anexos', () => {
     expect(decidirAposFalha(new ApiError('grande demais', 413))).toBe('descartar')
   })
 
+  it('recusa do Controllr fica na fila até 24 h', () => {
+    expect(decidirAposFalha(new ApiError('recusado', 400), 60_000)).toBe('proximo')
+    expect(decidirAposFalha(new ApiError('recusado', 400), 25 * 3_600_000)).toBe('descartar')
+    expect(decidirAposFalha(new TypeError('Failed to fetch'), 25 * 3_600_000)).toBe('manter')
+  })
+
   it('reconhece falha de rede', () => {
     expect(ehFalhaDeRede(new TypeError('Failed to fetch'))).toBe(true)
     expect(ehFalhaDeRede(new ApiError('x', 400))).toBe(false)

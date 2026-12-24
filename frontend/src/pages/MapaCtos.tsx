@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useMemo, useState, type FormEvent } from 'react'
+import { lazy, Suspense, useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { LuLock, LuMap, LuMapPin, LuPlus, LuSearch, LuUser, LuX } from 'react-icons/lu'
 import { usePermissao } from '../auth/usePermissao'
@@ -14,13 +14,16 @@ import {
   type EnderecoDto,
 } from '../api/client'
 import CabecalhoTela from '../components/CabecalhoTela'
+import { AvisoMaisClientes, GrupoBusca, ListaBusca } from '../components/GruposBusca'
+import { linhaCliente, linhaCto } from '../utils/linhasBusca'
 import EstadoErro from '../components/EstadoErro'
 import Skeleton from '../components/Skeleton'
 import { useToast } from '../components/Toast/useToast'
 import { CORES } from '../utils/cores'
-import { detectarTipoBusca, formatarDocumento } from '../utils/formatacao'
+import { detectarTipoBusca } from '../utils/formatacao'
 import { ocupaPorta } from '../utils/portasCto'
 import { corMaisProxima } from '../utils/coresFibra'
+import { normalizarNome } from '../utils/projetoRede'
 import CartaoCto, { type ConexaoDoCliente } from './mapa/CartaoCto'
 import ModalCto from './mapa/ModalCto'
 import { distanciaMetros, formatarDistancia, useLocalizacaoAoVivo } from './conexao/localizacao'
@@ -32,15 +35,11 @@ import './MapaCtos.css'
 const MapaCto = lazy(() => import('./conexao/MapaCto'))
 
 const QTD_MAIS_PROXIMAS = 5
+const QTD_CTOS_BUSCA = 5
 // "Mostrar mais": até quantas na lista.
 const QTD_MOSTRAR_MAIS = 20
 
 type JanelaCto = { tipo: 'editar'; dp: DpDto; lerPosicao: boolean } | { tipo: 'nova' } | null
-
-/** Nome sem espaço, hífen ou ponto, em minúsculas: "vsj cto 1.3" acha VSJ-CTO-1.3. */
-function normalizarNome(texto: string): string {
-  return texto.toLowerCase().replace(/[\s\-_.]/g, '')
-}
 
 interface EnderecoNoMapa {
   lat: number
@@ -86,6 +85,7 @@ export default function MapaCtos() {
   const [buscando, setBuscando] = useState(false)
   const [listaAberta, setListaAberta] = useState(false)
   const [resultados, setResultados] = useState<BuscaClienteResultado[] | null>(null)
+  const [maisClientes, setMaisClientes] = useState(false)
   const [enderecos, setEnderecos] = useState<EnderecoNoMapa[] | null>(null)
   const [enderecoCliente, setEnderecoCliente] = useState<EnderecoNoMapa | null>(null)
   const [ctosCliente, setCtosCliente] = useState<CtoDoCliente[] | null>(null)
@@ -116,6 +116,7 @@ export default function MapaCtos() {
           if (cancelado) return
           setEnderecos(null)
           setResultados(resposta.results)
+          setMaisClientes(!!resposta.mais)
         })
         .catch((excecao) => {
           if (!cancelado) toast(excecao instanceof ApiError ? excecao.message : 'Não foi possível buscar o cliente.')
@@ -141,13 +142,20 @@ export default function MapaCtos() {
     }
   }
 
+  // Cada escolha zera a anterior: conexão de um cliente nunca aparece no nome de outro.
+  const escolhaRef = useRef(0)
   async function escolherCliente(resultado: BuscaClienteResultado) {
+    const escolha = ++escolhaRef.current
     setBuscando(true)
+    setEnderecoCliente(null)
+    setEnderecos(null)
+    setConexoesCliente([])
     // null: ainda lendo (ou falhou) — não mostra "sem CTO" à toa.
     setCtosCliente(null)
     // Opcional: sem isso, só o endereço.
     buscarCpe({ client_pk: resultado.client_pk })
       .then((resposta) => {
+        if (escolha !== escolhaRef.current) return
         setConexoesCliente(
           resposta.results
             .filter((cpe) => cpe.pk != null)
@@ -164,9 +172,12 @@ export default function MapaCtos() {
             })),
         )
       })
-      .catch(() => {})
+      .catch(() => {
+        if (escolha === escolhaRef.current) toast('Não foi possível consultar as conexões deste cliente. Busque novamente para usar a CTO.')
+      })
     try {
       const detalhe = await buscarDetalheCliente(resultado.client_pk)
+      if (escolha !== escolhaRef.current) return
       const nome = detalhe.cliente.client_complete_name ?? resultado.cliente.client_complete_name ?? 'Cliente'
       // Endereço principal primeiro.
       const comCoordenada = [...detalhe.enderecos]
@@ -175,13 +186,18 @@ export default function MapaCtos() {
           const ponto = coordenadaDoEndereco(endereco)
           return ponto ? [{ ...ponto, nomeCliente: nome, descricao: descreverEndereco(endereco) }] : []
         })
-      if (comCoordenada.length === 0) toast(`${nome}: nenhum endereço com coordenada cadastrada.`)
+      if (comCoordenada.length === 0)
+        toast(
+          detalhe.falhas?.includes('enderecos')
+            ? 'Não foi possível consultar os endereços deste cliente.'
+            : `${nome}: nenhum endereço com coordenada cadastrada.`,
+        )
       else if (comCoordenada.length === 1) escolherEndereco(comCoordenada[0])
       else setEnderecos(comCoordenada)
     } catch (excecao) {
-      toast(excecao instanceof ApiError ? excecao.message : 'Não foi possível carregar o cliente.')
+      if (escolha === escolhaRef.current) toast(excecao instanceof ApiError ? excecao.message : 'Não foi possível carregar o cliente.')
     } finally {
-      setBuscando(false)
+      if (escolha === escolhaRef.current) setBuscando(false)
     }
   }
 
@@ -192,6 +208,7 @@ export default function MapaCtos() {
   }
 
   function limparCliente() {
+    escolhaRef.current++
     setEnderecoCliente(null)
     setCtosCliente(null)
     setConexoesCliente([])
@@ -283,7 +300,7 @@ export default function MapaCtos() {
   const ctosDaBusca = useMemo(() => {
     const termo = normalizarNome(busca.trim())
     if (termo.length < 2 || !dps) return []
-    return dps.filter((dp) => normalizarNome(dp.name).includes(termo)).slice(0, 5)
+    return dps.filter((dp) => normalizarNome(dp.name).includes(termo))
   }, [busca, dps])
   // Traçado do endereço do cliente até as CTOs já gravadas nas conexões dele.
   const ligacoes = useMemo(
@@ -328,59 +345,46 @@ export default function MapaCtos() {
           />
         </div>
         {listaAberta && busca.trim().length >= 2 && (
-          <ul className="home-combobox-lista">
-            {ctosDaBusca.map((dp) => (
-              <li key={`cto-${dp.pk}`}>
-                <button
-                  type="button"
-                  onMouseDown={(e) => e.preventDefault()}
-                  onClick={() => {
-                    ;(document.activeElement as HTMLElement | null)?.blur()
-                    setListaAberta(false)
-                    setBusca('')
-                    if (dp.lat == null) abrirJanela({ tipo: 'editar', dp, lerPosicao: false })
-                    else setSelecionadaPk(dp.pk)
-                  }}
-                >
-                  <i className="mapa-ctos-ponto" style={{ background: corMaisProxima(dp.cor)?.hex ?? '#555555' }} aria-hidden="true" />
-                  <span className="item-duas-linhas">
-                    <strong>{dp.name}</strong>
-                    <small>
-                      CTO{dp.limite != null && dp.ativos != null ? ` · ${dp.ativos}/${dp.limite} portas` : ''}
-                      {dp.lat == null ? ' · sem localização' : ''}
-                    </small>
-                  </span>
-                </button>
-              </li>
-            ))}
-            {(buscando || !resultados) && ctosDaBusca.length === 0 && <li className="home-combobox-vazio">Buscando…</li>}
-            {!buscando && resultados?.length === 0 && ctosDaBusca.length === 0 && <li className="home-combobox-vazio">Nada encontrado.</li>}
-            {!buscando &&
-              resultados?.map((resultado) => (
-                <li key={resultado.client_pk}>
-                  <button
-                    type="button"
-                    onMouseDown={(e) => e.preventDefault()}
-                    onClick={() => {
-                      // Fecha o teclado: o campo segue com foco (onMouseDown acima).
+          <ListaBusca>
+            <GrupoBusca
+              titulo="CTOs"
+              icone={LuMapPin}
+              cor={CORES.conexao}
+              limite={QTD_CTOS_BUSCA}
+              linhas={ctosDaBusca.map((dp) => ({
+                ...linhaCto(dp, dp.lat == null && 'sem localização'),
+                aoTocar: () => {
+                  ;(document.activeElement as HTMLElement | null)?.blur()
+                  setListaAberta(false)
+                  setBusca('')
+                  if (dp.lat == null) abrirJanela({ tipo: 'editar', dp, lerPosicao: false })
+                  else setSelecionadaPk(dp.pk)
+                },
+              }))}
+            />
+            {(buscando || !resultados) && ctosDaBusca.length === 0 && <p className="lista-busca-aviso">Buscando…</p>}
+            {!buscando && resultados?.length === 0 && ctosDaBusca.length === 0 && <p className="lista-busca-aviso">Nada encontrado.</p>}
+            {!buscando && resultados && (
+              <>
+                {maisClientes && <AvisoMaisClientes quantidade={resultados.length} />}
+                <GrupoBusca
+                  titulo="Clientes"
+                  icone={LuUser}
+                  cor={CORES.cliente}
+                  mais={maisClientes}
+                  linhas={resultados.map((resultado) => ({
+                    ...linhaCliente(resultado),
+                    aoTocar: () => {
+                      // Fecha o teclado: o campo segue com foco (ListaBusca).
                       ;(document.activeElement as HTMLElement | null)?.blur()
                       setListaAberta(false)
                       void escolherCliente(resultado)
-                    }}
-                  >
-                    <LuUser size={20} style={{ color: CORES.cliente }} aria-hidden />
-                    <span className="item-duas-linhas">
-                      <strong>
-                        {resultado.cliente.client_complete_name ??
-                          resultado.cliente.client_name ??
-                          `Cliente #${resultado.client_pk}`}
-                      </strong>
-                      {resultado.cliente.client_doc1 && <small>{formatarDocumento(resultado.cliente.client_doc1)}</small>}
-                    </span>
-                  </button>
-                </li>
-              ))}
-          </ul>
+                    },
+                  }))}
+                />
+              </>
+            )}
+          </ListaBusca>
         )}
       </form>
 
@@ -442,7 +446,7 @@ export default function MapaCtos() {
             ligacoes={ligacoes}
             conectados={conectados}
             onSelecionar={(dp) => setSelecionadaPk(dp.pk)}
-            onSemLocalizacao={() => toast('Aguardando a localização do GPS. Verifique se a permissão está liberada.')}
+            onSemLocalizacao={() => toast('Aguardando a localização do GPS. Verifique se a permissão está liberada.', 'info')}
             telaCheia
             aoAmpliar={setTelaCheia}
           />

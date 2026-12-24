@@ -84,7 +84,7 @@ export default function FolhaOffline({
                   <div>
                     <strong>{cpe.client_complete_name || cpe.username}</strong>
                     <span>
-                      {cpe.dp_port != null ? `Porta ${cpe.dp_port} · ` : ''}
+                      {cpe.dp_port ? `Porta ${cpe.dp_port} · ` : ''}
                       <Tempo cpe={cpe} />
                       {motivoDe(cpe) && ` · ${motivoDe(cpe)!.titulo}`}
                     </span>
@@ -106,14 +106,14 @@ export default function FolhaOffline({
                 </button>
               </div>
               <p className="folha-offline-resumo">
-                {cliente.cpe.username && <span className="folha-offline-mono">{cliente.cpe.username}</span>}
+                {cliente.cpe.username && <span>{cliente.cpe.username}</span>}
                 {cliente.cpe.username && ' · '}
                 <Tempo cpe={cliente.cpe} />
                 {distancia(minhaLocalizacao, cliente) && ` · ${distancia(minhaLocalizacao, cliente)}`}
               </p>
               <p className="folha-offline-resumo">
                 {cliente.cpe.dp_name
-                  ? `${cliente.cpe.dp_name}${cliente.cpe.dp_port != null ? ` · porta ${cliente.cpe.dp_port}` : ''}`
+                  ? `${cliente.cpe.dp_name}${cliente.cpe.dp_port ? ` · porta ${cliente.cpe.dp_port}` : ''}`
                   : 'Sem CTO gravada'}
               </p>
               {motivoCliente && <SeloMotivo motivo={motivoCliente} passo />}

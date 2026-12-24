@@ -1,9 +1,10 @@
 import { useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { FaWhatsapp } from 'react-icons/fa'
-import { LuExternalLink, LuNavigation, LuPhone, LuWrench } from 'react-icons/lu'
+import { LuCloudOff, LuExternalLink, LuNavigation, LuPhone, LuWrench } from 'react-icons/lu'
 import { buscarDetalheCliente, listarTodasOrdensServico, type EnderecoDto, type OrdemServicoDto } from '../api/client'
 import {
+  caminhoOs,
   enderecoCurto,
   horarioOs,
   linkRota,
@@ -14,6 +15,7 @@ import {
   tempoAtraso,
   type OsDoDia,
 } from '../utils/minhasOs'
+import { escolherEndereco } from '../utils/dadosDaOs'
 import { linkLigar, linkWhatsapp } from '../utils/formatacao'
 import Skeleton from './Skeleton'
 import './MinhasOsHoje.css'
@@ -30,12 +32,21 @@ export interface ResumoDoDia {
   proximas: number
 }
 
-export default function MinhasOsHoje({ onResumo }: { onResumo?: (resumo: ResumoDoDia | null) => void }) {
+export default function MinhasOsHoje({
+  concluidas = 0,
+  onResumo,
+}: {
+  /** Concluídas hoje: muda o texto de quando não resta nenhuma. */
+  concluidas?: number
+  onResumo?: (resumo: ResumoDoDia | null) => void
+}) {
   const navigate = useNavigate()
   const [itens, setItens] = useState<OsDoDia[] | null>(null)
   // Sem OS hoje: a próxima agendada para os dias seguintes (mesma lista).
   const [futura, setFutura] = useState<OrdemServicoDto | null>(null)
   const [erro, setErro] = useState(false)
+  const [tentativa, setTentativa] = useState(0)
+  const [enderecoPresumido, setEnderecoPresumido] = useState(false)
   // Endereço e telefone só da próxima OS.
   const [endereco, setEndereco] = useState<EnderecoDto | null>(null)
   const [telefones, setTelefones] = useState<string[]>([])
@@ -59,7 +70,9 @@ export default function MinhasOsHoje({ onResumo }: { onResumo?: (resumo: ResumoD
         buscarDetalheCliente(proxima.client_pk)
           .then((detalhe) => {
             if (cancelado) return
-            setEndereco(detalhe.enderecos.find((e) => e.address_pk === proxima.address_pk) ?? detalhe.enderecos[0] ?? null)
+            const escolha = escolherEndereco(proxima, detalhe.enderecos)
+            setEndereco(escolha.endereco)
+            setEnderecoPresumido(escolha.presumido)
             setTelefones(telefonesDoCliente(detalhe.telefones ?? [], detalhe.cliente.client_phones))
           })
           .catch(() => {})
@@ -72,16 +85,35 @@ export default function MinhasOsHoje({ onResumo }: { onResumo?: (resumo: ResumoD
     return () => {
       cancelado = true
     }
-    // Carrega uma vez ao abrir a tela inicial; onResumo só repassa o resultado.
+    // Carrega ao abrir a tela inicial; onResumo só repassa o resultado.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [])
+  }, [tentativa])
 
   function abrir(os: OrdemServicoDto) {
-    if (os.ticket_pk) navigate(`/os/${os.ticket_pk}`, { state: { os }, viewTransition: true })
+    if (os.ticket_pk) navigate(caminhoOs(os.ticket_pk, os.op_pk), { state: { os }, viewTransition: true })
   }
 
-  // Falha esconde o bloco.
-  if (erro) return null
+  if (erro) {
+    return (
+      <section className="minhas-os">
+        <h2 className="minhas-os-titulo">Minhas OS de hoje</h2>
+        <div className="minhas-os-vazio" role="alert">
+          <LuCloudOff size={20} aria-hidden="true" />
+          <span className="minhas-os-vazio-texto">Não foi possível consultar as OS.</span>
+          <button
+            type="button"
+            className="minhas-os-vazio-link acao-registro"
+            onClick={() => {
+              setErro(false)
+              setTentativa((n) => n + 1)
+            }}
+          >
+            Repetir
+          </button>
+        </div>
+      </section>
+    )
+  }
 
   if (itens === null) {
     return (
@@ -113,7 +145,7 @@ export default function MinhasOsHoje({ onResumo }: { onResumo?: (resumo: ResumoD
         <div className="minhas-os-vazio">
           <LuWrench size={20} />
           <span className="minhas-os-vazio-texto">
-            Nenhuma OS hoje.
+            {concluidas > 0 ? 'Nenhuma OS pendente hoje.' : 'Nenhuma OS hoje.'}
             {futura?.op_date_sched && (
               <small>
                 Próxima: {quandoOsFutura(futura.op_date_sched)}
@@ -144,6 +176,9 @@ export default function MinhasOsHoje({ onResumo }: { onResumo?: (resumo: ResumoD
           {proxima.os.client_complete_name && <span className="minhas-os-cliente">{proxima.os.client_complete_name}</span>}
           {enderecoCurto(endereco ?? proxima.os) && (
             <span className="minhas-os-endereco">{enderecoCurto(endereco ?? proxima.os)}</span>
+          )}
+          {enderecoPresumido && (
+            <span className="minhas-os-presumido">A OS não informa o endereço. Verificar com o cliente antes de ir.</span>
           )}
           <div className="minhas-os-acoes">
             {rota && (

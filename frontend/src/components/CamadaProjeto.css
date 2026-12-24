@@ -1,0 +1,348 @@
+/* Símbolos do projeto da rede: os mesmos no mapa, nas camadas e na busca. */
+.projeto-simbolo {
+  display: block;
+  flex: none;
+  box-sizing: border-box;
+  width: 14px;
+  height: 14px;
+}
+
+.projeto-simbolo-emendas {
+  background: #ffffff;
+  border: 3px solid #1b2a33;
+  border-radius: 2px;
+  box-shadow: 0 0 0 1px #ffffff;
+}
+
+.projeto-simbolo-splitters {
+  background: #ffcc00;
+  border: 2px solid #1b2a33;
+  transform: rotate(45deg) scale(0.85);
+  box-shadow: 0 0 0 1px #ffffff;
+}
+
+.projeto-simbolo-reservas {
+  border: 3px solid #00e5ff;
+  border-radius: 50%;
+  box-shadow: 0 0 0 1px #1b2a33, inset 0 0 0 1px #1b2a33;
+}
+
+.projeto-simbolo-pop {
+  width: 18px;
+  height: 18px;
+  background: #1b2a33;
+  border: 2px solid #ffffff;
+  border-radius: 4px;
+  box-shadow: 0 0 0 1px #1b2a33, inset 0 0 0 3px #1b2a33, inset 0 0 0 9px #ffffff;
+}
+
+.projeto-simbolo-outros {
+  width: 12px;
+  height: 12px;
+  background: #808080;
+  border: 2px solid #ffffff;
+  border-radius: 50%;
+  box-shadow: 0 0 0 1px #1b2a33;
+}
+
+.projeto-simbolo-so-projeto {
+  border: 2px dashed #ff9800;
+  border-radius: 50%;
+  background: rgba(0, 0, 0, 0.35);
+}
+
+.projeto-simbolo-so-controllr {
+  border: 3px solid #ff9800;
+  border-radius: 50%;
+}
+
+.projeto-simbolo-backbone,
+.projeto-simbolo-derivacao {
+  width: 18px;
+  height: 7px;
+  background: #ff0000;
+  border: 2px solid #1b2a33;
+  border-radius: 3px;
+}
+
+.projeto-simbolo-derivacao {
+  height: 3px;
+  border: none;
+}
+
+.projeto-simbolo-areas {
+  background: rgba(255, 204, 0, 0.25);
+  border: 1px solid #b38f00;
+}
+
+/* Duas classes: o CSS do Leaflet (display: block) chega depois. */
+.leaflet-marker-icon.projeto-marcador {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* De longe, os símbolos encolhem e depois somem: ficam os cabos.
+   No desenho interno: no marcador, a escala deslocaria a posição dada pelo Leaflet. */
+.projeto-longe .projeto-marcador .projeto-simbolo {
+  scale: 0.6;
+}
+
+.projeto-muito-longe .leaflet-marker-icon.projeto-marcador {
+  display: none;
+}
+
+.mapa-cto-camadas {
+  top: 94px;
+}
+
+.mapa-cto-tela-cheia .mapa-cto-camadas {
+  top: calc(94px + env(safe-area-inset-top, 0px));
+}
+
+.folha-projeto-topo {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.folha-projeto-topo h2 {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  font-size: 17px;
+  font-weight: 800;
+  overflow-wrap: anywhere;
+}
+
+.folha-projeto-resumo {
+  margin: 6px 0 0;
+  font-size: 14px;
+  color: var(--cor-texto-secundario);
+}
+
+.folha-projeto-descricao {
+  margin: 14px 0 0;
+  padding-top: 12px;
+  border-top: 1px solid var(--cor-borda);
+  font-size: 15px;
+  line-height: 1.5;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+
+.folha-projeto .botao {
+  margin-top: 16px;
+}
+
+.folha-projeto-acoes {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.folha-projeto h3 {
+  margin: 18px 0 0;
+  font-size: 13px;
+  font-weight: 800;
+  color: var(--cor-texto-secundario);
+}
+
+/* Largura fixa para alinhar os nomes; o losango girado precisa da folga. */
+.folha-projeto-marca {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+}
+
+.folha-projeto-lista {
+  list-style: none;
+  margin: 12px 0 0;
+  padding: 0;
+}
+
+.folha-projeto-lista li + li {
+  border-top: 1px solid var(--cor-borda);
+}
+
+.folha-projeto-lista button {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 48px;
+  padding: 0 4px;
+  border: none;
+  background: none;
+  font: inherit;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--cor-texto);
+  text-align: left;
+}
+
+.folha-projeto-lista button > span:nth-child(2) {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.folha-projeto-com-acao {
+  display: flex;
+  align-items: center;
+}
+
+.folha-projeto-com-acao .botao-icone {
+  flex: none;
+  justify-content: center;
+  width: 48px;
+  padding: 0;
+  color: var(--cor-erro);
+}
+
+.folha-projeto-marcado {
+  flex: none;
+  color: var(--cor-primaria);
+}
+
+.folha-projeto-lista button[aria-checked='false'] > span {
+  color: var(--cor-texto-terciario);
+}
+
+/* Rompimento: alvo com X, área de toque de 44 px. */
+.leaflet-marker-icon.projeto-marcador-rompimento {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.projeto-rompimento {
+  display: block;
+  flex: none;
+  box-sizing: border-box;
+  width: 26px;
+  height: 26px;
+  border: 3px solid #ffffff;
+  border-radius: 50%;
+  background:
+    linear-gradient(45deg, transparent 43%, #ffffff 43% 57%, transparent 57%),
+    linear-gradient(-45deg, transparent 43%, #ffffff 43% 57%, transparent 57%),
+    #ff1744;
+  box-shadow: 0 0 0 2px #1b2a33;
+}
+
+/* O mapa continua visível atrás da janela. */
+.folha-fundo.folha-fundo-claro {
+  background: transparent;
+  backdrop-filter: none;
+}
+
+.form-rompimento label {
+  display: block;
+  margin-top: 10px;
+}
+
+.form-rompimento label > span {
+  display: block;
+  margin-bottom: 4px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--cor-texto-secundario);
+}
+
+.form-rompimento-erro {
+  margin: 8px 0 0;
+  font-size: 14px;
+  color: var(--cor-erro);
+}
+
+.rede-secao-topo {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 8px;
+}
+
+.rede-secao-topo h2 {
+  margin: 0;
+}
+
+/* Mesma largura nas duas seções: os botões ficam alinhados. */
+.rede-secao-topo .botao {
+  flex: none;
+  min-width: 116px;
+}
+
+.rede-quedas-marca {
+  flex: none;
+  width: 18px;
+  height: 6px;
+  border-radius: 3px;
+  background: #ff1744;
+}
+
+.fibras-cabo {
+  list-style: none;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0 12px;
+  margin: 6px 0 0;
+  padding: 0;
+}
+
+.fibras-cabo li {
+  border-bottom: 1px solid var(--cor-borda);
+}
+
+.fibras-cabo li > * {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 48px;
+  padding: 4px 0;
+  border: none;
+  background: none;
+  font: inherit;
+  font-size: 14px;
+  color: var(--cor-texto);
+  text-align: left;
+}
+
+.fibras-cabo i {
+  flex: none;
+  width: 14px;
+  height: 14px;
+  border: 1px solid #1b2a33;
+  border-radius: 50%;
+}
+
+.fibras-cabo .item-duas-linhas {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.fibras-cabo svg {
+  flex: none;
+  color: var(--cor-texto-terciario);
+}
+
+.fibras-cabo-vazia strong {
+  font-weight: 500;
+  color: var(--cor-texto-terciario);
+}
+
+.rede-cadastrar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 20px;
+}
+
+.rede-cadastrar .botao {
+  flex: 1 1 150px;
+}

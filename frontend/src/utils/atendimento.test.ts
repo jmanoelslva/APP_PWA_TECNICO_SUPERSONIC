@@ -66,6 +66,18 @@ describe('osDoCliente', () => {
   it('várias: uma por chamado, para escolher', () => {
     expect(osDoCliente(ordens, 6)).toEqual({ tipo: 'varias', ordens: [ordens[2], ordens[3]] })
   })
+  it('a lembrada tem preferência só se continua aberta', () => {
+    expect(osDoCliente(ordens, 6, { ticketPk: 11 })).toEqual({ tipo: 'uma', ticketPk: 11 })
+    expect(osDoCliente(ordens, 5, { ticketPk: 8 })).toEqual({ tipo: 'uma', ticketPk: 9 })
+  })
+  it('duas OS no mesmo chamado: a lembrada abre; sem lembrar, escolha', () => {
+    const duas = [
+      { client_pk: 5, ticket_pk: 9, op_pk: 1 },
+      { client_pk: 5, ticket_pk: 9, op_pk: 2 },
+    ]
+    expect(osDoCliente(duas, 5, { ticketPk: 9, osPk: 2 })).toEqual({ tipo: 'uma', ticketPk: 9, osPk: 2 })
+    expect(osDoCliente(duas, 5, { ticketPk: 9 }).tipo).toBe('varias')
+  })
   it('nenhuma', () => {
     expect(osDoCliente(ordens, 7)).toEqual({ tipo: 'nenhuma' })
   })

@@ -74,7 +74,7 @@ export function portasDaCto(cpes: CpeDto[], limite: number | null | undefined): 
   return { ocupadas, livres, semPorta, repetidas, liberadas }
 }
 
-export type SituacaoPorta = 'livre' | 'ocupada' | 'propria' | 'repetida'
+type SituacaoPorta = 'livre' | 'ocupada' | 'propria' | 'repetida'
 
 export interface CasaPorta {
   porta: number

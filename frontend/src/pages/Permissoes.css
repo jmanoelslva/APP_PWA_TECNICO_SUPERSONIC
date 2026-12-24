@@ -92,7 +92,7 @@ li + li > .permissoes-item {
 }
 
 .permissoes-item-texto code {
-  font-family: var(--fonte-mono);
+  font-family: inherit;
   font-size: 13px;
   color: var(--cor-texto-secundario);
 }

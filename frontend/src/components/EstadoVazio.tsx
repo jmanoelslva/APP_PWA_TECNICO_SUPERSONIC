@@ -3,7 +3,7 @@ import type { IconType } from 'react-icons'
 import './EstadoVazio.css'
 
 /** Próximo passo claro para sair do vazio: um link (to) ou uma ação (onClick). */
-export type AcaoEstadoVazio = { rotulo: string; to: string } | { rotulo: string; onClick: () => void }
+type AcaoEstadoVazio = { rotulo: string; to: string } | { rotulo: string; onClick: () => void }
 
 interface Props {
   icone: IconType

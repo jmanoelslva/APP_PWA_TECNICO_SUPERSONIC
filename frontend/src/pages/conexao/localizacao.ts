@@ -38,9 +38,9 @@ export function useLocalizacaoAoVivo(): PosicaoAoVivo | null {
 }
 
 // Precisão melhor (≥1 m) ou movimento ≥3 m atualiza; piora só a partir de 5 m.
-export const MOVIMENTO_MINIMO_M = 3
-export const MELHORA_PRECISAO_MINIMA_M = 1
-export const PIORA_PRECISAO_MINIMA_M = 5
+const MOVIMENTO_MINIMO_M = 3
+const MELHORA_PRECISAO_MINIMA_M = 1
+const PIORA_PRECISAO_MINIMA_M = 5
 
 export function mudouOSuficiente(anterior: PosicaoAoVivo | null, nova: PosicaoAoVivo): boolean {
   if (!anterior) return true
@@ -64,7 +64,7 @@ export function distanciaMetros(lat1: number, lng1: number, lat2: number, lng2: 
 
 export function formatarDistancia(metros: number): string {
   if (metros < 1000) return `${Math.round(metros)} m`
-  return `${(metros / 1000).toFixed(1)} km`
+  return `${(metros / 1000).toFixed(1).replace('.', ',')} km`
 }
 
 // Limiares pela precisão relatada, não por distância fixa.

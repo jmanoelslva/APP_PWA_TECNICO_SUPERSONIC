@@ -65,15 +65,69 @@ def test_limite_de_tamanho(cliente, monkeypatch):
 
 
 def test_excluir_pasta_so_vazia_e_renomear(cliente):
-    como, _ = cliente
+    como, eventos = cliente
     admin = como("chefe")
     admin.post("/firmwares/pasta", json={"nome": "ZTE"})
     admin.put("/firmwares/arquivo", params={"pasta": "ZTE", "nome": "f.bin"}, content=b"1")
     assert admin.post("/firmwares/excluir", json={"caminho": "ZTE"}).status_code == 409
     assert admin.post("/firmwares/renomear", json={"caminho": "ZTE/f.bin", "nome": "g.bin"}).json()["caminho"] == "ZTE/g.bin"
     assert admin.post("/firmwares/excluir", json={"caminho": "ZTE/g.bin"}).status_code == 200
-    assert admin.post("/firmwares/excluir", json={"caminho": "ZTE"}).status_code == 200
+    assert admin.post("/firmwares/renomear", json={"caminho": "ZTE", "nome": "VSOL"}).status_code == 200
+    assert admin.post("/firmwares/excluir", json={"caminho": "VSOL"}).status_code == 200
     assert admin.post("/firmwares/excluir", json={"caminho": ""}).status_code == 400
+    assert eventos == [
+        "firmware.pasta", "firmware.enviar", "firmware.renomear", "firmware.excluir", "firmware.pasta_renomear", "firmware.pasta_excluir",
+    ]
+
+
+def test_mover_e_observacao_acompanha_o_arquivo(cliente):
+    como, eventos = cliente
+    admin = como("chefe")
+
+    def post(rota, **corpo):
+        return admin.post(f"/firmwares/{rota}", json=corpo)
+
+    def observacoes():
+        return {i["caminho"]: i["observacao"] for i in admin.get("/firmwares").json()["itens"] if not i["pasta"]}
+
+    post("pasta", nome="A")
+    post("pasta", nome="B")
+    post("pasta", pai="A", nome="C")
+    admin.put("/firmwares/arquivo", params={"nome": "f.bin"}, content=b"1")
+    assert post("observacao", caminho="f.bin", texto="  Somente\n hardware V2 ").json() == {"observacao": "Somente hardware V2"}
+    assert post("observacao", caminho="A", texto="x").status_code == 400
+    assert post("observacao", caminho="f.bin", texto="x" * 201).status_code == 400
+    assert post("mover", caminho="f.bin", pasta="A").json() == {"caminho": "A/f.bin"}
+    assert post("mover", caminho="A/f.bin", pasta="A").status_code == 400
+    assert post("mover", caminho="A", pasta="A/C").status_code == 400
+    assert post("mover", caminho="A/f.bin", pasta="../fora").status_code == 400
+    assert post("mover", caminho="A/f.bin", pasta="nada").status_code == 404
+    assert post("mover", caminho="A", pasta="B").json() == {"caminho": "B/A"}
+    assert observacoes() == {"B/A/f.bin": "Somente hardware V2"}
+    # Destino ocupado não é sobrescrito.
+    admin.put("/firmwares/arquivo", params={"nome": "f.bin"}, content=b"2")
+    assert post("mover", caminho="f.bin", pasta="B/A").status_code == 409
+    # Excluir leva a observação: o arquivo novo de mesmo nome nasce sem ela.
+    post("excluir", caminho="B/A/f.bin")
+    assert post("mover", caminho="f.bin", pasta="B/A").status_code == 200
+    assert observacoes() == {"B/A/f.bin": ""}
+    assert [e for e in eventos if "mover" in e or "observacao" in e] == [
+        "firmware.observacao", "firmware.mover", "firmware.pasta_mover", "firmware.mover",
+    ]
+    tecnico = como("joao")
+    assert tecnico.post("/firmwares/mover", json={"caminho": "B", "pasta": ""}).status_code == 403
+    assert tecnico.post("/firmwares/observacao", json={"caminho": "B/A/f.bin", "texto": "x"}).status_code == 403
+
+
+def test_observacoes_ilegiveis_nao_sao_sobrescritas(cliente):
+    como, _ = cliente
+    admin = como("chefe")
+    admin.put("/firmwares/arquivo", params={"nome": "f.bin"}, content=b"1")
+    ruim = firmwares.raiz() / firmwares.ARQUIVO_OBSERVACOES
+    ruim.write_text("{", encoding="utf-8")
+    assert admin.get("/firmwares").status_code == 200
+    assert admin.post("/firmwares/observacao", json={"caminho": "f.bin", "texto": "x"}).status_code == 500
+    assert ruim.read_text(encoding="utf-8") == "{"
 
 
 def test_enviar_e_excluir_tem_permissao_separada(cliente):

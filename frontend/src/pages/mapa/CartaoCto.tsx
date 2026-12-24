@@ -31,7 +31,8 @@ export default function CartaoCto({
   // Por cima do mapa em tela cheia.
   flutuante?: boolean
   onFechar: () => void
-  onEditar: () => void
+  // Sem ele, só consulta (Rede óptica).
+  onEditar?: () => void
 }) {
   const navigate = useNavigate()
   const [portasAbertas, setPortasAbertas] = useState(false)
@@ -83,9 +84,11 @@ export default function CartaoCto({
             <LuGrid3X3 size={18} /> {portasAbertas ? 'Ocultar portas' : 'Ver portas'}
           </button>
         )}
-        <button type="button" className="botao botao-secundario" onClick={onEditar}>
-          <LuPencil size={18} /> Editar
-        </button>
+        {onEditar && (
+          <button type="button" className="botao botao-secundario" onClick={onEditar}>
+            <LuPencil size={18} /> Editar
+          </button>
+        )}
       </div>
 
       {portasAbertas && !flutuante && (
@@ -106,7 +109,7 @@ export default function CartaoCto({
             {`Usar ${porta ? `porta ${porta}` : 'esta CTO'}${conexoesCliente.length > 1 && conexao.pppoe ? ` em ${conexao.pppoe}` : ''}`}
           </button>
         ))}
-      {!flutuante && !nomeCliente && <p className="cartao-cto-nota">Busque um cliente para usar esta CTO na conexão dele.</p>}
+      {!flutuante && onEditar && !nomeCliente && <p className="cartao-cto-nota">Busque um cliente para usar esta CTO na conexão dele.</p>}
     </div>
   )
 }

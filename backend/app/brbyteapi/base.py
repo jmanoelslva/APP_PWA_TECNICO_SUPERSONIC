@@ -44,7 +44,7 @@ class BrByteAPIBase():
             response_json: dict[str, Any] = json.loads(sanitized_response) or {}
         except json.JSONDecodeError:
             return Response[dict[str, Any]](
-                errors  = [{"id": "_base", "msg": f"Invalid JSON after sanitization"}],
+                errors  = [{"id": "_base", "msg": "Invalid JSON after sanitization"}],
                 status  = 500,
                 success = False
             )

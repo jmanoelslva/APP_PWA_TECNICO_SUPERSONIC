@@ -3,16 +3,12 @@ import { Link, useNavigate } from 'react-router-dom'
 import { nomeExibicao } from '../utils/nomeTecnico'
 import { limparRascunhosFinalizacao } from '../utils/rascunhoFinalizacao'
 import {
-  LuCable,
   LuCalendarClock,
   LuChevronRight,
   LuHammer,
   LuMap,
-  LuScanQrCode,
-  LuSearch,
   LuServer,
-  LuUser,
-  LuWifi,
+  LuWaypoints,
   LuWifiOff,
 } from 'react-icons/lu'
 // Atalhos com ícones Lucide, iguais aos da barra de baixo.
@@ -21,7 +17,10 @@ import { usePermissao } from '../auth/usePermissao'
 import { CORES, comAlpha } from '../utils/cores'
 import { usePwaInstall } from '../hooks/usePwaInstall'
 import { useColetorOlt } from '../hooks/useColetorOlt'
-import { useAvisos } from '../hooks/useAvisos'
+import { suspenderAvisos, useAvisos } from '../hooks/useAvisos'
+import { useBuscaUnica } from '../hooks/useBuscaUnica'
+import CampoBusca from '../components/CampoBusca'
+import GruposBusca, { ListaBusca } from '../components/GruposBusca'
 import ModalInstalarIos from '../components/ModalInstalarIos'
 import FolhaPermitirLocalizacao from '../components/FolhaPermitirLocalizacao'
 import ModalConfirmarLogout from '../components/ModalConfirmarLogout'
@@ -30,16 +29,11 @@ import FolhaConfiguracoes from '../components/FolhaConfiguracoes'
 import MinhasOsHoje, { type ResumoDoDia } from '../components/MinhasOsHoje'
 import PullToRefresh from '../components/PullToRefresh'
 import {
-  buscarClientes,
-  buscarCpe,
-  buscarOnu,
   listarCpeOffline,
   resumoDoDia,
-  type BuscaClienteResultado,
   type CpeDto,
-  type OnuDto,
 } from '../api/client'
-import { dataParaFormatoServidor, detectarTipoBusca, formatarDocumento, iniciais } from '../utils/formatacao'
+import { dataParaFormatoServidor, iniciais } from '../utils/formatacao'
 import { ctosComVariosOffline } from '../utils/offline'
 import { useEventosPon } from '../hooks/useEventosPon'
 import './Home.css'
@@ -100,11 +94,7 @@ export default function Home() {
 
   // Busca ao vivo no topo; Enter abre a busca completa.
   const [busca, setBusca] = useState('')
-  // Cliente, ONU pelo serial e conexão pelo PPPoE, em paralelo. Texto com espaço = nome.
-  const [resultadosBusca, setResultadosBusca] = useState<BuscaClienteResultado[]>([])
-  const [onusBusca, setOnusBusca] = useState<OnuDto[]>([])
-  const [conexoesBusca, setConexoesBusca] = useState<CpeDto[]>([])
-  const [buscando, setBuscando] = useState(false)
+  const { clientes: resultadosBusca, onus: onusBusca, conexoes: conexoesBusca, mais: maisClientes, maisConexoes, total: totalBusca, buscando, erro: erroBusca } = useBuscaUnica(busca)
   const [listaAberta, setListaAberta] = useState(false)
   // Leitor pela câmera (etiqueta da ONU: código de barras ou QR).
   const [lendoCodigo, setLendoCodigo] = useState(false)
@@ -128,39 +118,6 @@ export default function Home() {
       cancelado = true
     }
   }, [])
-
-  useEffect(() => {
-    const termo = busca.trim()
-    if (termo.length < 2) {
-      setResultadosBusca([])
-      setOnusBusca([])
-      setConexoesBusca([])
-      return
-    }
-    let cancelado = false
-    setBuscando(true)
-    const temporizador = setTimeout(() => {
-      const semEspaco = !/\s/.test(termo)
-      Promise.allSettled([
-        buscarClientes(detectarTipoBusca(termo)),
-        semEspaco ? buscarOnu({ serial: termo }) : Promise.resolve({ results: [] as OnuDto[] }),
-        semEspaco ? buscarCpe({ username: termo }) : Promise.resolve({ results: [] as CpeDto[] }),
-      ])
-        .then(([clientes, onus, conexoes]) => {
-          if (cancelado) return
-          setResultadosBusca(clientes.status === 'fulfilled' ? clientes.value.results : [])
-          setOnusBusca(onus.status === 'fulfilled' ? onus.value.results : [])
-          setConexoesBusca(conexoes.status === 'fulfilled' ? conexoes.value.results : [])
-        })
-        .finally(() => {
-          if (!cancelado) setBuscando(false)
-        })
-    }, 350)
-    return () => {
-      cancelado = true
-      clearTimeout(temporizador)
-    }
-  }, [busca])
 
   async function atualizarTela() {
     setRecarga((atual) => atual + 1)
@@ -239,124 +196,25 @@ export default function Home() {
           </header>
 
           <form className="home-busca home-combobox" onSubmit={aoBuscar}>
-            <div className="home-busca-campo">
-              <LuSearch size={20} className="home-busca-icone" aria-hidden="true" />
-              <input
-                enterKeyHint="search"
-                value={busca}
-                onChange={(e) => setBusca(e.target.value)}
-                onFocus={() => setListaAberta(true)}
-                onBlur={() => setTimeout(() => setListaAberta(false), 150)}
-                placeholder="Cliente, CPF, contrato, ONU, PPPoE"
-                autoCapitalize="none"
-                autoCorrect="off"
-                spellCheck={false}
-              />
-              <button
-                type="button"
-                className="home-busca-leitor"
-                onClick={() => setLendoCodigo(true)}
-                aria-label="Ler código de barras ou QR pela câmera"
-                title="Ler código de barras ou QR pela câmera"
-              >
-                <LuScanQrCode size={22} />
-              </button>
-            </div>
+            <CampoBusca
+              value={busca}
+              onChange={(e) => setBusca(e.target.value)}
+              onFocus={() => setListaAberta(true)}
+              onBlur={() => setTimeout(() => setListaAberta(false), 150)}
+              onLer={() => setLendoCodigo(true)}
+            />
             {listaAberta && busca.trim().length >= 2 && (
-              <ul className="home-combobox-lista">
-                {buscando && <li className="home-combobox-vazio">Buscando…</li>}
-                {!buscando && resultadosBusca.length + onusBusca.length + conexoesBusca.length === 0 && (
-                  <li className="home-combobox-vazio">Nada encontrado.</li>
+              <ListaBusca>
+                {buscando && <p className="lista-busca-aviso">Buscando…</p>}
+                {!buscando && (erroBusca || totalBusca === 0) && (
+                  <p className="lista-busca-aviso">{erroBusca ?? 'Nada encontrado.'}</p>
                 )}
-                {!buscando &&
-                  onusBusca.map((onu) => (
-                    <li key={`onu-${onu.pk}`}>
-                      <button
-                        type="button"
-                        onMouseDown={(e) => e.preventDefault()}
-                        onClick={() => {
-                          setListaAberta(false)
-                          navigate(`/onu?serial=${encodeURIComponent(onu.sn ?? '')}`, { viewTransition: true })
-                        }}
-                      >
-                        <LuCable size={20} style={{ color: CORES.onu }} aria-label="ONU" />
-                        <span className="item-duas-linhas">
-                          <strong>{onu.sn ?? `ONU #${onu.pk}`}</strong>
-                          <small>
-                            {[
-                              onu.client_name || 'Sem cliente',
-                              onu.olt_name,
-                              [onu.slot, onu.pon, onu.id].every((v) => v != null) && `${onu.slot}/${onu.pon}:${onu.id}`,
-                            ]
-                              .filter(Boolean)
-                              .join(' · ')}
-                          </small>
-                        </span>
-                      </button>
-                    </li>
-                  ))}
-                {!buscando &&
-                  conexoesBusca.map((cpe) => (
-                    <li key={`cpe-${cpe.pk}`}>
-                      <button
-                        type="button"
-                        onMouseDown={(e) => e.preventDefault()}
-                        onClick={() => {
-                          setListaAberta(false)
-                          navigate(`/conexao?cpe_pk=${cpe.pk}`, { viewTransition: true })
-                        }}
-                      >
-                        <LuWifi size={20} style={{ color: CORES.conexao }} aria-label="PPPoE" />
-                        <span className="item-duas-linhas">
-                          <strong>{cpe.username ?? `Conexão #${cpe.pk}`}</strong>
-                          <small>
-                            {[
-                              cpe.client_complete_name,
-                              cpe.contract_number != null && `Contrato ${cpe.contract_number}`,
-                              cpe.dp_name && `CTO ${cpe.dp_name}`,
-                            ]
-                              .filter(Boolean)
-                              .join(' · ')}
-                          </small>
-                        </span>
-                      </button>
-                    </li>
-                  ))}
-                {!buscando &&
-                  resultadosBusca.map((resultado) => (
-                    <li key={resultado.client_pk}>
-                      <button
-                        type="button"
-                        onMouseDown={(e) => e.preventDefault()}
-                        onClick={() => {
-                          setListaAberta(false)
-                          navigate(`/clientes/${resultado.client_pk}`, { viewTransition: true })
-                        }}
-                      >
-                        <LuUser size={20} style={{ color: CORES.cliente }} aria-label="Cliente" />
-                        <span className="item-duas-linhas">
-                          <strong>
-                            {resultado.cliente.client_complete_name ??
-                              resultado.cliente.client_name ??
-                              `Cliente #${resultado.client_pk}`}
-                          </strong>
-                          <small>
-                            {[
-                              resultado.cliente.client_doc1 && formatarDocumento(resultado.cliente.client_doc1),
-                              resultado.cpes.length === 1 ? '1 conexão' : `${resultado.cpes.length} conexões`,
-                            ]
-                              .filter(Boolean)
-                              .join(' · ')}
-                          </small>
-                        </span>
-                      </button>
-                    </li>
-                  ))}
-              </ul>
+                {!buscando && <GruposBusca clientes={resultadosBusca} conexoes={conexoesBusca} onus={onusBusca} mais={maisClientes} maisConexoes={maisConexoes} />}
+              </ListaBusca>
             )}
           </form>
 
-          <MinhasOsHoje key={recarga} onResumo={setResumoDia} />
+          <MinhasOsHoje key={recarga} concluidas={progresso?.concluidas} onResumo={setResumoDia} />
 
           <nav className="home-atalhos" aria-label="Atalhos">
             <Link to="/suporte?quando=proximas" className="home-atalho" viewTransition>
@@ -422,13 +280,25 @@ export default function Home() {
               <LuChevronRight size={20} className="home-atalho-seta" aria-hidden="true" />
             </Link>
             )}
+            {pode('tela_rede') && (
+            <Link to="/rede" className="home-atalho" viewTransition>
+              <span className="home-atalho-icone" style={{ background: comAlpha(CORES.endereco, 14), color: CORES.endereco }}>
+                <LuWaypoints size={22} />
+              </span>
+              <span className="home-atalho-texto">
+                <strong>Rede óptica</strong>
+                <span>Cabos, emendas, splitters e reservas</span>
+              </span>
+              <LuChevronRight size={20} className="home-atalho-seta" aria-hidden="true" />
+            </Link>
+            )}
             <Link to="/ferramentas" className="home-atalho" viewTransition>
               <span className="home-atalho-icone" style={{ background: comAlpha(CORES.ferramentas, 14), color: CORES.ferramentas }}>
                 <LuHammer size={22} />
               </span>
               <span className="home-atalho-texto">
                 <strong>Ferramentas</strong>
-                <span>Meu IP, velocidade e potência óptica</span>
+                <span>Potência óptica, Meu IP e testes de internet</span>
               </span>
               <LuChevronRight size={20} className="home-atalho-seta" aria-hidden="true" />
             </Link>
@@ -486,7 +356,7 @@ export default function Home() {
             setConfirmarSairAberto(false)
             // Sem navigate: RotaProtegida redireciona depois do logout.
             limparRascunhosFinalizacao()
-            sair()
+            void suspenderAvisos().then(sair)
           }}
         />
       </div>

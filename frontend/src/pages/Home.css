@@ -150,56 +150,6 @@
   border-color: var(--cor-primaria);
 }
 
-.home-combobox-lista {
-  position: absolute;
-  z-index: 5;
-  top: 100%;
-  left: 0;
-  right: 0;
-  margin: 4px 0 0;
-  padding: 4px;
-  list-style: none;
-  max-height: 55vh;
-  overflow-y: auto;
-  overscroll-behavior: contain;
-  background: var(--cor-superficie);
-  border: 1.5px solid var(--cor-borda);
-  border-radius: 10px;
-  box-shadow: var(--sombra-card);
-}
-
-.home-combobox-lista li button {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  width: 100%;
-  min-height: 56px;
-  text-align: left;
-  padding: 8px 12px;
-  border: none;
-  background: transparent;
-  color: var(--cor-texto);
-  font-size: 15px;
-  border-radius: 8px;
-  cursor: pointer;
-}
-
-.home-combobox-lista li button svg {
-  flex-shrink: 0;
-}
-
-@media (hover: hover) {
-  .home-combobox-lista li button:hover {
-    background: var(--cor-fundo);
-  }
-}
-
-.home-combobox-vazio {
-  padding: 12px;
-  font-size: 14px;
-  color: var(--cor-texto-terciario);
-}
-
 /* Números do dia (Abertas / Atrasadas / Concluídas): linha inteira da faixa da marca. */
 .home-numeros {
   flex: 1 1 100%;

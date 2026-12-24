@@ -110,3 +110,26 @@ describe('ehRetirada e pendenciasFechamento', () => {
     expect(pendenciasFechamento(atencao)).toEqual([])
   })
 })
+
+describe('consultas da OS que falham', () => {
+  const vazio = { cpe: null, onu: null, carregandoOnu: false, online: null, clientPk: 7, endereco: null }
+
+  it('falha não vira pendência; carregando não vira defeito', () => {
+    const falhou = verificarFechamento({ ...vazio, falhaCpe: true, falhaCliente: true, temFoto: null, falhaAnexos: true })
+    expect(falhou.map((i) => i.situacao)).toEqual(Array(6).fill('falha'))
+    expect(pendenciasFechamento(falhou)).toEqual([])
+    const lendo = verificarFechamento({ ...vazio, carregandoCpe: true, carregandoCliente: true, temFoto: null })
+    expect(lendo.map((i) => i.situacao)).toEqual(Array(6).fill('verificando'))
+  })
+
+  it('sessão sem resposta é falha; ONU já lida continua valendo se a releitura falhar', () => {
+    const itens = verificarFechamento({ cpe: cpeOk, onu: onuBoa, carregandoOnu: true, falhaOnu: true, online: null, falhaOnline: true, clientPk: 7, endereco: endOk })
+    expect(itens.map((i) => i.situacao)).toEqual(['ok', 'ok', 'falha', 'ok', 'ok'])
+  })
+
+  it('sem foto é só aviso', () => {
+    const itens = verificarFechamento({ cpe: cpeOk, onu: onuBoa, carregandoOnu: false, online: true, clientPk: 7, endereco: endOk, temFoto: false })
+    expect(itens[5]).toMatchObject({ chave: 'foto', situacao: 'atencao' })
+    expect(pendenciasFechamento(itens)).toEqual([])
+  })
+})

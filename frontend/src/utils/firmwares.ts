@@ -36,14 +36,49 @@ function normalizar(texto: string): string {
   return texto.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase()
 }
 
-/** Todas as palavras, sem acento, em qualquer parte do caminho ("dm956 3.4" acha Datacom/DM956/v3.4.0.bin). */
+/** Todas as palavras, sem acento, em qualquer parte do caminho ("dm956 3.4" acha Datacom/DM956/v3.4.0.bin).
+    Pasta só entra se o próprio nome tiver uma das palavras. */
 export function buscarFirmwares(itens: FirmwareItem[], termo: string): ItemPasta[] {
   const palavras = normalizar(termo).split(/\s+/).filter(Boolean)
   if (palavras.length === 0) return []
   return itens
-    .filter((i) => !i.pasta && palavras.every((p) => normalizar(i.caminho).includes(p)))
+    .filter((i) => {
+      const caminho = normalizar(i.caminho)
+      if (!palavras.every((p) => caminho.includes(p))) return false
+      return !i.pasta || palavras.some((p) => nomeDe(caminho).includes(p))
+    })
     .map((i) => comNome(i, itens))
     .sort(ordenar)
+}
+
+/** "2 pastas e 3 firmwares". */
+export function totalEncontrado(lista: ItemPasta[]): string {
+  const pastas = lista.filter((i) => i.pasta).length
+  const arquivos = lista.length - pastas
+  return [
+    pastas > 0 && (pastas === 1 ? '1 pasta' : `${pastas} pastas`),
+    arquivos > 0 && (arquivos === 1 ? '1 firmware' : `${arquivos} firmwares`),
+  ]
+    .filter(Boolean)
+    .join(' e ')
+}
+
+export type SeloFirmware = 'beta' | 'intermediario'
+
+/** Selos lidos do nome padronizado (..._BETA.bin, ..._INTERMEDIARIO.bin). */
+export function selosDe(nome: string): SeloFirmware[] {
+  const partes = normalizar(nome).split(/[^a-z0-9]+/)
+  const selos: SeloFirmware[] = []
+  if (partes.includes('beta')) selos.push('beta')
+  if (partes.includes('intermediario') || partes.includes('intermediaria')) selos.push('intermediario')
+  return selos
+}
+
+/** Pastas para onde o item pode ir ("" = raiz): fora a atual e, se for pasta, ela mesma e as de dentro. */
+export function destinosPara(itens: FirmwareItem[], item: ItemPasta): string[] {
+  return ['', ...itens.filter((i) => i.pasta).map((i) => i.caminho)].filter(
+    (p) => p !== item.pai && !(item.pasta && (p === item.caminho || p.startsWith(`${item.caminho}/`))),
+  )
 }
 
 export function existePasta(itens: FirmwareItem[], pasta: string): boolean {

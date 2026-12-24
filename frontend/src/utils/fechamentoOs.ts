@@ -2,10 +2,10 @@ import type { CpeDto, EnderecoDto, OnuDto } from '../api/client'
 import { nivelSinalOnu } from './formatacao'
 import { nivelSinalOlt } from '../pages/onu/formato'
 
-export type SituacaoFechamento = 'ok' | 'atencao' | 'pendente' | 'verificando'
+export type SituacaoFechamento = 'ok' | 'atencao' | 'pendente' | 'verificando' | 'falha'
 
 export interface ItemFechamento {
-  chave: 'onu' | 'sinal' | 'pppoe' | 'cto' | 'endereco'
+  chave: 'onu' | 'sinal' | 'pppoe' | 'cto' | 'endereco' | 'foto'
   rotulo: string
   situacao: SituacaoFechamento
   detalhe: string
@@ -19,7 +19,21 @@ export interface DadosFechamento {
   online: boolean | null
   clientPk?: number
   endereco: EnderecoDto | null
+  /** Consultas ainda sem resposta. */
+  carregandoCpe?: boolean
+  carregandoCliente?: boolean
+  /** Consultas que falharam: não viram pendência do cliente. */
+  falhaCpe?: boolean
+  falhaOnu?: boolean
+  falhaOnline?: boolean
+  falhaCliente?: boolean
+  /** Foto ou vídeo do atendimento; null = lista de anexos ainda não lida. */
+  temFoto?: boolean | null
+  falhaAnexos?: boolean
 }
+
+const SEM_CONSULTA = { situacao: 'falha', detalhe: 'Não foi possível consultar' } as const
+const CONSULTANDO = { situacao: 'verificando', detalhe: 'Consultando…' } as const
 
 function coordenadaValida(valor: string | undefined): boolean {
   const numero = Number(valor)
@@ -44,9 +58,11 @@ export function pendenciasFechamento(itens: ItemFechamento[]): ItemFechamento[] 
 export function verificarFechamento(d: DadosFechamento): ItemFechamento[] {
   const itens: ItemFechamento[] = []
 
-  if (d.carregandoOnu) {
-    itens.push({ chave: 'onu', rotulo: 'ONU registrada', situacao: 'verificando', detalhe: 'Consultando…' })
-    itens.push({ chave: 'sinal', rotulo: 'Sinal na faixa', situacao: 'verificando', detalhe: 'Consultando…' })
+  // Leitura anterior continua valendo enquanto a nova não chega (ou se ela falhar).
+  const semOnu = d.onu ? null : d.carregandoOnu || d.carregandoCpe ? CONSULTANDO : d.falhaOnu || d.falhaCpe ? SEM_CONSULTA : null
+  if (semOnu) {
+    itens.push({ chave: 'onu', rotulo: 'ONU registrada', ...semOnu })
+    itens.push({ chave: 'sinal', rotulo: 'Sinal na faixa', ...semOnu })
   } else if (!d.onu) {
     itens.push({ chave: 'onu', rotulo: 'ONU registrada', situacao: 'pendente', detalhe: 'Nenhuma ONU com este PPPoE' })
     itens.push({ chave: 'sinal', rotulo: 'Sinal na faixa', situacao: 'pendente', detalhe: 'Sem ONU para ler o sinal' })
@@ -77,7 +93,10 @@ export function verificarFechamento(d: DadosFechamento): ItemFechamento[] {
     })
   }
 
-  itens.push({
+  const semCpe = d.cpe ? null : d.carregandoCpe ? CONSULTANDO : d.falhaCpe ? SEM_CONSULTA : null
+  const semSessao = semCpe ?? (d.cpe && d.online === null && d.falhaOnline ? SEM_CONSULTA : null)
+  if (semSessao) itens.push({ chave: 'pppoe', rotulo: 'PPPoE conectado', ...semSessao })
+  else itens.push({
     chave: 'pppoe',
     rotulo: 'PPPoE conectado',
     situacao: !d.cpe ? 'pendente' : d.online === null ? 'verificando' : d.online ? 'ok' : 'pendente',
@@ -90,9 +109,10 @@ export function verificarFechamento(d: DadosFechamento): ItemFechamento[] {
           : `${d.cpe.username ?? 'Conexão'} sem sessão`,
   })
 
-  const temCto = d.cpe?.dp_pk != null
-  const temPorta = d.cpe?.dp_port != null && String(d.cpe.dp_port) !== ''
-  itens.push({
+  const temCto = !!d.cpe?.dp_pk
+  const temPorta = Number(d.cpe?.dp_port) > 0 // 0 no Controllr = sem porta
+  if (semCpe) itens.push({ chave: 'cto', rotulo: 'CTO e porta', ...semCpe })
+  else itens.push({
     chave: 'cto',
     rotulo: 'CTO e porta',
     situacao: temCto && temPorta ? 'ok' : 'pendente',
@@ -105,12 +125,33 @@ export function verificarFechamento(d: DadosFechamento): ItemFechamento[] {
 
   const temCoordenada =
     coordenadaValida(d.endereco?.address_latitude) && coordenadaValida(d.endereco?.address_longitude)
-  itens.push({
+  const semCliente = d.endereco ? null : d.carregandoCliente ? CONSULTANDO : d.falhaCliente ? SEM_CONSULTA : null
+  if (semCliente) itens.push({ chave: 'endereco', rotulo: 'Localização do endereço', ...semCliente })
+  else itens.push({
     chave: 'endereco',
     rotulo: 'Localização do endereço',
     situacao: temCoordenada ? 'ok' : 'pendente',
-    detalhe: temCoordenada ? 'Coordenada gravada' : 'Sem coordenada no endereço',
+    detalhe: temCoordenada
+      ? 'Coordenada gravada'
+      : d.endereco
+        ? 'Sem coordenada no endereço'
+        : 'Endereço da OS não encontrado no cadastro',
   })
+
+  // Só aviso: não entra nas pendências da janela nem da auditoria.
+  if (d.temFoto !== undefined) {
+    const semAnexos = d.temFoto ? null : d.falhaAnexos ? SEM_CONSULTA : d.temFoto === null ? CONSULTANDO : null
+    itens.push(
+      semAnexos
+        ? { chave: 'foto', rotulo: 'Foto do atendimento', ...semAnexos }
+        : {
+            chave: 'foto',
+            rotulo: 'Foto do atendimento',
+            situacao: d.temFoto ? 'ok' : 'atencao',
+            detalhe: d.temFoto ? 'Anexada ao chamado' : 'Nenhuma foto neste atendimento',
+          },
+    )
+  }
 
   return itens
 }

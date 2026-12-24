@@ -7,15 +7,25 @@ import { estadoOnu, limiteCriticoOnu, nivelSinalOnu, SINAL_BOM_ONU } from '../..
 export default function CardOnuResumo({
   onu,
   carregando,
+  falhou,
 }: {
   onu: OnuDto | null
   carregando: boolean
+  falhou: boolean
 }) {
   if (carregando) {
     return (
       <div className="conexao-card">
         <h2>ONU</h2>
         <Skeleton width="60%" height={14} />
+      </div>
+    )
+  }
+  if (!onu && falhou) {
+    return (
+      <div className="conexao-card">
+        <h2>ONU</h2>
+        <p className="conexao-sessao-vazio">Não foi possível consultar a ONU. Puxe a tela para atualizar.</p>
       </div>
     )
   }

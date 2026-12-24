@@ -25,7 +25,6 @@
 
 .modal-qr-wifi-rede {
   margin: 12px 0 16px;
-  font-family: var(--fonte-mono);
   font-size: 15px;
   font-weight: 600;
   overflow-wrap: anywhere;

@@ -62,7 +62,7 @@ export default function OnusAguardando({ onRegistrada }: { onRegistrada: (serial
         <p className="onu-aguardando-vazio">Nenhuma ONU nova ligada na fibra. Ligue a ONU e toque em atualizar.</p>
       )}
       {!carregando && !erro && lista.length > 0 && (
-        <ul className="onu-combobox-lista onu-aguardando-lista">
+        <ul className="onu-aguardando-lista">
           {lista.map((onu) => (
             <li key={`${onu.olt_pk}-${onu.serial}`}>
               <button type="button" onClick={() => setEscolhida(onu)}>

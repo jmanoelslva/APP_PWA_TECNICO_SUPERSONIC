@@ -3,7 +3,7 @@
 // Lado maior da foto depois de reduzir: ainda dá para ler etiqueta de CTO.
 export const LADO_MAXIMO = 1600
 // Abaixo disto não vale a pena mexer.
-export const TAMANHO_MINIMO = 400 * 1024
+const TAMANHO_MINIMO = 400 * 1024
 const QUALIDADE = 0.8
 const TIPOS = ['image/jpeg', 'image/png', 'image/webp']
 

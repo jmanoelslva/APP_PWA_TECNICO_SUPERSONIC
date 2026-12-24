@@ -4,17 +4,6 @@
   padding: 24px 20px 48px;
 }
 
-.financeiro-status {
-  color: var(--cor-texto-secundario);
-  font-size: 14px;
-  text-align: center;
-  padding: 32px 0;
-}
-
-.financeiro-status .botao {
-  margin-top: 12px;
-}
-
 .financeiro-lista {
   list-style: none;
   margin: 0;

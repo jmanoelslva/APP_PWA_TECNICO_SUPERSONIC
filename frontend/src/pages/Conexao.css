@@ -61,7 +61,6 @@
 
 /* Regra única: identificadores técnicos em monoespaçada 13 px peso 500. */
 .conexao-linha-sessao .conexao-valor-codigo {
-  font-family: var(--fonte-mono);
   font-weight: 500;
   font-size: 13px;
 }
@@ -142,13 +141,6 @@
   margin-bottom: 4px;
 }
 
-.conexao-dica {
-  display: block;
-  margin-top: 4px;
-  font-size: 12px;
-  color: var(--cor-texto-terciario);
-}
-
 .conexao-campo-valor {
   display: flex;
   align-items: center;
@@ -161,7 +153,6 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-family: var(--fonte-mono);
   font-size: 14px;
   color: var(--cor-texto);
 }
@@ -237,7 +228,6 @@
   background: var(--cor-fundo);
   color: var(--cor-texto);
   font-size: 16px;
-  font-family: var(--fonte-mono);
 }
 
 .conexao-input:focus {
@@ -268,71 +258,10 @@
   position: relative;
 }
 
-.conexao-combobox-lista {
-  position: absolute;
-  z-index: 5;
-  top: 100%;
-  left: 0;
-  right: 0;
-  margin: 4px 0 0;
-  padding: 4px;
-  list-style: none;
-  max-height: 50vh;
-  overflow-y: auto;
-  background: var(--cor-superficie);
-  border: 1.5px solid var(--cor-borda);
-  border-radius: 10px;
-  box-shadow: var(--sombra-card);
-}
-
-.conexao-combobox-lista li button {
-  display: block;
-  width: 100%;
-  min-height: 48px;
-  text-align: left;
-  padding: 12px 10px;
-  border: none;
-  background: transparent;
-  color: var(--cor-texto);
-  font-size: 15px;
-  border-radius: 8px;
-  cursor: pointer;
-}
-
-/* Item com ícone (busca de PPPoE): ícone + duas linhas. */
-.conexao-combobox-lista li button:has(> svg) {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 8px 10px;
-}
-
-.conexao-combobox-lista li button svg {
-  flex-shrink: 0;
-  color: var(--cor-texto-terciario);
-}
-
-@media (hover: hover) {
-  .conexao-combobox-lista li button:hover {
-    background: var(--cor-fundo);
-  }
-}
-
-.conexao-combobox-distancia {
-  color: var(--cor-texto-secundario);
-  font-size: 13px;
-}
-
 .conexao-combobox-precisao {
   display: block;
   margin-top: 4px;
   font-size: 13px;
-  color: var(--cor-texto-terciario);
-}
-
-.conexao-combobox-vazio {
-  padding: 12px 10px;
-  font-size: 14px;
   color: var(--cor-texto-terciario);
 }
 
@@ -455,13 +384,6 @@
   display: none;
 }
 
-.mapa-cto-aviso {
-  display: block;
-  margin-top: 4px;
-  font-size: 12px;
-  color: var(--cor-texto-terciario);
-}
-
 .conexao-sessao-vazio {
   margin: 8px 0 0;
   font-size: 12px;
@@ -534,7 +456,6 @@
   border-radius: 12px;
   background: var(--cor-superficie);
   color: var(--cor-texto);
-  font-family: var(--fonte-mono);
   font-size: 16px;
   font-weight: 600;
   cursor: pointer;
@@ -667,7 +588,6 @@
   border-radius: 10px;
   background: var(--cor-superficie);
   box-shadow: inset 0 0 0 1px var(--cor-borda);
-  font-family: var(--fonte-mono);
   font-size: 17px;
   font-weight: 700;
 }

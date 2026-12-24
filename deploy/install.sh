@@ -433,6 +433,11 @@ chown "$SERVICE_USER:$SERVICE_USER" "$INSTALL_DIR/firmwares"
 # --------------------------------------------------------------------------
 # 10. Serviço systemd do backend
 # --------------------------------------------------------------------------
+# Código e venv são do root: o serviço lê e executa, mas não altera. Ele grava só em config, firmwares, logs e dados.
+mkdir -p "$INSTALL_DIR/backend/logs" "$INSTALL_DIR/backend/dados"
+chown -R root:root "$INSTALL_DIR/backend"
+chmod -R go-w "$INSTALL_DIR/backend"
+chown -R "$SERVICE_USER:$SERVICE_USER" "$INSTALL_DIR/backend/logs" "$INSTALL_DIR/backend/dados"
 info "Configurando o serviço systemd $SERVICE_NAME..."
 cat > "/etc/systemd/system/$SERVICE_NAME.service" <<EOF
 [Unit]
@@ -449,14 +454,12 @@ ExecStart=$INSTALL_DIR/backend/.venv/bin/uvicorn app.main:app --host 127.0.0.1 -
 Restart=on-failure
 RestartSec=3
 
-# Isolamento básico — o serviço só precisa escrever dentro do próprio
-# diretório de instalação (nada aqui grava nada, na verdade, mas deixa
-# preparado caso um dia precise, ex: upload temporário de anexo).
+# Grava só em dados, registros, configuração e firmwares; o código fica somente leitura.
 NoNewPrivileges=true
 PrivateTmp=true
 ProtectSystem=strict
 ProtectHome=true
-ReadWritePaths=$INSTALL_DIR
+ReadWritePaths=$CONFIG_DIR $INSTALL_DIR/firmwares $INSTALL_DIR/backend/logs $INSTALL_DIR/backend/dados
 
 [Install]
 WantedBy=multi-user.target

@@ -5,7 +5,7 @@ import asyncio
 import logging
 import re
 import time
-from typing import Any
+from typing import Any, Literal
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from pydantic import BaseModel, Field
@@ -110,6 +110,8 @@ async def ordens_do_cliente(client_pk: int, ctx: AuthContext = Depends(get_auth_
             vazio = True
             continue
         if all(str(o.get("client_pk")) == str(client_pk) for o in resposta.results):
+            # Finalizada pelo técnico e ainda não fechada pelo escritório.
+            await _marcar_etapas(ctx, [o for o in resposta.results if not o.get("op_date_close") and not o.get("op_date_cancel")])
             return {"success": True, "results": resposta.results, "total": len(resposta.results),
                     "mais": resposta.total > _LIMITE_OS_CLIENTE}
     if vazio:
@@ -409,42 +411,27 @@ class DesfazerEtapaPayload(BaseModel):
     op_desc: str
 
 
-# undo_answer/start/finish (sem doc): evento do mesmo tipo com data nula.
-@router.post("/{ticket_pk}/desfazer-resposta")
-async def desfazer_resposta_ordem_servico(
-    ticket_pk: int, payload: DesfazerEtapaPayload, request: Request, ctx: AuthContext = Depends(exigir("os_desfazer"))
+# undo_answer/start/finish (sem doc): evento do mesmo tipo com data nula. Etapa → (chamada, ação na auditoria, texto).
+_DESFAZER = {
+    "resposta": ("undo_answer", "os.desfazer_resposta", "a resposta"),
+    "inicio": ("undo_start", "os.desfazer_inicio", "o início"),
+    "finalizacao": ("undo_finish", "os.desfazer_finalizacao", "a finalização"),
+}
+
+
+@router.post("/{ticket_pk}/desfazer-{etapa}")
+async def desfazer_etapa_ordem_servico(
+    ticket_pk: int,
+    etapa: Literal["resposta", "inicio", "finalizacao"],
+    payload: DesfazerEtapaPayload,
+    request: Request,
+    ctx: AuthContext = Depends(exigir("os_desfazer")),
 ) -> dict[str, Any]:
+    chamada, acao, texto = _DESFAZER[etapa]
     cliente = await contexto.cliente_da_os(ctx, ticket_pk, payload.op_os_pk)
     corpo_req = corpo(None, op_os_pk=payload.op_os_pk, op_desc=payload.op_desc)
-    resposta = await ctx.controllr.call_api_post("/support_ctl/os/undo_answer", corpo_req)
+    resposta = await ctx.controllr.call_api_post(f"/support_ctl/os/{chamada}", corpo_req)
     if not resposta.success:
-        raise HTTPException(status_code=400, detail=detalhe_erro("Não foi possível desfazer a resposta da OS.", resposta))
-    registrar_auditoria(request, ctx.session, "os.desfazer_resposta", {**_alvo_os(ticket_pk, payload), **cliente})
+        raise HTTPException(status_code=400, detail=detalhe_erro(f"Não foi possível desfazer {texto} da OS.", resposta))
+    registrar_auditoria(request, ctx.session, acao, {**_alvo_os(ticket_pk, payload), **cliente})
     return {"success": True, "results": resposta.results}
-
-
-@router.post("/{ticket_pk}/desfazer-inicio")
-async def desfazer_inicio_ordem_servico(
-    ticket_pk: int, payload: DesfazerEtapaPayload, request: Request, ctx: AuthContext = Depends(exigir("os_desfazer"))
-) -> dict[str, Any]:
-    cliente = await contexto.cliente_da_os(ctx, ticket_pk, payload.op_os_pk)
-    corpo_req = corpo(None, op_os_pk=payload.op_os_pk, op_desc=payload.op_desc)
-    resposta = await ctx.controllr.call_api_post("/support_ctl/os/undo_start", corpo_req)
-    if not resposta.success:
-        raise HTTPException(status_code=400, detail=detalhe_erro("Não foi possível desfazer o início da OS.", resposta))
-    registrar_auditoria(request, ctx.session, "os.desfazer_inicio", {**_alvo_os(ticket_pk, payload), **cliente})
-    return {"success": True, "results": resposta.results}
-
-
-@router.post("/{ticket_pk}/desfazer-finalizacao")
-async def desfazer_finalizacao_ordem_servico(
-    ticket_pk: int, payload: DesfazerEtapaPayload, request: Request, ctx: AuthContext = Depends(exigir("os_desfazer"))
-) -> dict[str, Any]:
-    cliente = await contexto.cliente_da_os(ctx, ticket_pk, payload.op_os_pk)
-    corpo_req = corpo(None, op_os_pk=payload.op_os_pk, op_desc=payload.op_desc)
-    resposta = await ctx.controllr.call_api_post("/support_ctl/os/undo_finish", corpo_req)
-    if not resposta.success:
-        raise HTTPException(status_code=400, detail=detalhe_erro("Não foi possível desfazer a finalização da OS.", resposta))
-    registrar_auditoria(request, ctx.session, "os.desfazer_finalizacao", {**_alvo_os(ticket_pk, payload), **cliente})
-    return {"success": True, "results": resposta.results}
-

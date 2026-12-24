@@ -22,15 +22,3 @@ class ControllrPlan(BrByteAPIBase):
             else:
                 return response.cast(Plan)
         return response
-    
-    async def plan_list_combo(self, body: str) -> Response[dict[str, Any]]:
-        return await self.call_api_post('/aaa_ctl/plan/list_combo', body)
-    
-    async def plan_create(self, body: str) -> Response[dict[str, Any]]:
-        return await self.call_api_post('/aaa_ctl/plan/create', body)
-    
-    async def plan_update(self, body: str) -> Response[dict[str, Any]]:
-        return await self.call_api_post('/aaa_ctl/plan/update', body)
-    
-    async def plan_delete(self, plan_pk: int) -> Response[dict[str, Any]]:
-        return await self.call_api_post('/aaa_ctl/plan/delete', f"plan_pk={plan_pk}&plan_deleted=1")

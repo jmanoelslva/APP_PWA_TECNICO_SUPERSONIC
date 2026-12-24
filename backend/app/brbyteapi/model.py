@@ -3,7 +3,6 @@ from pydantic.fields import FieldInfo
 from pydantic_core import core_schema
 from types import UnionType
 from typing import Any, Literal, Union, get_origin, get_args
-from urllib.parse import urlencode
 
 class Empty:
     @classmethod
@@ -43,33 +42,6 @@ class Empty:
         return False
     def __ge__(self, other: Any):           # Empty não é >= que Any, excetp Empty
         return isinstance(other, Empty)
-
-def diff_models(a: BaseModel, b: BaseModel, exclude_fields: list[str] | None = None) -> dict[str, tuple[Any, Any]]:
-    if type(a) != type(b):
-        raise TypeError(f"Cannot compare different model types: {type(a).__name__} vs {type(b).__name__}")
-
-    exclude_fields_set = set(exclude_fields or [])
-
-    a_data = a.model_dump()
-    b_data = b.model_dump()
-
-    diffs: dict[str, tuple[Any, Any]] = {}
-
-    for key in type(a).model_fields.keys():
-        if key in exclude_fields_set:
-            continue
-
-        a_value = a_data.get(key)
-        b_value = b_data.get(key)
-
-        if a_value != b_value:
-            diffs[key] = (a_value, b_value)
-
-    return diffs
-
-# T = TypeVar("T")
-# def is_truthy(value: T | None | Empty) -> TypeGuard[T]:
-#     return bool(value)
 
 class WSBaseModel(BaseModel):
     pass
@@ -123,10 +95,3 @@ class WSBaseModel(BaseModel):
             kwargs["exclude"] = exclude
 
         return super().model_dump(**kwargs)
-    
-    def model_url_encode(self, **kwargs: Any):
-        kwargs.setdefault("by_alias", True)
-        return urlencode({
-            key: (int(value) if isinstance(value, bool) else value)
-            for key, value in self.model_dump(mode="json", **kwargs).items()
-        })

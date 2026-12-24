@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { LuChevronDown } from 'react-icons/lu'
 import { ApiError, buscarHistoricoSessoesCpe, type CpeDto, type SessaoHistoricoDto } from '../../api/client'
 import Skeleton from '../../components/Skeleton'
@@ -19,6 +19,9 @@ export default function CardRede({ cpe }: { cpe: CpeDto }) {
   const [historico, setHistorico] = useState<SessaoHistoricoDto[]>([])
   const [carregandoHistorico, setCarregandoHistorico] = useState(false)
   const [temMaisHistorico, setTemMaisHistorico] = useState(false)
+  const [falhou, setFalhou] = useState(false)
+  // Só a última consulta entra na tela (troca rápida de período).
+  const consultaRef = useRef(0)
 
   // "desde_o_inicio" = sem faixa; "personalizado" exige as duas datas.
   function periodoAtual(): { inicio: string; fim: string } | null {
@@ -31,7 +34,10 @@ export default function CardRede({ cpe }: { cpe: CpeDto }) {
 
   async function carregarHistorico(pagina: number) {
     if (!cpe.pk) return
+    const consulta = ++consultaRef.current
     setCarregandoHistorico(true)
+    setFalhou(false)
+    if (pagina === 1) setHistorico([])
     try {
       const periodo = periodoAtual()
       const resposta = await buscarHistoricoSessoesCpe(cpe.pk, {
@@ -41,13 +47,19 @@ export default function CardRede({ cpe }: { cpe: CpeDto }) {
         page: pagina,
         limit: LIMITE_HISTORICO,
       })
+      if (consulta !== consultaRef.current) return
       setHistorico((atual) => (pagina === 1 ? resposta.results : [...atual, ...resposta.results]))
       setTemMaisHistorico(resposta.results.length === LIMITE_HISTORICO)
     } catch (excecao) {
-      if (pagina === 1) setHistorico([])
+      if (consulta !== consultaRef.current) return
+      if (pagina === 1) {
+        setFalhou(true)
+        setTemMaisHistorico(false)
+        return
+      }
       toast(excecao instanceof ApiError ? excecao.message : 'Não foi possível consultar o histórico de conexão.')
     } finally {
-      setCarregandoHistorico(false)
+      if (consulta === consultaRef.current) setCarregandoHistorico(false)
     }
   }
 
@@ -114,7 +126,15 @@ export default function CardRede({ cpe }: { cpe: CpeDto }) {
         </div>
       )}
       {carregandoHistorico && historico.length === 0 && <Skeleton width="60%" height={14} />}
-      {!carregandoHistorico && historico.length === 0 && (
+      {falhou && (
+        <>
+          <p className="conexao-sessao-vazio" role="alert">Não foi possível consultar o histórico.</p>
+          <button type="button" className="botao botao-secundario botao-pequeno botao-largo" onClick={() => carregarHistorico(1)}>
+            Tentar novamente
+          </button>
+        </>
+      )}
+      {!carregandoHistorico && !falhou && historico.length === 0 && (
         <p className="conexao-sessao-vazio">Nenhuma sessão encontrada no período.</p>
       )}
       {historico.map((sessao, indice) => (

@@ -30,7 +30,7 @@ export default function CardsCredenciais({ onu }: { onu: OnuDto }) {
             <div className="onu-campo">
               <span>Senha</span>
               <div className="onu-campo-valor">
-                <strong>{mostrarSenha ? onu.wancfg_pppoe_passwd : '••••••••'}</strong>
+                <strong className={mostrarSenha ? 'valor-senha' : undefined}>{mostrarSenha ? onu.wancfg_pppoe_passwd : '••••••••'}</strong>
                 <button onClick={() => setMostrarSenha((v) => !v)} aria-label={mostrarSenha ? 'Ocultar senha' : 'Mostrar senha'}>
                   {mostrarSenha ? <LuEyeOff size={16} /> : <LuEye size={16} />}
                 </button>
@@ -59,7 +59,7 @@ export default function CardsCredenciais({ onu }: { onu: OnuDto }) {
             <div className="onu-campo">
               <span>Senha</span>
               <div className="onu-campo-valor">
-                <strong>{mostrarSenha ? onu.wificfg_password : '••••••••'}</strong>
+                <strong className={mostrarSenha ? 'valor-senha' : undefined}>{mostrarSenha ? onu.wificfg_password : '••••••••'}</strong>
                 <button onClick={() => setMostrarSenha((v) => !v)} aria-label={mostrarSenha ? 'Ocultar senha' : 'Mostrar senha'}>
                   {mostrarSenha ? <LuEyeOff size={16} /> : <LuEye size={16} />}
                 </button>

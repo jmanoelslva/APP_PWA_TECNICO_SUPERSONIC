@@ -2,8 +2,10 @@ import re
 from typing import Any, Literal
 
 from fastapi import APIRouter, Depends, HTTPException, Request
+from fastapi.concurrency import run_in_threadpool
 from pydantic import BaseModel, Field
 
+from .. import projeto_rede
 from ..audit import registrar_auditoria
 from ..deps import AuthContext, get_auth_context
 from .permissoes import exigir
@@ -298,9 +300,25 @@ async def editar_dp(
         raise HTTPException(status_code=403, detail=SEM_ACL)
     if not resposta.success:
         raise HTTPException(status_code=400, detail=detalhe_erro("Não foi possível salvar a CTO.", resposta))
-    alvo["alteracoes"] = alteracoes
+    campos = {c for c, mudou in (("posicao", payload.lat is not None), ("cor", cor), ("limite", limite)) if mudou}
+    no_projeto = None
+    if campos or nomes is not None:
+        gravada = {
+            "name": formulario["dp_name"], "lat": _coordenada(formulario["dp_lat"]), "lng": _coordenada(formulario["dp_lng"]),
+            "cor": formulario["dp_color"] or None, "limite": _inteiro(formulario["dp_limit"]),
+        }
+        no_projeto = await run_in_threadpool(
+            projeto_rede.cto_editada, ctx.session.username, gravada, campos, str(atual.get("dp_name") or "") or None
+        )
+    alvo["alteracoes"] = alteracoes + _linha_projeto(no_projeto)
     registrar_auditoria(request, ctx.session, "cto.editar", alvo)
-    return {"success": True}
+    return {"success": True, "projeto": no_projeto}
+
+
+def _linha_projeto(situacao: str | None) -> list[dict[str, Any]]:
+    """Auditoria: o que aconteceu com a CTO no projeto da rede."""
+    textos = {"atualizado": "Atualizado", "fora": "CTO fora do projeto", "falhou": "Não atualizado"}
+    return [{"rotulo": "Projeto da rede", "depois": textos[situacao]}] if situacao in textos else []
 
 
 @router.post("/criar")
@@ -339,6 +357,12 @@ async def criar_dp(payload: NovaDp, request: Request, ctx: AuthContext = Depends
         raise HTTPException(status_code=403, detail=SEM_ACL)
     if not resposta.success:
         raise HTTPException(status_code=400, detail=detalhe_erro("Não foi possível cadastrar a CTO.", resposta))
+    no_projeto = await run_in_threadpool(
+        projeto_rede.cto_editada,
+        ctx.session.username,
+        {"name": nomes["dp_name"], "lat": payload.lat, "lng": payload.lng, "cor": cor, "limite": limite},
+        {"posicao", "cor", "limite"},
+    )
     registrar_auditoria(request, ctx.session, "cto.criar", {
         "cto": nomes["dp_name"],
         "alteracoes": [
@@ -347,9 +371,10 @@ async def criar_dp(payload: NovaDp, request: Request, ctx: AuthContext = Depends
             {"rotulo": "Cor", "depois": CORES_ABNT[cor]},
             *([{"rotulo": "Descrição", "depois": _descricao(payload.descricao)}] if _descricao(payload.descricao) else []),
             {"rotulo": "Posição", "depois": _texto_posicao(payload.lat, payload.lng, payload.precisao_m, payload.origem)},
+            *_linha_projeto(no_projeto),
         ],
     })
-    return {"success": True, "nome": nomes["dp_name"]}
+    return {"success": True, "nome": nomes["dp_name"], "projeto": no_projeto}
 
 
 SEM_ACL_EXCLUIR = "Seu usuário não tem liberação no Controllr para excluir CTO. Peça ao escritório."
@@ -372,6 +397,7 @@ async def excluir_dp(dp_pk: int, request: Request, ctx: AuthContext = Depends(ex
         raise HTTPException(status_code=403, detail=SEM_ACL_EXCLUIR)
     if not resposta.success:
         raise HTTPException(status_code=400, detail=detalhe_erro("Não foi possível excluir a CTO.", resposta))
+    no_projeto = await run_in_threadpool(projeto_rede.cto_excluida, ctx.session.username, str(atual.get("dp_name") or ""))
     registrar_auditoria(request, ctx.session, "cto.excluir", {
         "dp_pk": dp_pk,
         "cto": atual.get("dp_name"),
@@ -379,6 +405,7 @@ async def excluir_dp(dp_pk: int, request: Request, ctx: AuthContext = Depends(ex
             {"rotulo": "CTO", "antes": atual.get("dp_name"), "depois": "Excluída"},
             *([{"rotulo": "Posição", "antes": f"{atual.get('dp_lat')}, {atual.get('dp_lng')}"}]
               if _coordenada(atual.get("dp_lat")) else []),
+            *_linha_projeto(no_projeto),
         ],
     })
-    return {"success": True}
+    return {"success": True, "projeto": no_projeto}

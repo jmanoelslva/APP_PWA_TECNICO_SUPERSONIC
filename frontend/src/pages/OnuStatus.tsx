@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { useVoltarParaOs } from '../hooks/useVoltarParaOs'
 import { LuCable, LuLock, LuPower, LuRefreshCw, LuTrash2 } from 'react-icons/lu'
@@ -57,6 +57,9 @@ export default function OnuStatus() {
   const [erro, setErro] = useState<string | null>(null)
   const [onu, setOnu] = useState<OnuDto | null>(null)
   const [atualizando, setAtualizando] = useState(false)
+  // telaRef muda a cada ONU aberta: resposta demorada da anterior não volta para a tela.
+  const telaRef = useRef(0)
+  const leituraRef = useRef(0)
   // Cada "Atualizar agora" sobe a rodada: o Coletor lê histórico e portas LAN junto com o Controllr.
   const [rodadaColetor, setRodadaColetor] = useState(0)
   // Reiniciar/remover (sem doc), com confirmação.
@@ -77,6 +80,11 @@ export default function OnuStatus() {
   const [atualizandoAntesDaAcao, setAtualizandoAntesDaAcao] = useState(false)
 
   useEffect(() => {
+    telaRef.current++
+    leituraRef.current++
+    setOnu(null)
+    setErro(null)
+    setAtualizando(false)
     if (!temParametroInicial) {
       setCarregando(false)
       return
@@ -86,17 +94,20 @@ export default function OnuStatus() {
   }, [cpePkParam, usernameParam, serialParam])
 
   async function carregar(chamada: () => ReturnType<typeof buscarOnu>) {
+    const leitura = ++leituraRef.current
     setCarregando(true)
     setErro(null)
     try {
       const resposta = await chamada()
+      if (leitura !== leituraRef.current) return
       const achada = resposta.results[0] ?? null
       setOnu(achada)
       if (achada && recemRegistrada && achada.sn?.toUpperCase() === recemRegistrada) setRegistrandoCliente(true)
     } catch (excecao) {
+      if (leitura !== leituraRef.current) return
       setErro(excecao instanceof ApiError ? excecao.message : 'Não foi possível carregar o status da ONU.')
     } finally {
-      setCarregando(false)
+      if (leitura === leituraRef.current) setCarregando(false)
     }
   }
 
@@ -106,6 +117,7 @@ export default function OnuStatus() {
       toast('Dados insuficientes para atualizar esta ONU.')
       return
     }
+    const tela = telaRef.current
     setAtualizando(true)
     setRodadaColetor((r) => r + 1)
     toast('Atualizando pelo Controllr e pelo Coletor. Cada cartão se atualiza ao terminar (até 1 minuto).', 'info')
@@ -118,13 +130,14 @@ export default function OnuStatus() {
         onu_id: onu.id,
         frame_id: onu.frame ?? 1,
       })
+      if (tela !== telaRef.current) return
       if (temParametroInicial) await carregar(buscarInicial)
       else if (onu.sn) await carregar(() => buscarOnu({ serial: onu.sn }))
       toast('ONU atualizada.', 'sucesso')
     } catch (excecao) {
-      toast(excecao instanceof ApiError ? excecao.message : 'Não foi possível atualizar a ONU.')
+      if (tela === telaRef.current) toast(excecao instanceof ApiError ? excecao.message : 'Não foi possível atualizar a ONU.')
     } finally {
-      setAtualizando(false)
+      if (tela === telaRef.current) setAtualizando(false)
     }
   }
 
@@ -141,10 +154,11 @@ export default function OnuStatus() {
   }
 
   async function recarregarOnuAtual(): Promise<OnuDto | null> {
+    const tela = telaRef.current
     if (temParametroInicial) {
       const resposta = await buscarInicial()
       const atualizada = resposta.results[0] ?? null
-      setOnu(atualizada)
+      if (tela === telaRef.current) setOnu(atualizada)
       return atualizada
     }
     if (onu?.sn) {
@@ -158,9 +172,11 @@ export default function OnuStatus() {
 
   /** Relê a ONU e, se veio, abre a ação; senão avisa. */
   async function abrirDepoisDeReler(abrir: (atualizada: OnuDto) => void) {
+    const tela = telaRef.current
     setAtualizandoAntesDaAcao(true)
     try {
       const atualizada = await recarregarOnuAtual()
+      if (tela !== telaRef.current) return
       if (!atualizada) {
         toast('Não foi possível atualizar os dados da ONU.')
         return
@@ -176,7 +192,7 @@ export default function OnuStatus() {
   async function confirmarRenomear(nome: string) {
     const ospo = dadosOspo()
     if (!onu || onu.pk == null || !ospo || !nome) {
-      toast('Informe um nome válido para a ONU.')
+      toast('Informe um nome válido para a ONU.', 'info')
       return
     }
     setSalvandoNome(true)

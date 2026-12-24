@@ -23,3 +23,12 @@ def test_sem_pppoe_na_onu_usa_o_da_conexao():
     assert pppoe_igual(onu(None, "silva@x"), "silva@x")
     assert not pppoe_igual(onu("", "mariasilva@x"), "silva@x")
     assert not pppoe_igual(onu(), "silva@x")
+
+
+def test_busca_por_pppoe_examina_mais_que_a_por_serial():
+    from urllib.parse import parse_qs
+
+    from app.routers.onu import _corpo_busca_wizard
+
+    assert parse_qs(_corpo_busca_wizard("onu_wancfg_pppoe_username", "maria", sort="onu_pk"))["limit"] == ["200"]
+    assert parse_qs(_corpo_busca_wizard("onu_serial", "ZTEG", sort="onu_ponid"))["limit"] == ["15"]

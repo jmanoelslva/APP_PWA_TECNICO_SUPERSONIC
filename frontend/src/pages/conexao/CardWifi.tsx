@@ -93,7 +93,7 @@ export default function CardWifi({
             autoCapitalize="none"
             autoCorrect="off"
             spellCheck={false}
-            className="conexao-input"
+            className={`conexao-input${mostrarSenha ? ' valor-senha' : ''}`}
             type={mostrarSenha ? 'text' : 'password'}
             value={semCriptografia ? '' : wifiSenha}
             onChange={(e) => setWifiSenha(e.target.value)}

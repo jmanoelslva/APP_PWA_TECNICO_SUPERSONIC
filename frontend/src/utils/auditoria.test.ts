@@ -101,6 +101,15 @@ describe('detalhes', () => {
   })
 })
 
+describe('firmware', () => {
+  it('ação em pasta mostra "Pasta"; em arquivo, "Arquivo"', () => {
+    for (const acao of ['firmware.pasta', 'firmware.pasta_renomear', 'firmware.pasta_excluir']) {
+      expect(detalhes({ arquivo: 'ZTE' }, acao)).toEqual([{ rotulo: 'Pasta', valor: 'ZTE' }])
+    }
+    expect(detalhes({ arquivo: 'ZTE/f.bin' }, 'firmware.excluir')).toEqual([{ rotulo: 'Arquivo', valor: 'ZTE/f.bin' }])
+  })
+})
+
 describe('dias', () => {
   it('títulos de hoje, ontem e outros dias', () => {
     expect(tituloDia('2026-10-05', AGORA)).toBe('Hoje · segunda, 05/10')

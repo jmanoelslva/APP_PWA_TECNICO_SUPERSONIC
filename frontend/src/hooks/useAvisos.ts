@@ -17,7 +17,7 @@ async function inscricaoAtual(): Promise<PushSubscription | null> {
 }
 
 /** Desliga os avisos deste celular (interruptor do avatar). Nunca falha. */
-export async function desligarAvisosDesteCelular(): Promise<void> {
+async function desligarAvisosDesteCelular(): Promise<void> {
   try {
     if (!navegadorSuporta()) return
     const inscricao = await inscricaoAtual()
@@ -27,6 +27,17 @@ export async function desligarAvisosDesteCelular(): Promise<void> {
   } catch {
     /* sair do app não pode travar por causa dos avisos */
   }
+}
+
+/** Saída pelo botão Sair: o servidor para de avisar este celular. A inscrição do navegador fica, e o próximo login a
+    reassocia sozinho. Nunca falha nem segura a saída por mais de 3 s. */
+export async function suspenderAvisos(): Promise<void> {
+  const remover = async () => {
+    if (!navegadorSuporta()) return
+    const inscricao = await inscricaoAtual()
+    if (inscricao) await removerAvisos(inscricao.endpoint)
+  }
+  await Promise.race([remover().catch(() => {}), new Promise((pronto) => setTimeout(pronto, 3000))])
 }
 
 export function useAvisos() {
@@ -70,7 +81,7 @@ export function useAvisos() {
       const permissao = await Notification.requestPermission()
       if (permissao !== 'granted') {
         setEstado(permissao === 'denied' ? 'bloqueado' : 'desligado')
-        toast('Sem permissão de notificação, os avisos não chegam.')
+        toast('Sem permissão de notificação, os avisos não chegam.', 'info')
         return
       }
       const registro = await navigator.serviceWorker.getRegistration()

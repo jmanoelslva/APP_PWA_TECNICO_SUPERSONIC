@@ -1,0 +1,15 @@
+.fechado-cartao {
+  gap: 2px;
+  color: var(--cor-texto-secundario);
+  font-size: 13px;
+  text-decoration: none;
+}
+
+.fechado-cartao strong {
+  font-size: 15px;
+  color: var(--cor-texto);
+}
+
+.fechado-cliente {
+  font-weight: 600;
+}

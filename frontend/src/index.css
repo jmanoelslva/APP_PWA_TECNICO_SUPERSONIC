@@ -628,7 +628,7 @@ h3,
   gap: 4px;
   min-height: 60px;
   margin: 0;
-  padding: 6px 2px;
+  padding: 6px 0;
   border-radius: 12px;
   /* Neutro em todas as telas: a cor fica para o estado, não para a ação. */
   border: 1px solid var(--cor-borda);
@@ -743,9 +743,9 @@ h3,
 }
 
 .ip-com-acesso-botao {
-  width: 28px;
-  height: 28px;
-  margin: -6px -6px -6px 0;
+  width: 44px;
+  height: 44px;
+  margin: -12px -12px -12px 0;
   --botao-icone-cor: var(--funcao-rede);
 }
 
@@ -754,6 +754,65 @@ h3,
   margin: 0 0 10px;
   font-size: 12px;
   color: var(--cor-texto-terciario);
+}
+
+/* Pergunta antes de descartar o que foi digitado. */
+.descartar-pergunta {
+  margin: 16px 0 10px;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--cor-texto);
+}
+
+/* Selo de situação da OS e do chamado. */
+.ticket-status-badge {
+  font-size: 12px;
+  font-weight: 800;
+  color: var(--cor-branco-fixo);
+  border-radius: 12px;
+  padding: 4px 10px;
+  white-space: nowrap;
+}
+
+/* Etapa em tom claro. */
+.ticket-status-badge.badge-agendada,
+.ticket-status-badge.badge-respondida,
+.ticket-status-badge.badge-iniciada {
+  color: var(--cor-selo);
+  background: color-mix(in srgb, var(--cor-selo) 14%, transparent);
+}
+
+.badge-agendada {
+  --cor-selo: var(--cor-primaria-clara);
+}
+
+.badge-respondida {
+  --cor-selo: var(--cor-alerta);
+}
+
+.badge-iniciada {
+  --cor-selo: var(--cor-suporte);
+}
+
+:root[data-theme='light'] .badge-agendada {
+  --cor-selo: var(--cor-primaria);
+}
+
+:root[data-theme='light'] .badge-respondida {
+  --cor-selo: #b26a00;
+}
+
+.badge-aberto {
+  background: var(--cor-primaria);
+}
+
+.badge-finalizada,
+.badge-fechado {
+  background: var(--cor-sucesso);
+}
+
+.badge-cancelada {
+  background: var(--cor-texto-desabilitado);
 }
 
 /* Item em duas linhas: título e detalhe. */
@@ -897,6 +956,33 @@ h3,
   }
 }
 
+/* Computador: conteúdo numa coluna central. Mapas e a barra de baixo seguem na largura toda. */
+@media (min-width: 900px) {
+  :root {
+    --largura-conteudo: 720px;
+  }
+
+  /* :root vence o CSS de cada tela, que carrega depois. */
+  :root .bottom-nav,
+  :root .mapa-ctos-tela {
+    max-width: 100%;
+  }
+
+  /* Faixas de borda a borda: a cor passa da coluna (border-image não cria rolagem). */
+  .home-cabecalho {
+    border-image: conic-gradient(var(--cor-marca-escura) 0 0) fill 0 / 0 / 0 100vmax;
+  }
+
+  :root[data-sol='1'] .home-cabecalho {
+    border-image-source: conic-gradient(var(--cor-superficie) 0 0);
+  }
+
+  .barra-atendimento,
+  .detalhe-ordem-barra-acao {
+    border-image: conic-gradient(var(--cor-superficie) 0 0) fill 0 / 0 / 0 100vmax;
+  }
+}
+
 /* Foco pelo teclado em todo o app (specificidade zero: o estilo próprio de um componente vence). */
 :where(a, button, select, summary, [role='button'], [role='switch'], [role='tab'], [tabindex]):focus-visible {
   outline: 2px solid var(--cor-primaria);
@@ -904,8 +990,7 @@ h3,
 }
 
 /* Ação bloqueada na tela Permissões: continua tocável (explica o motivo), mas apagada. */
-[aria-disabled='true'].botao,
-.acao-bloqueada {
+[aria-disabled='true'].botao {
   opacity: 0.6;
 }
 
@@ -914,4 +999,16 @@ h3,
   max-width: var(--largura-conteudo);
   margin: 0 auto;
   padding: 24px 20px 48px;
+}
+
+/* Senha à mostra: única informação em monoespaçada (l, I, 1, O e 0 distintos). */
+.valor-senha {
+  font-family: var(--fonte-mono);
+}
+
+/* Sem servidor: atalho para a cópia da Rede óptica. */
+.rota-copia {
+  display: flex;
+  justify-content: center;
+  padding: 0 20px;
 }

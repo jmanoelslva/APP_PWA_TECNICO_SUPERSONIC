@@ -1,7 +1,8 @@
-import { render, screen, waitFor } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 import { describe, expect, it, vi } from 'vitest'
 import MinhasOsHoje from './MinhasOsHoje'
+import { listarTodasOrdensServico } from '../api/client'
 
 const telefone = { valor: '79999887766' }
 
@@ -55,5 +56,14 @@ describe('próxima OS do dia', () => {
     montar()
     await screen.findByRole('link', { name: /Ligar/ })
     await waitFor(() => expect(screen.queryByRole('link', { name: 'WhatsApp' })).toBeNull())
+  })
+})
+
+describe('falha ao consultar as OS', () => {
+  it('avisa e repete', async () => {
+    vi.mocked(listarTodasOrdensServico).mockRejectedValueOnce(new Error('x'))
+    montar()
+    fireEvent.click(await screen.findByRole('button', { name: 'Repetir' }))
+    expect(await screen.findByText('Instalação')).toBeTruthy()
   })
 })

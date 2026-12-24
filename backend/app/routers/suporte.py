@@ -2,23 +2,73 @@
 
 import asyncio
 import logging
+from datetime import date
 from typing import Any
 from urllib.parse import quote, urlencode
 
 import aiohttp
 from aiohttp import FormData
-from fastapi import APIRouter, Depends, HTTPException, UploadFile
+from fastapi import APIRouter, Depends, HTTPException, Query, UploadFile
 from fastapi.responses import Response as FastAPIResponse
 from pydantic import BaseModel
 
+from .. import permissoes
 from ..config import ANEXO_MAX_MB, CONTROLLR_URL
 from ..deps import AuthContext, get_auth_context
 from ..http_errors import detalhe_erro
 from ..where import corpo as montar_corpo
-from ..where import where_eq
+from ..where import OPER_GTE, OPER_ILIKE, OPER_IS, OPER_IS_NOT, OPER_LTE, where_and, where_eq
 
 router = APIRouter(prefix="/suporte", tags=["suporte"])
 logger = logging.getLogger(__name__)
+
+
+_CAMPOS_FECHADO = (
+    "ticket_pk", "ticket_protocol", "ticket_title", "ticket_date_create", "ticket_date_close",
+    "category_name", "client_pk", "client_complete_name",
+)
+_BUSCA_FECHADO = ("client_complete_name", "ticket_protocol", "ticket_title")
+
+
+@router.get("/fechados")
+async def listar_fechados(
+    de: date,
+    ate: date,
+    busca: str | None = Query(default=None, max_length=80),
+    inicio: int = Query(default=0, ge=0),
+    limite: int = Query(default=50, ge=1, le=200),
+    ctx: AuthContext = Depends(get_auth_context),
+) -> dict[str, Any]:
+    """Chamados fechados no período, do último fechado para trás. Só o admin."""
+    if not permissoes.eh_admin(ctx.session.username):
+        raise HTTPException(status_code=403, detail="Só o admin vê os suportes fechados.")
+    condicoes: list[Any] = [
+        {"field": "ticket_date_close", "oper": OPER_IS_NOT, "value": None},
+        {"field": "ticket_date_close", "oper": OPER_GTE, "value": f"{de} 00:00:00"},
+        {"field": "ticket_date_close", "oper": OPER_LTE, "value": f"{ate} 23:59:59"},
+        {"field": "ticket_deleted", "oper": OPER_IS, "value": False},
+    ]
+    if busca and busca.strip():
+        grupo: list[dict[str, Any]] = []
+        for campo in _BUSCA_FECHADO:
+            if grupo:
+                grupo.append({"field": "OR"})
+            grupo.append({"field": campo, "oper": OPER_ILIKE, "value": f"%{busca.strip()}%"})
+        condicoes.append(grupo)
+    resposta = await ctx.controllr.ticket_list(
+        montar_corpo(
+            where_and(*condicoes), page=inicio // limite + 1, start=inicio, limit=limite, sort="ticket_date_close", dir="DESC"
+        )
+    )
+    if not resposta.success:
+        raise HTTPException(status_code=502, detail=detalhe_erro("Não foi possível listar os suportes fechados.", resposta))
+    return {
+        "success": True,
+        # Se o Controllr ignorar o filtro, chamado aberto não entra.
+        "results": [{c: t.get(c) for c in _CAMPOS_FECHADO} for t in resposta.results if t.get("ticket_date_close")],
+        "total": resposta.total,
+        "mais": bool(resposta.results) and inicio + len(resposta.results) < resposta.total,
+    }
 
 
 @router.get("/tickets/{ticket_pk}")

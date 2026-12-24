@@ -49,3 +49,57 @@ def _condicoes(where):
     elif isinstance(where, list):
         for v in where:
             yield from _condicoes(v)
+
+
+def _cliente(monkeypatch, **metodos):
+    from app.deps import get_current_session
+    from app.main import app
+
+    for nome, metodo in metodos.items():
+        monkeypatch.setattr(AsyncControllr, nome, metodo)
+    monkeypatch.setitem(app.dependency_overrides, get_current_session, lambda: TechnicianSession("s", "joao", "c", 1, 0))
+    return TestClient(app)
+
+
+def _responde(success=True, results=()):
+    async def metodo(self, *_, **__):
+        return SimpleNamespace(success=success, results=list(results), total=0, errors=None)
+
+    return metodo
+
+
+def test_detalhe_informa_as_listas_que_falharam(monkeypatch):
+    cliente = _cliente(monkeypatch, client_list=_responde(results=[{"client_pk": 5}]), cpe_list_combo=_responde(),
+                       call_api_post=_responde(False), phone_list=_responde())
+    assert cliente.get("/clientes/5").json()["falhas"] == ["enderecos"]
+
+
+def test_busca_recusada_nao_vira_nada_encontrado(monkeypatch):
+    cliente = _cliente(monkeypatch, client_list=_responde(False))
+    assert cliente.get("/clientes/busca", params={"nome": "maria"}).status_code == 400
+    cliente = _cliente(monkeypatch, client_list=_responde())
+    assert cliente.get("/clientes/busca", params={"nome": "maria"}).json()["results"] == []
+
+
+class Cpe:
+    def __init__(self, username):
+        self.username = username
+
+    def model_dump(self, **_):
+        return {"username": self.username}
+
+
+def test_conexao_exata_nao_traz_parecidas(monkeypatch):
+    cliente = _cliente(monkeypatch, cpe_list=_responde(results=[Cpe("Joao_Silva"), Cpe("joaoXsilva")]))
+    r = cliente.get("/cpe/busca", params={"username": "joao_silva", "exato": "true"}).json()["results"]
+    assert r == [{"username": "Joao_Silva"}]
+
+
+def test_busca_por_usuario_avisa_que_ha_mais(monkeypatch):
+    def buscar(quantos):
+        cliente = _cliente(monkeypatch, cpe_list=_responde(results=[Cpe(f"maria{i:02d}") for i in range(quantos)]))
+        return cliente.get("/cpe/busca", params={"username": "maria"}).json()
+
+    cheia, exata = buscar(16), buscar(15)
+    assert len(cheia["results"]) == 15 and cheia["mais"] is True
+    assert len(exata["results"]) == 15 and exata["mais"] is False

@@ -41,37 +41,30 @@
   padding: 0;
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: 10px;
 }
 
 .clientes-offline-card {
   background: var(--cor-superficie);
   border-radius: 16px;
-  padding: 20px;
+  padding: 12px 14px;
   box-shadow: var(--sombra-card);
 }
 
 .clientes-offline-card p {
-  margin: 6px 0 0;
+  margin: 4px 0 0;
   font-size: 12px;
   color: var(--cor-texto-terciario);
 }
 
-.clientes-offline-topo {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-}
-
-.clientes-offline-topo strong {
+.clientes-offline-nome {
+  display: block;
   font-size: 15px;
   color: var(--cor-texto);
 }
 
-.clientes-offline-ultima {
-  margin: 4px 0 0;
-  font-size: 12px;
+.clientes-offline-card .clientes-offline-ultima {
+  margin-top: 2px;
   color: var(--cor-texto-secundario);
 }
 
@@ -80,11 +73,8 @@
   color: var(--cor-texto-terciario);
 }
 
-/* Tempo offline no canto do cartão */
 .clientes-offline-tempo {
-  flex-shrink: 0;
-  font-size: 12px;
-  font-weight: 600;
+  font-weight: 700;
   color: var(--cor-offline);
 }
 
@@ -94,7 +84,7 @@
   align-items: center;
   flex-wrap: wrap;
   gap: 6px;
-  margin-top: 8px;
+  margin-top: 6px;
   font-size: 14px;
   font-weight: 700;
   color: var(--cor-texto);
@@ -108,9 +98,16 @@
   flex-shrink: 0;
 }
 
-.clientes-offline-sem-cto {
-  font-weight: 500;
-  color: var(--cor-texto-terciario);
+.clientes-offline-card .clientes-offline-sem-motivo {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--cor-erro);
+}
+
+.clientes-offline-card .selo-motivo {
+  gap: 2px;
+  margin-top: 6px;
+  padding: 8px 10px;
 }
 
 .clientes-offline-selo {
@@ -131,8 +128,9 @@
   display: flex;
   align-items: center;
   gap: 8px;
-  margin: 0 0 10px;
-  font-size: 14px;
+  margin: 0 0 8px 2px;
+  font-size: 12px;
+  font-weight: 800;
   color: var(--cor-texto-secundario);
 }
 
@@ -148,6 +146,10 @@
   color: var(--cor-erro);
 }
 
+.clientes-offline-ver-mais {
+  margin-top: 18px;
+}
+
 .clientes-offline-erro-mais {
   color: var(--cor-erro);
   font-size: 13px;
@@ -156,7 +158,8 @@
 }
 
 .clientes-offline-card .grade-acoes {
-  margin-top: 14px;
+  gap: 4px;
+  margin-top: 8px;
 }
 
 /* Motivo e CTO: dois botões na mesma linha; a escolha abre em folha. */

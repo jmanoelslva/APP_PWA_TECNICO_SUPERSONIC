@@ -1,167 +1,271 @@
-"""Projeto da rede (KMZ/KML) para o mapa da CTO. Lido uma vez por versão do arquivo; o app pede só o entorno."""
+"""Projeto da rede (KMZ/KML) da tela Rede óptica: leitura, arquivo do admin, CTOs do Controllr e caixas de emenda."""
 
-import io
-import math
-import os
-import zipfile
+import json
 from typing import Any
-from xml.etree import ElementTree
 
-from fastapi import APIRouter, Depends, HTTPException, Query
+from fastapi import APIRouter, Depends, HTTPException, Request, Response
+from fastapi.concurrency import run_in_threadpool
+from pydantic import BaseModel, Field
 
-from .. import config
-from ..deps import get_current_session
+from .. import permissoes, projeto_kmz, projeto_rede
+from ..audit import registrar_auditoria
+from ..deps import AuthContext, get_auth_context, get_current_session
+from ..projeto_leitura import LINHA_SENSIVEL, cor_kml, ler_projeto  # noqa: F401
+from ..projeto_rede import ERROS_LEITURA, ErroProjeto
 from ..sessions import TechnicianSession
+from .dp import OrigemPosicao, _texto_posicao, listar_dps
+from .permissoes import exigir
 
 router = APIRouter(prefix="/mapa", tags=["mapa"])
 
-_KML = "{http://www.opengis.net/kml/2.2}"
-_cache: dict[str, Any] = {"chave": None, "itens": []}
+# Envio do admin.
+TAMANHO_MAXIMO = 10 * 1024**2
+
+
+def _rede(session: TechnicianSession = Depends(get_current_session)) -> TechnicianSession:
+    if not permissoes.pode(session.username, "tela_rede"):
+        raise HTTPException(403, f"Bloqueado pelo administrador: {permissoes.NOME['tela_rede']}.")
+    return session
+
+
+def _admin(session: TechnicianSession) -> TechnicianSession:
+    if not permissoes.eh_admin(session.username):
+        raise HTTPException(403, "Só o admin altera o projeto da rede.")
+    return session
+
+
+def _editor_ceo(ctx: AuthContext = Depends(exigir("ceo_editar"))) -> AuthContext:
+    _rede(ctx.session)
+    return ctx
+
+
+async def _gravando(funcao: Any, *args: Any) -> Any:
+    """Fora do laço de eventos; erros do projeto viram resposta HTTP."""
+    try:
+        return await run_in_threadpool(funcao, *args)
+    except ErroProjeto as erro:
+        raise HTTPException(erro.status, str(erro))
+    except (OSError, *ERROS_LEITURA):
+        raise HTTPException(500, "Não foi possível gravar o projeto no servidor.")
 
 
 @router.get("/projeto")
-async def projeto(
-    lat: float = Query(ge=-90, le=90),
-    lng: float = Query(ge=-180, le=180),
-    raio: int = Query(default=1500, ge=50, le=10000),
-    _sessao: TechnicianSession = Depends(get_current_session),
-) -> dict[str, Any]:
-    caminho = config.MAPA_PROJETO_PATH
-    if not caminho or not os.path.isfile(caminho):
+async def projeto(_sessao: TechnicianSession = Depends(_rede)) -> dict[str, Any]:
+    """Projeto completo, só para quem tem a tela Rede óptica."""
+    if not projeto_rede.existe():
         raise HTTPException(status_code=404, detail="Projeto da rede não configurado neste servidor.")
     try:
-        itens = _itens_do_projeto(caminho)
-    except (OSError, zipfile.BadZipFile, ElementTree.ParseError, ValueError):
+        lido = projeto_rede.ler()
+    except (OSError, *ERROS_LEITURA):
         raise HTTPException(status_code=500, detail="Não foi possível ler o projeto da rede.")
-    return {"success": True, "results": filtrar_por_raio(itens, lat, lng, raio)}
+    return {
+        "success": True,
+        "results": lido["itens"],
+        "atualizado_em": lido["data"].strftime("%Y-%m-%d %H:%M:%S"),
+        "versao": lido["versao"],
+    }
 
 
-def _itens_do_projeto(caminho: str) -> list[dict[str, Any]]:
-    chave = (caminho, os.path.getmtime(caminho))
-    if _cache["chave"] != chave:
-        with open(caminho, "rb") as arquivo:
-            _cache["itens"] = ler_projeto(arquivo.read())
-        _cache["chave"] = chave
-    return _cache["itens"]
-
-
-def ler_projeto(conteudo: bytes) -> list[dict[str, Any]]:
-    """KMZ (zip com um .kml dentro) ou KML puro."""
-    if conteudo[:2] == b"PK":
-        with zipfile.ZipFile(io.BytesIO(conteudo)) as kmz:
-            nomes = [n for n in kmz.namelist() if n.lower().endswith(".kml")]
-            if not nomes:
-                raise ValueError("KMZ sem arquivo .kml")
-            # doc.kml é o principal por convenção; senão, o primeiro.
-            principal = next((n for n in nomes if n.lower().endswith("doc.kml")), nomes[0])
-            conteudo = kmz.read(principal)
-    return ler_kml(conteudo)
-
-
-def ler_kml(conteudo: bytes) -> list[dict[str, Any]]:
-    raiz = ElementTree.fromstring(conteudo)
-    # Alguns exportadores não usam namespace — tira de todas as tags.
-    for elemento in raiz.iter():
-        if isinstance(elemento.tag, str) and elemento.tag.startswith(_KML):
-            elemento.tag = elemento.tag[len(_KML):]
-    cores = _cores_dos_estilos(raiz)
-    itens: list[dict[str, Any]] = []
-    _percorrer(raiz, "", cores, itens)
-    return itens
-
-
-def _cores_dos_estilos(raiz: ElementTree.Element) -> dict[str, str]:
-    cores: dict[str, str] = {}
-    for estilo in raiz.iter("Style"):
-        cor = _cor_do_estilo(estilo)
-        if estilo.get("id") and cor:
-            cores[estilo.get("id", "")] = cor
-    # StyleMap: usa o estilo "normal" (o "highlight" é só ao passar o mouse).
-    for mapa in raiz.iter("StyleMap"):
-        for par in mapa.iter("Pair"):
-            if (par.findtext("key") or "").strip() == "normal":
-                alvo = (par.findtext("styleUrl") or "").strip().lstrip("#")
-                if mapa.get("id") and alvo in cores:
-                    cores[mapa.get("id", "")] = cores[alvo]
-    return cores
-
-
-def _cor_do_estilo(estilo: ElementTree.Element) -> str | None:
-    for caminho in ("LineStyle/color", "PolyStyle/color", "IconStyle/color"):
-        cor = cor_kml(estilo.findtext(caminho))
-        if cor:
-            return cor
-    return None
-
-
-def cor_kml(valor: str | None) -> str | None:
-    """KML guarda a cor como aabbggrr; o navegador quer #rrggbb."""
-    texto = (valor or "").strip().lstrip("#")
-    if len(texto) != 8:
-        return None
+@router.get("/projeto/arquivo")
+async def baixar_projeto(request: Request, ctx: AuthContext = Depends(get_auth_context)) -> Response:
+    """KMZ do servidor já com os dados do Controllr nas CTOs (só admin). O arquivo do servidor não muda."""
+    if not permissoes.eh_admin(ctx.session.username):
+        raise HTTPException(403, "Só o admin baixa o projeto da rede.")
+    if not projeto_rede.existe():
+        raise HTTPException(status_code=404, detail="Projeto da rede não configurado neste servidor.")
+    dps = (await listar_dps(ctx))["results"]
     try:
-        int(texto, 16)
-    except ValueError:
-        return None
-    return f"#{texto[6:8]}{texto[4:6]}{texto[2:4]}".lower()
+        original = projeto_rede.conteudo()
+        itens = ler_projeto(original)
+        conteudo, ajustes = projeto_kmz.com_controllr(original, dps, projeto_rede.cores_das_ctos(itens))
+        # Confere o que vai sair: nada pode sumir do projeto.
+        if len(ler_projeto(conteudo)) != len(itens) + ajustes["nova"]:
+            raise ValueError("contagem diferente")
+        projeto_rede.registrar_download(ctx.session.username, projeto_rede.versao_de(original))
+    except (OSError, *ERROS_LEITURA):
+        raise HTTPException(500, "Não foi possível montar o arquivo do projeto.")
+    registrar_auditoria(request, ctx.session, "mapa.projeto_baixar", {"tamanho": len(conteudo), **ajustes})
+    return Response(
+        conteudo,
+        media_type="application/vnd.google-earth.kmz",
+        headers={"Content-Disposition": 'attachment; filename="SUPERSONIC.kmz"', "X-Ajustes": json.dumps(ajustes), "Cache-Control": "no-store"},
+    )
 
 
-def _percorrer(elemento: ElementTree.Element, pasta: str, cores: dict[str, str], itens: list[dict[str, Any]]) -> None:
-    for filho in elemento:
-        if filho.tag in ("Document", "Folder"):
-            nome = (filho.findtext("name") or "").strip()
-            _percorrer(filho, nome or pasta, cores, itens)
-        elif filho.tag == "Placemark":
-            itens.extend(_itens_do_placemark(filho, pasta, cores))
+@router.put("/projeto")
+async def enviar_projeto(
+    request: Request, session: TechnicianSession = Depends(get_current_session)
+) -> dict[str, Any]:
+    """Troca o KMZ do servidor (só admin). Corpo = o arquivo cru; 409 se o projeto mudou desde o último download."""
+    if not permissoes.eh_admin(session.username):
+        raise HTTPException(403, "Só o admin atualiza o projeto da rede.")
+    conteudo = bytearray()
+    async for pedaco in request.stream():
+        conteudo += pedaco
+        if len(conteudo) > TAMANHO_MAXIMO:
+            raise HTTPException(413, f"Arquivo maior que {TAMANHO_MAXIMO // 1024**2} MB.")
+    try:
+        ler_projeto(bytes(conteudo))
+    except ERROS_LEITURA:
+        raise HTTPException(400, "Arquivo inválido. Envie o KMZ ou KML exportado do Google Earth.")
+    itens = await _gravando(projeto_rede.substituir, bytes(conteudo), session.username)
+    registrar_auditoria(request, session, "mapa.projeto", {"tamanho": len(conteudo), "itens": itens})
+    return {"success": True, "itens": itens}
 
 
-def _itens_do_placemark(placemark: ElementTree.Element, pasta: str, cores: dict[str, str]) -> list[dict[str, Any]]:
-    nome = (placemark.findtext("name") or "").strip()
-    estilo = placemark.find("Style")
-    cor = _cor_do_estilo(estilo) if estilo is not None else None
-    if not cor:
-        cor = cores.get((placemark.findtext("styleUrl") or "").strip().lstrip("#"))
-    base = {"nome": nome, "pasta": pasta, "cor": cor}
-    itens = []
-    for geometria in placemark.iter():
-        if geometria.tag == "Point":
-            coords = coordenadas(geometria.findtext("coordinates"))
-            if coords:
-                itens.append({**base, "tipo": "ponto", "coords": coords[:1]})
-        elif geometria.tag == "LineString":
-            coords = coordenadas(geometria.findtext("coordinates"))
-            if len(coords) >= 2:
-                itens.append({**base, "tipo": "linha", "coords": coords})
-        elif geometria.tag == "Polygon":
-            coords = coordenadas(geometria.findtext("outerBoundaryIs/LinearRing/coordinates"))
-            if len(coords) >= 3:
-                itens.append({**base, "tipo": "poligono", "coords": coords})
-    return itens
+# ------------------------------------------------------------------ última alteração (admin)
+
+@router.get("/projeto/ultima")
+async def ultima_alteracao(session: TechnicianSession = Depends(get_current_session)) -> dict[str, Any]:
+    _admin(session)
+    return {"success": True, "ultima": await run_in_threadpool(projeto_rede.ultima_alteracao)}
 
 
-def coordenadas(texto: str | None) -> list[list[float]]:
-    """ "lng,lat[,alt] lng,lat[,alt] ..." do KML -> [[lat, lng], ...]."""
-    pontos = []
-    for trecho in (texto or "").split():
-        partes = trecho.split(",")
-        if len(partes) < 2:
-            continue
-        try:
-            lng, lat = float(partes[0]), float(partes[1])
-        except ValueError:
-            continue
-        pontos.append([round(lat, 7), round(lng, 7)])
-    return pontos
+class Desfazer(BaseModel):
+    id: str = Field(max_length=64)
 
 
-def filtrar_por_raio(itens: list[dict[str, Any]], lat: float, lng: float, raio_m: int) -> list[dict[str, Any]]:
-    """Itens cujo retângulo cruza o quadrado em volta do ponto (inclui cabo que só passa pela área)."""
-    dlat = raio_m / 111_320
-    dlng = raio_m / (111_320 * max(math.cos(math.radians(lat)), 0.01))
-    resultado = []
-    for item in itens:
-        lats = [p[0] for p in item["coords"]]
-        lngs = [p[1] for p in item["coords"]]
-        if min(lats) <= lat + dlat and max(lats) >= lat - dlat and min(lngs) <= lng + dlng and max(lngs) >= lng - dlng:
-            resultado.append(item)
-    return resultado
+@router.post("/projeto/desfazer")
+async def desfazer(
+    payload: Desfazer, request: Request, session: TechnicianSession = Depends(get_current_session)
+) -> dict[str, Any]:
+    """Volta o projeto para antes da última alteração. O Controllr não muda."""
+    _admin(session)
+    texto = await _gravando(projeto_rede.desfazer, payload.id)
+    registrar_auditoria(request, session, "mapa.projeto_desfazer", {"alteracoes": [{"rotulo": "Desfeito", "depois": texto}]})
+    return {"success": True}
+
+
+# ------------------------------------------------------------------ CTOs do Controllr -> projeto (admin)
+
+class Renomeada(BaseModel):
+    de: str = Field(max_length=100)
+    para: str = Field(max_length=100)
+
+
+class AplicarControllr(BaseModel):
+    # O que o admin viu na conferência; os valores vêm do Controllr, não do app.
+    ctos: list[str] = Field(default_factory=list, max_length=2000)
+    renomear: list[Renomeada] = Field(default_factory=list, max_length=200)
+    remover: list[str] = Field(default_factory=list, max_length=200)
+
+
+@router.post("/projeto/controllr")
+async def aplicar_controllr(
+    payload: AplicarControllr, request: Request, ctx: AuthContext = Depends(get_auth_context)
+) -> dict[str, Any]:
+    """Grava no projeto as diferenças escolhidas na conferência."""
+    _admin(ctx.session)
+    dps = {projeto_kmz.chave(d["name"]): d for d in (await listar_dps(ctx))["results"]}
+    if not dps:
+        raise HTTPException(409, "O Controllr não devolveu CTOs. Nada foi alterado.")
+    renomear = {r.de: r.para for r in payload.renomear}
+    if any(projeto_kmz.chave(n) in dps for n in [*payload.remover, *renomear]):
+        raise HTTPException(409, "Uma das CTOs ainda existe no Controllr. Confira novamente.")
+    if any(projeto_kmz.chave(para) not in dps for para in renomear.values()) or len(set(renomear.values())) != len(renomear):
+        raise HTTPException(409, "O Controllr mudou desde a conferência. Confira novamente.")
+    escolhidas = {projeto_kmz.chave(n) for n in [*payload.ctos, *renomear.values()]}
+
+    def aplicar() -> dict[str, int]:
+        no_projeto = {projeto_kmz.chave(n) for n in projeto_rede.cores_das_ctos(projeto_rede.ler()["itens"])}
+        if any(projeto_kmz.chave(para) in no_projeto for para in renomear.values()):
+            raise ErroProjeto("O projeto mudou desde a conferência. Confira novamente.")
+        texto = f"{payload.remover[0]} removida" if len(payload.remover) == 1 and not escolhidas else "CTOs atualizadas pelo Controllr"
+        return projeto_rede.aplicar_ctos(
+            ctx.session.username, texto, [d for k, d in dps.items() if k in escolhidas], renomear, payload.remover
+        )
+
+    if not projeto_rede.existe():
+        raise HTTPException(404, "Projeto da rede não configurado neste servidor.")
+    resumo = await _gravando(aplicar)
+    rotulos = {"posicao": "Posições", "portas": "Capacidades", "cor": "Cores", "nova": "CTOs novas", "renomeada": "CTOs renomeadas", "removida": "CTOs removidas"}
+    registrar_auditoria(request, ctx.session, "mapa.projeto_ctos", {
+        "alteracoes": [{"rotulo": rotulo, "depois": resumo[k]} for k, rotulo in rotulos.items() if resumo[k]],
+        "ctos": payload.ctos, "renomear": renomear, "remover": payload.remover,
+    })
+    return {"success": True, "ajustes": resumo}
+
+
+# ------------------------------------------------------------------ caixas de emenda
+
+class AlvoCeo(BaseModel):
+    nome: str = Field(max_length=100)
+    lat: float
+    lng: float
+
+
+class DadosCeo(BaseModel):
+    nome: str | None = Field(default=None, max_length=20)
+    descricao: str | None = Field(default=None, max_length=6000)
+    lat: float | None = Field(default=None, ge=-90, le=90)
+    lng: float | None = Field(default=None, ge=-180, le=180)
+    precisao_m: float | None = Field(default=None, ge=0, le=100_000)
+    origem: OrigemPosicao = "gps"
+
+
+class EdicaoCeo(DadosCeo):
+    alvo: AlvoCeo
+
+
+class ExclusaoCeo(BaseModel):
+    alvo: AlvoCeo
+
+
+def _dados_ceo(payload: DadosCeo) -> dict[str, Any]:
+    if (payload.lat is None) != (payload.lng is None):
+        raise HTTPException(400, "Informe latitude e longitude juntas.")
+    nome = (payload.nome or "").strip().upper() or None
+    if nome and not projeto_kmz.NOME_CEO.fullmatch(nome):
+        raise HTTPException(400, "Nome fora do padrão. Exemplo: SPE-CEO-18.")
+    descricao = None if payload.descricao is None else projeto_kmz.limpar_texto_ceo(payload.descricao)
+    if descricao and any(LINHA_SENSIVEL.search(linha) for linha in descricao.split("\n")):
+        raise HTTPException(400, "Não registre IP, VLAN, usuário ou senha na descrição.")
+    return {"nome": nome, "descricao": descricao, "lat": payload.lat, "lng": payload.lng}
+
+
+def _auditar_ceo(request: Request, ctx: AuthContext, acao: str, nome: str, linhas: list[dict[str, Any]]) -> None:
+    registrar_auditoria(request, ctx.session, f"mapa.ceo_{acao}", {"alteracoes": [{"rotulo": "Caixa", "depois": nome}, *linhas]})
+
+
+@router.post("/ceo/criar")
+async def criar_ceo(payload: DadosCeo, request: Request, ctx: AuthContext = Depends(_editor_ceo)) -> dict[str, Any]:
+    dados = _dados_ceo(payload)
+    if not dados["nome"] or dados["lat"] is None:
+        raise HTTPException(400, "Informe o nome e a posição.")
+    await _gravando(projeto_rede.ceo, ctx.session.username, "criar", None, dados)
+    _auditar_ceo(request, ctx, "criar", dados["nome"], [
+        {"rotulo": "Posição", "depois": _texto_posicao(dados["lat"], dados["lng"], payload.precisao_m, payload.origem)},
+        *([{"rotulo": "Descrição", "depois": dados["descricao"]}] if dados["descricao"] else []),
+    ])
+    return {"success": True}
+
+
+@router.post("/ceo/editar")
+async def editar_ceo(payload: EdicaoCeo, request: Request, ctx: AuthContext = Depends(_editor_ceo)) -> dict[str, Any]:
+    dados = _dados_ceo(payload)
+    if dados["nome"] is None and dados["descricao"] is None and dados["lat"] is None:
+        raise HTTPException(400, "Nada para alterar.")
+    antes = await _gravando(projeto_rede.ceo, ctx.session.username, "editar", payload.alvo.model_dump(), dados)
+    linhas: list[dict[str, Any]] = []
+    if dados["nome"] and dados["nome"] != antes["nome"]:
+        linhas.append({"rotulo": "Nome", "antes": antes["nome"], "depois": dados["nome"]})
+    if dados["lat"] is not None:
+        linhas.append({
+            "rotulo": "Posição",
+            "antes": f"{antes['lat']:.6f}, {antes['lng']:.6f}",
+            "depois": _texto_posicao(dados["lat"], dados["lng"], payload.precisao_m, payload.origem),
+        })
+    if dados["descricao"] is not None and dados["descricao"] != antes["descricao"]:
+        linhas.append({"rotulo": "Descrição", "antes": antes["descricao"], "depois": dados["descricao"] or "(vazia)"})
+    _auditar_ceo(request, ctx, "editar", dados["nome"] or antes["nome"], linhas)
+    return {"success": True}
+
+
+@router.post("/ceo/excluir")
+async def excluir_ceo(payload: ExclusaoCeo, request: Request, ctx: AuthContext = Depends(_editor_ceo)) -> dict[str, Any]:
+    antes = await _gravando(projeto_rede.ceo, ctx.session.username, "excluir", payload.alvo.model_dump(), {})
+    _auditar_ceo(request, ctx, "excluir", antes["nome"], [
+        {"rotulo": "Posição", "depois": f"{antes['lat']:.6f}, {antes['lng']:.6f}"},
+        *([{"rotulo": "Descrição", "depois": antes["descricao"]}] if antes["descricao"] else []),
+    ])
+    return {"success": True}

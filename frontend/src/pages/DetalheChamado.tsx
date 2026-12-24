@@ -1,5 +1,5 @@
-import { useEffect, useRef, useState, type ChangeEvent } from 'react'
-import { Link, useLocation, useParams } from 'react-router-dom'
+import { Fragment, useEffect, useRef, useState, type ChangeEvent } from 'react'
+import { Link, useLocation, useParams, useSearchParams } from 'react-router-dom'
 import { LuCamera, LuDownload, LuFileText, LuFileType, LuImage, LuMessageCircle, LuPaperclip, LuWrench, LuX } from 'react-icons/lu'
 import { comprimirImagem } from '../utils/imagem'
 import EstadoVazio from '../components/EstadoVazio'
@@ -16,28 +16,27 @@ import {
   type OperacaoDto,
   type TicketDto,
 } from '../api/client'
-import { formatarDataHora } from '../utils/formatacao'
+import { rotuloDia } from '../utils/formatacao'
+import { caminhoOs } from '../utils/minhasOs'
+import { useSessao } from '../auth/useSessao'
+import { ehImagem, ehVideo } from '../utils/anexos'
+import { EVENTO_FILA, ehFalhaDeRede, enfileirarAnexo, type DetalheEventoFila } from '../utils/filaAnexos'
 import './DetalheChamado.css'
 import { useFecharComVoltar } from '../hooks/useFecharComVoltar'
 
 const INTERVALO_ATUALIZACAO_MS = 10_000
+// Situação do chamado (aberto/fechado) muda pouco: lida a cada 6 rodadas.
+const RODADAS_DO_CHAMADO = 6
 
 interface Mensagem {
   opPk: number
   texto: string | null
   arquivo: string | null
   dataCriacao: string | null
+  autor: string | null
+  login: string | null
 }
 
-const EXTENSOES_IMAGEM = ['.jpg', '.jpeg', '.png', '.gif', '.webp', '.bmp', '.heic', '.heif']
-const EXTENSOES_VIDEO = ['.mp4', '.mov', '.3gp', '.avi', '.mkv', '.webm']
-
-function ehImagem(nome: string | null): boolean {
-  return !!nome && EXTENSOES_IMAGEM.some((ext) => nome.toLowerCase().endsWith(ext))
-}
-function ehVideo(nome: string | null): boolean {
-  return !!nome && EXTENSOES_VIDEO.some((ext) => nome.toLowerCase().endsWith(ext))
-}
 function ehPdf(nome: string | null): boolean {
   return !!nome && nome.toLowerCase().endsWith('.pdf')
 }
@@ -49,6 +48,8 @@ function converterOperacao(dto: OperacaoDto): Mensagem | null {
     texto: dto.op_desc?.trim() || null,
     arquivo: dto.op_file?.trim() || null,
     dataCriacao: dto.op_date_create ?? null,
+    autor: dto.op_client ? 'Cliente' : dto.user_name?.trim() || dto.user_username?.trim() || null,
+    login: dto.op_client ? null : (dto.user_username?.trim().toLowerCase() ?? null),
   }
 }
 
@@ -58,6 +59,8 @@ function DetalheChamadoConteudo() {
   const pk = Number(ticketPk)
   const location = useLocation()
   const { toast } = useToast()
+  const { tecnico } = useSessao()
+  const [params] = useSearchParams()
   const [texto, setTexto] = useState('')
   const [enviando, setEnviando] = useState(false)
   const [menuAnexoAberto, setMenuAnexoAberto] = useState(false)
@@ -69,6 +72,8 @@ function DetalheChamadoConteudo() {
   const estadoNavegacao = location.state as { chamado?: TicketDto } | null
   const [ticket, setTicket] = useState<TicketDto | null>(estadoNavegacao?.chamado ?? null)
   const fechado = !!ticket?.ticket_date_close
+  const [falhaTicket, setFalhaTicket] = useState(false)
+  const rodadaRef = useRef(0)
 
   const [temOs, setTemOs] = useState(false)
   const [mensagens, setMensagens] = useState<Mensagem[]>([])
@@ -88,11 +93,7 @@ function DetalheChamadoConteudo() {
 
   useEffect(() => {
     if (!Number.isFinite(pk)) return
-    if (!ticket) {
-      detalheTicket(pk)
-        .then((resposta) => setTicket(resposta.ticket))
-        .catch(() => {})
-    }
+    carregarTicket()
     listarOrdensServico({ ticketPk: pk, minhas: false, abertas: false, limit: 1 })
       .then((resposta) => setTemOs(resposta.results.length > 0))
       .catch(() => {})
@@ -103,6 +104,7 @@ function DetalheChamadoConteudo() {
     function aoMudarVisibilidade() {
       if (document.visibilityState === 'visible') {
         if (intervalo == null) {
+          carregarTicket()
           carregar(false)
           intervalo = setInterval(() => carregar(false), INTERVALO_ATUALIZACAO_MS)
         }
@@ -120,8 +122,18 @@ function DetalheChamadoConteudo() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [pk])
 
+  function carregarTicket() {
+    detalheTicket(pk)
+      .then((resposta) => {
+        setTicket(resposta.ticket)
+        setFalhaTicket(false)
+      })
+      .catch(() => setFalhaTicket(true))
+  }
+
   async function carregar(mostrarCarregando: boolean) {
     if (mostrarCarregando) setCarregando(true)
+    else if (++rodadaRef.current % RODADAS_DO_CHAMADO === 0) carregarTicket()
     try {
       const resposta = await listarMensagensTicket(pk)
       const dados = resposta.results
@@ -141,6 +153,17 @@ function DetalheChamadoConteudo() {
       if (mostrarCarregando) setCarregando(false)
     }
   }
+
+  // Anexo deste chamado saiu da fila: aparece na conversa.
+  useEffect(() => {
+    const aoMudarFila = (evento: Event) => {
+      const { ticketPk: doChamado, resultado } = (evento as CustomEvent<DetalheEventoFila>).detail
+      if (doChamado === pk && resultado === 'enviado') void carregar(false)
+    }
+    window.addEventListener(EVENTO_FILA, aoMudarFila)
+    return () => window.removeEventListener(EVENTO_FILA, aoMudarFila)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [pk])
 
   async function aoEnviarMensagem() {
     const valor = texto.trim()
@@ -164,13 +187,23 @@ function DetalheChamadoConteudo() {
     setMenuAnexoAberto(false)
     if (!original || enviando) return
     setEnviando(true)
+    // Foto grande é reduzida no aparelho antes de subir (utils/imagem.ts).
+    const arquivo = await comprimirImagem(original)
     try {
-      // Foto grande é reduzida no aparelho antes de subir (utils/imagem.ts).
-      await enviarAnexoTicket(pk, await comprimirImagem(original))
+      await enviarAnexoTicket(pk, arquivo)
       toast('Anexo enviado.', 'sucesso')
       await carregar(false)
       setTimeout(() => fimDaListaRef.current?.scrollIntoView({ block: 'end' }), 0)
     } catch (excecao) {
+      if (ehFalhaDeRede(excecao)) {
+        try {
+          await enfileirarAnexo(pk, arquivo)
+          toast('Sem conexão: o anexo ficou na fila e será enviado quando a conexão voltar.', 'info')
+        } catch {
+          toast('Sem conexão e não foi possível guardar o anexo. Tente novamente.')
+        }
+        return
+      }
       toast(excecao instanceof ApiError ? excecao.message : 'Não foi possível enviar o anexo.')
     } finally {
       setEnviando(false)
@@ -193,12 +226,15 @@ function DetalheChamadoConteudo() {
               </span>
             </div>
             {ticket.ticket_protocol && <p className="detalhe-chamado-linha-resumo">Protocolo: {ticket.ticket_protocol}</p>}
-            <p className="detalhe-chamado-linha-resumo">{ticket.category_name ?? 'Categoria não informada'}</p>
+            {/* Categoria igual ao título não se repete. */}
+            {ticket.category_name?.trim().toLowerCase() !== (ticket.ticket_title?.trim().toLowerCase() ?? '') && (
+              <p className="detalhe-chamado-linha-resumo">{ticket.category_name ?? 'Categoria não informada'}</p>
+            )}
           </div>
         )}
         {temOs && (
-          <Link to={`/os/${pk}`} className="detalhe-chamado-chip-os" viewTransition>
-            <LuWrench size={16} /> Ver Ordem de Serviço
+          <Link to={caminhoOs(pk, Number(params.get('os')) || null)} className="botao botao-secundario botao-pequeno detalhe-chamado-os" viewTransition>
+            <LuWrench size={16} /> Abrir a OS
           </Link>
         )}
       </header>
@@ -223,9 +259,15 @@ function DetalheChamadoConteudo() {
 
         {!carregando &&
           !erro &&
-          mensagens.map((op) => (
-            <div key={op.opPk} className="balao-linha linha-equipe">
-              <div className="balao balao-equipe">
+          mensagens.map((op, indice) => {
+            const dia = rotuloDia(op.dataCriacao)
+            const minha = !!op.login && op.login === tecnico?.username.trim().toLowerCase()
+            return (
+            <Fragment key={op.opPk}>
+            {dia && dia !== rotuloDia(mensagens[indice - 1]?.dataCriacao) && <p className="chamado-dia">{dia}</p>}
+            <div className={`balao-linha ${minha ? 'linha-minha' : 'linha-equipe'}`}>
+              <div className={`balao balao-equipe ${minha ? 'balao-minha' : ''}`}>
+                {!minha && op.autor && <strong className="balao-autor">{op.autor}</strong>}
                 {op.texto && <p className="balao-texto">{op.texto}</p>}
 
                 {op.arquivo && ehImagem(op.arquivo) && !semVisualizacao.has(op.arquivo) && (
@@ -265,12 +307,25 @@ function DetalheChamadoConteudo() {
                   </a>
                 )}
 
-                <span className="balao-data">{formatarDataHora(op.dataCriacao)}</span>
+                <span className="balao-data">{op.dataCriacao?.slice(11, 16)}</span>
               </div>
             </div>
-          ))}
+            </Fragment>
+            )
+          })}
         <div ref={fimDaListaRef} />
       </div>
+
+      {!ticket && falhaTicket && (
+        <div className="detalhe-chamado-envio detalhe-chamado-aviso" role="alert">
+          <span>Não foi possível carregar o chamado. Verificar a conexão para enviar mensagem.</span>
+          <button type="button" className="botao botao-secundario botao-pequeno" onClick={carregarTicket}>
+            Repetir
+          </button>
+        </div>
+      )}
+
+      {fechado && <p className="detalhe-chamado-envio detalhe-chamado-aviso">Chamado fechado: não recebe novas mensagens.</p>}
 
       {ticket && !fechado && (
         <form

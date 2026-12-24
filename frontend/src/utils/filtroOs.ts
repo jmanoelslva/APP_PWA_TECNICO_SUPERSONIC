@@ -5,7 +5,7 @@ import { osAtrasada } from './minhasOs'
 // Filtros da lista de OS já carregada.
 
 export type FiltroQuando = 'todas' | 'hoje' | 'atrasadas' | 'proximas'
-export type FiltroEtapa = 'todas' | 'agendada' | 'respondida' | 'iniciada'
+type FiltroEtapa = 'todas' | 'agendada' | 'respondida' | 'iniciada'
 
 export interface FiltroOs {
   busca: string
@@ -13,16 +13,19 @@ export interface FiltroOs {
   etapa: FiltroEtapa
   /** Tipo de serviço (task_name); vazio = todos. */
   tarefa: string
+  /** Login do responsável; vazio = todos. */
+  tecnico: string
 }
 
-export const FILTRO_VAZIO: FiltroOs = { busca: '', quando: 'todas', etapa: 'todas', tarefa: '' }
+export const FILTRO_VAZIO: FiltroOs = { busca: '', quando: 'todas', etapa: 'todas', tarefa: '', tecnico: '' }
 
 export function filtroAtivo(filtro: FiltroOs): boolean {
   return (
     filtro.busca.trim() !== '' ||
     filtro.quando !== 'todas' ||
     filtro.etapa !== 'todas' ||
-    filtro.tarefa !== ''
+    filtro.tarefa !== '' ||
+    filtro.tecnico !== ''
   )
 }
 
@@ -56,6 +59,12 @@ export function tarefasDaLista(ordens: OrdemServicoDto[]): string[] {
   return [...nomes].sort((a, b) => a.localeCompare(b, 'pt-BR'))
 }
 
+/** Responsáveis presentes na lista; mais de um só para quem vê as OS da equipe. */
+export function tecnicosDaLista(ordens: OrdemServicoDto[]): string[] {
+  const logins = new Set(ordens.map((os) => os.staff_username?.trim()).filter((n): n is string => !!n))
+  return [...logins].sort((a, b) => a.localeCompare(b, 'pt-BR'))
+}
+
 // Sem filtro "Minhas": a ACL do Controllr já só devolve ao técnico as OS dele.
 export function filtrarOs(ordens: OrdemServicoDto[], filtro: FiltroOs, agora: Date = new Date()): OrdemServicoDto[] {
   const hoje = dataParaFormatoServidor(agora).slice(0, 10)
@@ -70,6 +79,7 @@ export function filtrarOs(ordens: OrdemServicoDto[], filtro: FiltroOs, agora: Da
     if (filtro.quando === 'proximas' && !(dia > hoje)) return false
     if (filtro.etapa !== 'todas' && (os.etapa ?? 'agendada') !== filtro.etapa) return false
     if (filtro.tarefa && os.task_name?.trim() !== filtro.tarefa) return false
+    if (filtro.tecnico && os.staff_username?.trim() !== filtro.tecnico) return false
     if (palavras.length > 0) {
       const texto = textoDaOs(os)
       if (!palavras.every((p) => texto.includes(p))) return false

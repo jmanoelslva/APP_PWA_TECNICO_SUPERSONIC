@@ -1,5 +1,4 @@
 from decimal import Decimal, ROUND_HALF_UP
-from enum import Enum
 from pydantic import Field, field_validator
 from ...model import WSBaseModel
 
@@ -31,12 +30,3 @@ class DP(WSBaseModel):
     @field_validator('latitude', 'longitude', mode='before')
     def validate_decimal(cls, value: str) -> Decimal:
         return Decimal(value).quantize(Decimal('0.00000001'), rounding=ROUND_HALF_UP)
-
-class DPType(Enum):
-    GENERIC = 0
-    FTTP = 1
-    FTTB = 2
-    FTTD = 3
-    FTTH = 4
-    FTTN = 5
-    FTTC = 6

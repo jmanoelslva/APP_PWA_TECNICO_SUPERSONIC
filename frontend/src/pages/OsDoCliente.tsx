@@ -5,18 +5,20 @@ import { ApiError, listarOsDoCliente, type OrdemServicoDto } from '../api/client
 import EstadoErro from '../components/EstadoErro'
 import Skeleton from '../components/Skeleton'
 import { formatarDataHora } from '../utils/formatacao'
+import { caminhoOs } from '../utils/minhasOs'
 
-/** Todas as OS do cliente (abertas, encerradas e canceladas). Só para o admin (o servidor confere). */
+/** Todas as OS do cliente (abertas, fechadas e canceladas). Só para o admin (o servidor confere). */
 
-type Situacao = 'aberta' | 'encerrada' | 'cancelada'
+type Situacao = 'aberta' | 'finalizada' | 'fechada' | 'cancelada'
 
 function situacao(os: OrdemServicoDto): Situacao {
   if (os.op_date_cancel) return 'cancelada'
-  if (os.op_date_close) return 'encerrada'
+  if (os.op_date_close) return 'fechada'
+  if (os.etapa === 'finalizada') return 'finalizada'
   return 'aberta'
 }
 
-const ROTULO: Record<Situacao, string> = { aberta: 'Aberta', encerrada: 'Encerrada', cancelada: 'Cancelada' }
+const ROTULO: Record<Situacao, string> = { aberta: 'Aberta', finalizada: 'Finalizada', fechada: 'Fechada', cancelada: 'Cancelada' }
 
 export default function OsDoCliente({ clientPk }: { clientPk: number }) {
   const [ordens, setOrdens] = useState<OrdemServicoDto[] | null>(null)
@@ -55,9 +57,9 @@ export default function OsDoCliente({ clientPk }: { clientPk: number }) {
       {!erro &&
         ordens?.map((os) => {
           const s = situacao(os)
-          const quando = s === 'cancelada' ? os.op_date_cancel : s === 'encerrada' ? os.op_date_close : os.op_date_sched
+          const quando = s === 'cancelada' ? os.op_date_cancel : s === 'fechada' ? os.op_date_close : os.op_date_sched
           return (
-            <Link key={os.op_pk} to={`/os/${os.ticket_pk}`} className="detalhe-cliente-item detalhe-cliente-os" viewTransition>
+            <Link key={os.op_pk} to={caminhoOs(os.ticket_pk as number, os.op_pk)} className="detalhe-cliente-item detalhe-cliente-os" viewTransition>
               <div className="detalhe-cliente-os-texto">
                 <div className="detalhe-cliente-item-topo">
                   <strong>{os.task_name?.trim() || `OS #${os.op_pk}`}</strong>
@@ -71,7 +73,7 @@ export default function OsDoCliente({ clientPk }: { clientPk: number }) {
                 </p>
                 {quando && (
                   <p>
-                    {s === 'aberta' ? 'Agendada para' : s === 'encerrada' ? 'Encerrada em' : 'Cancelada em'} {formatarDataHora(quando)}
+                    {s === 'fechada' ? 'Fechada em' : s === 'cancelada' ? 'Cancelada em' : 'Agendada para'} {formatarDataHora(quando)}
                   </p>
                 )}
               </div>

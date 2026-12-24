@@ -5,7 +5,7 @@ import { motivoOffline } from './motivoOffline'
 import { instanteDaQueda } from './offline'
 
 // Só quem caiu há pouco pode estar num evento (a regra da PON usa 30 min).
-export const JANELA_RECENTES_MS = 60 * 60_000
+const JANELA_RECENTES_MS = 60 * 60_000
 
 export interface EventoPon {
   chave: string

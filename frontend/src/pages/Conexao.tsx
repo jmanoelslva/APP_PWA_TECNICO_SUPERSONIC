@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { LuWifi } from 'react-icons/lu'
 import {
@@ -60,7 +60,7 @@ export default function Conexao() {
 
   function buscarInicial() {
     if (cpePkParam) return buscarCpe({ cpe_pk: Number(cpePkParam) })
-    if (usernameParam) return buscarCpe({ username: usernameParam })
+    if (usernameParam) return buscarCpe({ username: usernameParam, exato: true })
     return buscarCpe({ contract_pk: Number(contractPkParam) })
   }
 
@@ -73,6 +73,10 @@ export default function Conexao() {
   const [sessaoLidaEm, setSessaoLidaEm] = useState<number | null>(null)
   const [onuResumo, setOnuResumo] = useState<OnuDto | null>(null)
   const [carregandoOnuResumo, setCarregandoOnuResumo] = useState(false)
+  const [falhaSessao, setFalhaSessao] = useState(false)
+  const [falhaOnu, setFalhaOnu] = useState(false)
+  // Resposta de uma leitura anterior (outro cliente) não entra na tela.
+  const leituraRef = useRef(0)
   const [dps, setDps] = useState<DpDto[]>([])
   const [aba, escolherAba] = useAbaLembrada(CHAVE_ABA, ABAS, cpePkParam ?? usernameParam ?? contractPkParam)
 
@@ -89,6 +93,8 @@ export default function Conexao() {
   }, [])
 
   useEffect(() => {
+    leituraRef.current++
+    setCpe(null)
     if (!temParametroInicial) {
       setCarregando(false)
       return
@@ -98,23 +104,28 @@ export default function Conexao() {
   }, [cpePkParam, usernameParam, contractPkParam])
 
   async function carregar() {
+    const leitura = ++leituraRef.current
     setCarregando(true)
     setErro(null)
     // Zera a sessão anterior antes da nova consulta.
     setSessao(null)
     setSessaoLidaEm(null)
     setOnuResumo(null)
+    setFalhaSessao(false)
+    setFalhaOnu(false)
     try {
       const resposta = await buscarInicial()
+      if (leitura !== leituraRef.current) return
       const cpeCarregado = resposta.results[0] ?? null
       setCpe(cpeCarregado)
       // Sem await: não trava o resto da tela.
       if (cpeCarregado?.pk != null) void carregarSessaoOnline(cpeCarregado.pk)
       if (cpeCarregado?.username) void carregarOnuResumo(cpeCarregado.username)
     } catch (excecao) {
+      if (leitura !== leituraRef.current) return
       setErro(excecao instanceof ApiError ? excecao.message : 'Não foi possível carregar os dados de conexão.')
     } finally {
-      setCarregando(false)
+      if (leitura === leituraRef.current) setCarregando(false)
     }
   }
 
@@ -123,28 +134,34 @@ export default function Conexao() {
   }
 
   async function carregarSessaoOnline(cpePk: number) {
+    const leitura = leituraRef.current
     setCarregandoSessao(true)
     try {
       const resposta = await buscarSessaoOnlineCpe(cpePk)
+      if (leitura !== leituraRef.current) return
       setSessao(resposta.results[0] ?? {})
+      setFalhaSessao(false)
       setSessaoLidaEm(Date.now())
     } catch (excecao) {
+      if (leitura !== leituraRef.current) return
+      setFalhaSessao(true)
       toast(excecao instanceof ApiError ? excecao.message : 'Não foi possível consultar a sessão online.')
     } finally {
-      setCarregandoSessao(false)
+      if (leitura === leituraRef.current) setCarregandoSessao(false)
     }
   }
 
   async function carregarOnuResumo(username: string) {
+    const leitura = leituraRef.current
     setCarregandoOnuResumo(true)
     try {
       const resposta = await buscarOnu({ username })
-      setOnuResumo(resposta.results[0] ?? null)
+      if (leitura === leituraRef.current) setOnuResumo(resposta.results[0] ?? null)
     } catch {
-      // Opcional: erro não trava a tela.
-      setOnuResumo(null)
+      // Erro não trava a tela.
+      if (leitura === leituraRef.current) setFalhaOnu(true)
     } finally {
-      setCarregandoOnuResumo(false)
+      if (leitura === leituraRef.current) setCarregandoOnuResumo(false)
     }
   }
 
@@ -201,7 +218,7 @@ export default function Conexao() {
             <CardCliente
               cpe={cpe}
               status={statusDoCliente({
-                contratos: [],
+                contratos: [cpe],
                 // {} = consultou e não há sessão; null = ainda consultando/falhou.
                 sessoes: [sessao == null ? null : Object.keys(sessao).length > 0],
               })}
@@ -219,10 +236,12 @@ export default function Conexao() {
                   sessao={sessao}
                   onu={onuResumo}
                   carregandoOnu={carregandoOnuResumo}
+                  falhaOnu={falhaOnu}
+                  falhaSessao={falhaSessao}
                   onAba={escolherAba}
                 />
                 {/* Sinal da ONU logo depois: é o que o técnico confere antes de tudo. */}
-                <CardOnuResumo onu={onuResumo} carregando={carregandoOnuResumo} />
+                <CardOnuResumo onu={onuResumo} carregando={carregandoOnuResumo} falhou={falhaOnu} />
                 <CardPppoe key={cpe.pk} cpe={cpe} />
                 <CardSessaoOnline
                   sessao={sessao}

@@ -32,12 +32,16 @@ export default function CardDiagnostico({
   sessao,
   onu,
   carregandoOnu,
+  falhaOnu,
+  falhaSessao,
   onAba,
 }: {
   cpe: CpeDto
   sessao: Record<string, unknown> | null
   onu: OnuDto | null
   carregandoOnu: boolean
+  falhaOnu: boolean
+  falhaSessao: boolean
   onAba: (aba: 'roteador' | 'cto' | 'historico') => void
 }) {
   const [quedas, setQuedas] = useState<ResumoQuedas | null>(null)
@@ -87,6 +91,8 @@ export default function CardDiagnostico({
     onu: carregandoOnu
       ? undefined
       : onu && { state: onu.state, rx: onu.omddm_rx_power, ultimaQuedaMotivo: onu.last_down_reason || ponAtual?.causa },
+    falhaOnu: falhaOnu && !onu,
+    falhaSessao,
     quedas,
     pon: ponAtual?.pon,
   })

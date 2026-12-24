@@ -1,8 +1,11 @@
 import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { useVoltarParaOs } from '../../hooks/useVoltarParaOs'
-import { LuLocateFixed, LuSave, LuX } from 'react-icons/lu'
+import { LuLocateFixed, LuMapPin, LuSave, LuX } from 'react-icons/lu'
 import { ApiError, atualizarDetalhesCpe, type CpeDto, type DpDto } from '../../api/client'
+import { GrupoBusca, ListaBusca } from '../../components/GruposBusca'
+import { CORES } from '../../utils/cores'
+import { linhaCto } from '../../utils/linhasBusca'
 import { useToast } from '../../components/Toast/useToast'
 import {
   distanciaMetros,
@@ -36,7 +39,7 @@ export default function CardCto({
 }) {
   const { toast } = useToast()
   // dpBusca é o texto do combobox; dpPk só muda ao escolher.
-  const [dpPk, setDpPk] = useState(cpe.dp_pk != null ? String(cpe.dp_pk) : '')
+  const [dpPk, setDpPk] = useState(cpe.dp_pk ? String(cpe.dp_pk) : '')
   const [dpBusca, setDpBusca] = useState(cpe.dp_name ?? '')
   const [dpListaAberta, setDpListaAberta] = useState(false)
   // Só o X da CTO tira a CTO; buscar sem escolher não muda nada.
@@ -58,7 +61,7 @@ export default function CardCto({
     setDpPk(String(sugerida.pk))
     setDpBusca(sugerida.name)
     if (portaDaUrl && /^\d+$/.test(portaDaUrl)) setDpPorta(portaDaUrl)
-    toast(`${sugerida.name}${portaDaUrl ? `, porta ${portaDaUrl},` : ''} escolhida no mapa. Confira e toque em Salvar CTO.`)
+    toast(`${sugerida.name}${portaDaUrl ? `, porta ${portaDaUrl},` : ''} escolhida no mapa. Confira e toque em Salvar CTO.`, 'info')
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [dpDaUrl, portaDaUrl, dps])
   const [salvando, setSalvando] = useState(false)
@@ -154,6 +157,7 @@ export default function CardCto({
         if (precisaoRuim) {
           toast(
             `Localização imprecisa (±${Math.round(precisaoM)} m). CTOs ordenadas pela sua distância — confira e selecione na lista.`,
+            'info',
           )
         } else if (maisProxima) {
           toast(
@@ -161,7 +165,7 @@ export default function CardCto({
             'sucesso',
           )
         } else {
-          toast('Nenhuma CTO cadastrada tem coordenada para comparar com sua localização.')
+          toast('Nenhuma CTO cadastrada tem coordenada para comparar com sua localização.', 'info')
         }
       }
     } catch (erro) {
@@ -177,19 +181,30 @@ export default function CardCto({
 
   async function salvar() {
     if (!cpe.pk) return
+    const tirar = retirarCto && !!cpe.dp_pk
+    // Nome digitado por inteiro vale como escolha.
+    const digitada = dpBusca.trim().toLowerCase()
+    const escolhida = dpPk.trim() || String(dps.find((dp) => dp.name.trim().toLowerCase() === digitada)?.pk ?? '')
+    // Sem CTO escolhida a porta iria para a antiga; só limpar uma porta sem CTO passa.
+    const soLimpaPorta = !cpe.dp_pk && !digitada && !dpPorta.trim() && !!cpe.dp_port
+    if (!tirar && !escolhida && !soLimpaPorta) {
+      toast('Escolha a CTO na lista antes de salvar.', 'info')
+      setDpListaAberta(true)
+      return
+    }
     setSalvando(true)
     try {
-      const tirar = retirarCto && cpe.dp_pk != null
       // dp_pk 0 tira a CTO (confirmado no Controllr); a porta vai junto.
-      const novoDpPk = tirar ? 0 : dpPk.trim() ? Number(dpPk.trim()) : undefined
+      const novoDpPk = tirar ? 0 : escolhida ? Number(escolhida) : undefined
       // Campo vazio (ou 0) com porta gravada: manda 0, que limpa a porta.
       const novaPorta = tirar ? (cpe.dp_port ? 0 : undefined) : dpPorta.trim() ? Number(dpPorta.trim()) : cpe.dp_port ? 0 : undefined
       await atualizarDetalhesCpe(cpe.pk, { dp_pk: novoDpPk, cpe_dp_port: novaPorta })
-      const dpEscolhida = dps.find((dp) => String(dp.pk) === dpPk.trim())
+      const dpEscolhida = dps.find((dp) => String(dp.pk) === escolhida)
       if (tirar) {
         onAtualizado({ dp_pk: undefined, dp_port: 0, dp_name: undefined })
         setRetirarCto(false)
       } else {
+        setDpPk(escolhida)
         onAtualizado({ dp_pk: novoDpPk, dp_port: novaPorta, dp_name: dpEscolhida?.name ?? cpe.dp_name })
       }
       toast(tirar ? 'CTO retirada da conexão.' : 'CTO atualizada.', 'sucesso')
@@ -211,7 +226,7 @@ export default function CardCto({
     <div className="conexao-card">
       <h2>CTO</h2>
       <div className="conexao-campo conexao-combobox">
-        <span>CTO</span>
+        <span>Nome da CTO</span>
         <div className="conexao-campo-valor">
           <input
             autoCapitalize="none"
@@ -231,7 +246,7 @@ export default function CardCto({
             onFocus={() => setDpListaAberta(true)}
             onBlur={() => setTimeout(() => setDpListaAberta(false), 150)}
           />
-          {dpBusca.trim() !== '' && (
+          {(dpBusca.trim() !== '' || (!!cpe.dp_pk && !retirarCto)) && (
             <button
               type="button"
               className="conexao-campo-limpar"
@@ -263,38 +278,28 @@ export default function CardCto({
           </span>
         )}
         {dpListaAberta && (
-          <ul className="conexao-combobox-lista">
-            {dpsFiltradas.length === 0 && <li className="conexao-combobox-vazio">Nenhuma CTO encontrada.</li>}
-            {dpsFiltradas.map((dp) => (
-              <li key={dp.pk}>
-                <button
-                  type="button"
-                  onMouseDown={(e) => e.preventDefault()}
-                  onClick={() => {
-                    ;(document.activeElement as HTMLElement | null)?.blur()
-                    setDpPk(String(dp.pk))
-                    setDpBusca(dp.name)
-                    setRetirarCto(false)
-                    setDpListaAberta(false)
-                  }}
-                >
-                  {dp.name}
-                  {dp.ativos != null && dp.limite != null && (
-                    <span className="conexao-combobox-distancia">
-                      {' '}
-                      ({dp.ativos}/{dp.limite})
-                    </span>
-                  )}
-                  {dp.distanciaM != null && (
-                    <span className="conexao-combobox-distancia"> — {formatarDistancia(dp.distanciaM)}</span>
-                  )}
-                </button>
-              </li>
-            ))}
-          </ul>
+          <ListaBusca>
+            {dpsFiltradas.length === 0 && <p className="lista-busca-aviso">Nenhuma CTO encontrada.</p>}
+            <GrupoBusca
+              titulo="CTOs"
+              seta={false}
+              icone={LuMapPin}
+              cor={CORES.conexao}
+              linhas={dpsFiltradas.map((dp) => ({
+                ...linhaCto(dp, dp.distanciaM != null && formatarDistancia(dp.distanciaM)),
+                aoTocar: () => {
+                  ;(document.activeElement as HTMLElement | null)?.blur()
+                  setDpPk(String(dp.pk))
+                  setDpBusca(dp.name)
+                  setRetirarCto(false)
+                  setDpListaAberta(false)
+                },
+              }))}
+            />
+          </ListaBusca>
         )}
       </div>
-      {retirarCto && cpe.dp_pk != null && (
+      {retirarCto && !!cpe.dp_pk && (
         <small className="conexao-combobox-precisao">Ao salvar, a conexão ficará sem CTO ({cpe.dp_name ?? cpe.dp_pk}).</small>
       )}
       <div className="conexao-campo">

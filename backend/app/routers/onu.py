@@ -42,7 +42,8 @@ def _corpo_busca_wizard(search_term: str, search_value: str, sort: str) -> str:
         "signal_max_limit": 128,
         "page": 1,
         "start": 0,
-        "limit": 15,
+        # PPPoE é por trecho e o exato é filtrado depois: 15 podia deixá-lo de fora.
+        "limit": 200 if search_term == "onu_wancfg_pppoe_username" else 15,
         "sort": sort,
         "dir": "ASC",
     }

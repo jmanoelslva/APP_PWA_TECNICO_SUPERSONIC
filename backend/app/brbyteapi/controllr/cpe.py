@@ -36,29 +36,5 @@ class ControllrCPE(BrByteAPIBase):
             return response.cast(CPECombo)
         return response
    
-    async def cpe_list_location(self, body: str) -> Response[dict[str, Any]]:
-        return await self.call_api_post('/aaa_ctl/cpe/list_location', body)
-    
-    async def cpe_create(self, body: str) -> Response[dict[str, Any]]:
-        return await self.call_api_post('/aaa_ctl/cpe/create', body)
-    
     async def cpe_update(self, body: str) -> Response[dict[str, Any]]:
         return await self.call_api_post('/aaa_ctl/cpe/update', body)
-    
-    async def get_enabled_cpe_with_circuit_id_authentication(self) -> list[dict[str, Any]]:
-        response = await self.call_api_post('/aaa_ctl/cpe/list_combo', 'where=[{"field":"contract_status","oper":6,"value":0},{"field":"AND"},{"field":"cpe_status","oper":5,"value":1},{"field":"AND"},{"field":"cpe_auth_type","oper":5,"value":4}]')
-        if response.success:
-            return response.results
-        return []
-        
-    async def set_cpe_dp(self, cpe_pk: int, dp_pk: int) -> bool:
-        response = await self.call_api_post('/aaa_ctl/cpe/update', f'cpe_pk={cpe_pk}&dp_pk={dp_pk}')
-        return response.success
-    
-    async def set_cpe_plan(self, cpe_pk: int, plan_pk: int) -> bool:
-        response = await self.call_api_post('/aaa_ctl/cpe/update', f'cpe_pk={cpe_pk}&plan_pk={plan_pk}')
-        return response.success
-    
-    async def set_cpe_free(self, cpe_pk: int, cpe_free: bool = True) -> bool:
-        response = await self.call_api_post('/aaa_ctl/cpe/update', f'cpe_pk={cpe_pk}&cpe_free={str(cpe_free).lower()}')
-        return response.success

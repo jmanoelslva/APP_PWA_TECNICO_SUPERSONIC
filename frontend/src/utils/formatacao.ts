@@ -243,3 +243,15 @@ export function formatarCep(cep: string | null | undefined): string {
   const d = soDigitos(cep)
   return d.length === 8 ? `${d.slice(0, 5)}-${d.slice(5)}` : cep ?? ''
 }
+
+/** "Hoje", "Ontem", "23/12" ou "23/12/2025" (outro ano), de "AAAA-MM-DD HH:mm:ss". */
+export function rotuloDia(data: string | null | undefined, agora: Date = new Date()): string {
+  const [ano, mes, dia] = (data ?? '').slice(0, 10).split('-')
+  if (!dia) return ''
+  const dias = Math.round(
+    (new Date(agora.getFullYear(), agora.getMonth(), agora.getDate()).getTime() - new Date(Number(ano), Number(mes) - 1, Number(dia)).getTime()) / 86_400_000,
+  )
+  if (dias === 0) return 'Hoje'
+  if (dias === 1) return 'Ontem'
+  return Number(ano) === agora.getFullYear() ? `${dia}/${mes}` : `${dia}/${mes}/${ano}`
+}

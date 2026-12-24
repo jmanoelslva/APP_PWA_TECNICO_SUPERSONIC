@@ -43,12 +43,13 @@ async def _controllr_sessao_viva(cookie: str) -> bool:
         ) as resposta:
             if resposta.status >= 400:
                 logger.warning("Liveness Controllr: HTTP %s", resposta.status)
-                return False
+                # Só recusa de autenticação desloga; erro do Controllr, não.
+                return resposta.status not in (401, 403)
             try:
                 corpo = await resposta.json(content_type=None)
             except Exception:
                 logger.warning("Liveness Controllr: resposta sem JSON válido")
-                return False
+                return True
             return bool(corpo.get("success", False))
     except Exception:
         logger.exception("Falha ao checar liveness da sessão do técnico no Controllr")

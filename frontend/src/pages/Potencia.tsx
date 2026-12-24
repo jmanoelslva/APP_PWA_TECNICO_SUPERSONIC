@@ -1,7 +1,9 @@
 import { useState } from 'react'
 import { LuCalculator } from 'react-icons/lu'
 import CabecalhoTela from '../components/CabecalhoTela'
+import PreencherCaminho from '../components/PreencherCaminho'
 import { CORES } from '../utils/cores'
+import type { CaminhoLido } from '../utils/caminhoOptico'
 import { TEXTO_SINAL_ONU } from '../utils/formatacao'
 import { PERDA_CONECTOR, PERDA_EMENDA, PERDA_KM_1490, PERDA_SPLITTER, calcularPotencia } from '../utils/potenciaOptica'
 import './Potencia.css'
@@ -20,6 +22,11 @@ function db(n: number): string {
   return n.toLocaleString('pt-BR', { minimumFractionDigits: 1, maximumFractionDigits: 2 }).replace('-', '−')
 }
 
+/** Valor lido para o campo: "-21,5", até duas casas. */
+function texto(n: number): string {
+  return String(Math.round(n * 100) / 100).replace('.', ',')
+}
+
 /** Calculadora de potência óptica: sinal esperado na ONU pelo caminho da fibra. */
 export default function Potencia() {
   const [potencia, setPotencia] = useState('3')
@@ -29,6 +36,15 @@ export default function Potencia() {
   const [conectores, setConectores] = useState('4')
   const [emendas, setEmendas] = useState('2')
   const [lido, setLido] = useState('')
+
+  // Campo sem dado volta ao padrão, para não herdar o do cliente anterior.
+  function preencher(c: CaminhoLido) {
+    setPotencia(c.potenciaOlt == null ? '3' : texto(c.potenciaOlt))
+    setSplitter1(c.splitter1 ?? '1:8')
+    setSplitter2(c.splitter2 ?? '1:8')
+    setDistancia(c.distanciaKm == null ? '1' : texto(c.distanciaKm))
+    setLido(c.lido == null ? '' : texto(c.lido))
+  }
 
   const r = calcularPotencia({
     potenciaOlt: numero(potencia) ?? 0,
@@ -42,6 +58,8 @@ export default function Potencia() {
   return (
     <div className="potencia-tela tela-entrada">
       <CabecalhoTela icone={LuCalculator} cor={CORES.ferramentas} titulo="Potência óptica" />
+
+      <PreencherCaminho aoPreencher={preencher} />
 
       <div className="potencia-card">
         <h2>Caminho da fibra</h2>

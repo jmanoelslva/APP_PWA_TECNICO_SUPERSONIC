@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import { LuCircleAlert, LuCircleCheck, LuCircleX, LuLoaderCircle } from 'react-icons/lu'
+import { LuCircleAlert, LuCircleCheck, LuCircleHelp, LuCircleX, LuLoaderCircle } from 'react-icons/lu'
 import type { ItemFechamento, SituacaoFechamento } from '../utils/fechamentoOs'
 import './ProntoParaFechar.css'
 
@@ -8,6 +8,7 @@ const ICONE: Record<SituacaoFechamento, ReactNode> = {
   atencao: <LuCircleAlert size={22} aria-label="Atenção" />,
   pendente: <LuCircleX size={22} aria-label="Pendente" />,
   verificando: <LuLoaderCircle size={22} aria-label="Consultando" />,
+  falha: <LuCircleHelp size={22} aria-label="Sem consulta" />,
 }
 
 /** "Antes de finalizar": itens certos em verde, os pendentes com atalho. */

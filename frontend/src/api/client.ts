@@ -200,7 +200,7 @@ export function buscarTecnicoAtual(): Promise<TecnicoDto> {
 // Clientes
 // ---------------------------------------------------------------------
 
-export interface ClienteDto {
+interface ClienteDto {
   client_pk?: number
   client_name?: string
   client_lastname?: string
@@ -230,7 +230,7 @@ export interface CpeComboDto {
   cpe_username?: string
 }
 
-export interface ItemContratoDto {
+interface ItemContratoDto {
   item_pk?: number
   contract_pk?: number
   item_name?: string
@@ -242,7 +242,7 @@ export interface ItemContratoDto {
 }
 
 // Comodato (stock_lend/list): roteador, ONU etc. vinculados ao contrato.
-export interface EquipamentoContratoDto {
+interface EquipamentoContratoDto {
   contract_item_pk?: number
   contract_pk?: number
   contract_item_description?: string | null
@@ -296,6 +296,8 @@ export interface BuscaClienteResultado {
 export interface BuscaClienteResponse {
   success: boolean
   results: BuscaClienteResultado[]
+  /** Há mais clientes com este nome do que os devolvidos. */
+  mais?: boolean
 }
 
 export function buscarClientes(filtros: { doc?: string; contrato?: string; nome?: string }): Promise<BuscaClienteResponse> {
@@ -323,6 +325,8 @@ export interface DetalheClienteResponse {
   enderecos: EnderecoDto[]
   cpes: CpeComboDto[]
   telefones: TelefoneDto[]
+  /** Listas que o Controllr recusou (vieram vazias por falha). */
+  falhas?: ('enderecos' | 'conexoes' | 'telefones' | 'contratos')[]
 }
 
 export function buscarDetalheCliente(clientPk: number): Promise<DetalheClienteResponse> {
@@ -420,10 +424,12 @@ export interface CpeDto {
 export interface BuscaCpeResponse {
   success: boolean
   results: CpeDto[]
+  /** Há mais conexões com este usuário do que as devolvidas. */
+  mais?: boolean
 }
 
 export function buscarCpe(
-  filtro: { client_pk?: number; contract_pk?: number; cpe_pk?: number; username?: string; dp_pk?: number },
+  filtro: { client_pk?: number; contract_pk?: number; cpe_pk?: number; username?: string; exato?: boolean; dp_pk?: number },
 ): Promise<BuscaCpeResponse> {
   return get<BuscaCpeResponse>('cpe/busca', filtro)
 }
@@ -580,12 +586,12 @@ export function editarDp(
     hub?: number
     numero?: number
   },
-): Promise<{ success: boolean }> {
+): Promise<{ success: boolean; projeto?: SituacaoNoProjeto }> {
   return post(`dp/${dpPk}/editar`, dados)
 }
 
 /** Exclui a CTO; o servidor recusa (409) se houver conexão gravada nas portas. */
-export function excluirDp(dpPk: number): Promise<{ success: boolean }> {
+export function excluirDp(dpPk: number): Promise<{ success: boolean; projeto?: SituacaoNoProjeto }> {
   return post(`dp/${dpPk}/excluir`, {})
 }
 
@@ -601,25 +607,120 @@ export function criarDp(dados: {
   precisao_m?: number
   origem?: OrigemPosicaoDp
   descricao?: string
-}): Promise<{ success: boolean; nome: string }> {
+}): Promise<{ success: boolean; nome: string; projeto?: SituacaoNoProjeto }> {
   return post('dp/criar', dados)
 }
 
-// Projeto da rede (KMZ do servidor): só o entorno. coords em [lat, lng].
+// Projeto da rede (KMZ do servidor), inteiro. coords em [lat, lng].
 export interface ItemProjetoDto {
   tipo: 'ponto' | 'linha' | 'poligono'
   nome: string
   pasta: string
   cor: string | null
   coords: [number, number][]
+  // Texto do KMZ, sem os dados de acesso às OLTs.
+  descricao?: string
 }
 
-export function buscarProjetoRede(
-  lat: number,
-  lng: number,
-  raio = 1500,
-): Promise<{ success: boolean; results: ItemProjetoDto[] }> {
-  return get<{ success: boolean; results: ItemProjetoDto[] }>('mapa/projeto', { lat, lng, raio })
+export interface ProjetoRedeResponse {
+  success: boolean
+  results: ItemProjetoDto[]
+  atualizado_em?: string
+  versao?: string
+}
+
+// CTO gravada no Controllr: o que houve com ela no projeto da rede (null = servidor sem projeto).
+export type SituacaoNoProjeto = 'atualizado' | 'igual' | 'fora' | 'falhou' | null
+
+// Exige a permissão Rede óptica.
+export function buscarProjetoRede(): Promise<ProjetoRedeResponse> {
+  return get<ProjetoRedeResponse>('mapa/projeto')
+}
+
+export interface AjustesProjeto {
+  posicao: number
+  portas: number
+  cor: number
+  nova: number
+  // Só no Controllr e sem ramal ou posição para entrar no projeto.
+  fora: number
+  renomeada: number
+  removida: number
+}
+
+// KMZ com os dados do Controllr nas CTOs (só admin).
+export async function baixarProjetoRede(): Promise<{ arquivo: Blob; ajustes: AjustesProjeto }> {
+  const response = await fetch(`${API_BASE}/mapa/projeto/arquivo`, {
+    credentials: 'include',
+    headers: await cabecalhosAcao('mapa/projeto/arquivo', false),
+    signal: AbortSignal.timeout(TEMPO_LIMITE_CONSULTA_MS),
+  })
+  if (!response.ok) await tratarResposta(response, 'mapa/projeto/arquivo')
+  return { arquivo: await response.blob(), ajustes: JSON.parse(response.headers.get('X-Ajustes') ?? '{}') as AjustesProjeto }
+}
+
+// Troca o KMZ do servidor (só admin).
+export async function enviarProjetoRede(arquivo: File): Promise<{ itens: number }> {
+  const response = await fetch(`${API_BASE}/mapa/projeto`, {
+    method: 'PUT',
+    credentials: 'include',
+    headers: { ...(await cabecalhosAcao('mapa/projeto', false)), 'Content-Type': 'application/octet-stream' },
+    body: arquivo,
+  })
+  return tratarResposta<{ itens: number }>(response, 'mapa/projeto')
+}
+
+/** Só admin: grava no projeto as diferenças vistas na conferência. Os valores saem do Controllr. */
+export function aplicarControllrNoProjeto(dados: {
+  ctos?: string[]
+  renomear?: { de: string; para: string }[]
+  remover?: string[]
+}): Promise<{ ajustes: AjustesProjeto }> {
+  return post('mapa/projeto/controllr', dados)
+}
+
+export interface AlteracaoProjeto {
+  id: string
+  quando: string
+  usuario: string
+  texto: string
+}
+
+// Só admin. null = nada para desfazer.
+export function buscarUltimaAlteracaoProjeto(): Promise<{ ultima: AlteracaoProjeto | null }> {
+  return get('mapa/projeto/ultima')
+}
+
+export function desfazerAlteracaoProjeto(id: string): Promise<{ success: boolean }> {
+  return post('mapa/projeto/desfazer', { id })
+}
+
+export interface DadosCeo {
+  nome?: string
+  descricao?: string
+  lat?: number
+  lng?: number
+  precisao_m?: number
+  origem?: OrigemPosicaoDp
+}
+
+// A caixa como estava na tela: se mudou no servidor, ele recusa (409).
+export interface AlvoCeo {
+  nome: string
+  lat: number
+  lng: number
+}
+
+export function criarCeo(dados: DadosCeo): Promise<{ success: boolean }> {
+  return post('mapa/ceo/criar', dados)
+}
+
+export function editarCeo(alvo: AlvoCeo, dados: DadosCeo): Promise<{ success: boolean }> {
+  return post('mapa/ceo/editar', { ...dados, alvo })
+}
+
+export function excluirCeo(alvo: AlvoCeo): Promise<{ success: boolean }> {
+  return post('mapa/ceo/excluir', { alvo })
 }
 
 // ---------------------------------------------------------------------
@@ -846,6 +947,16 @@ export function detalheTicket(ticketPk: number): Promise<{ success: boolean; tic
   return get(`suporte/tickets/${ticketPk}`)
 }
 
+/** Chamados fechados no período (só o admin). */
+export function listarSuportesFechados(filtro: {
+  de: string
+  ate: string
+  busca?: string
+  inicio?: number
+}): Promise<{ results: TicketDto[]; total: number; mais: boolean }> {
+  return get('suporte/fechados', filtro)
+}
+
 export interface OperacaoDto {
   op_pk?: number
   op_desc?: string
@@ -854,6 +965,9 @@ export interface OperacaoDto {
   op_type?: number
   op_code?: number
   op_client?: boolean
+  // Quem escreveu (staff_* é quem executa a OS).
+  user_username?: string
+  user_name?: string
   // Eventos de etapa da OS: op_os_pk = op_pk da OS raiz; a etapa vale pelo evento mais recente de cada tipo.
   op_os_pk?: number
   op_date_answer?: string
@@ -924,6 +1038,8 @@ export interface OrdemServicoDto {
   address_state?: string
   address_zipcode?: string
   address_completation?: string
+  address_latitude?: string | number | null
+  address_longitude?: string | number | null
 }
 
 export interface ListarOrdensServicoResponse {
@@ -1017,7 +1133,7 @@ export function buscarSinalInicioOs(
 // Coletor de OLTs: histórico de sinal, quedas e PON. A leitura atual é a do Controllr.
 // ---------------------------------------------------------------------
 
-export interface QuedaColetorDto {
+interface QuedaColetorDto {
   caiu_em: string | null
   hora_estimada: boolean
   motivo: string | null
@@ -1027,7 +1143,7 @@ export interface QuedaColetorDto {
   duracao_s: number | null
 }
 
-export interface PonColetorDto {
+interface PonColetorDto {
   porta: number | null
   total: number
   online: number
@@ -1261,7 +1377,7 @@ export interface TecnicoPermissao {
   acoes: Record<AcaoPermissao, boolean>
 }
 
-export interface AlteracaoPermissao {
+interface AlteracaoPermissao {
   quando: string
   por: string
   texto: string
@@ -1392,11 +1508,12 @@ export interface FirmwareItem {
   tamanho?: number
   /** Unix, segundos. */
   modificado?: number
+  observacao?: string
 }
 
 export interface FirmwaresResponse {
   itens: FirmwareItem[]
-  /** Enviar, criar pasta e renomear. */
+  /** Enviar, criar pasta, renomear, mover e escrever a observação. */
   pode_enviar: boolean
   pode_excluir: boolean
   max_mb: number
@@ -1417,6 +1534,14 @@ export function criarPastaFirmware(pai: string, nome: string): Promise<{ caminho
 
 export function renomearFirmware(caminho: string, nome: string): Promise<{ caminho: string }> {
   return post('firmwares/renomear', { caminho, nome })
+}
+
+export function moverFirmware(caminho: string, pasta: string): Promise<{ caminho: string }> {
+  return post('firmwares/mover', { caminho, pasta })
+}
+
+export function salvarObservacaoFirmware(caminho: string, texto: string): Promise<{ observacao: string }> {
+  return post('firmwares/observacao', { caminho, texto })
 }
 
 export function excluirFirmware(caminho: string): Promise<{ success: boolean }> {

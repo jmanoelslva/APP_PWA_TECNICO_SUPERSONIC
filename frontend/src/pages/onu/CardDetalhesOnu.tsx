@@ -184,7 +184,7 @@ export default function CardDetalhesOnu({
       </div>
       <div className="onu-linha">
         <span>Porta da CTO</span>
-        <strong>{onu.cpe_dp_port ?? '—'}</strong>
+        <strong>{onu.cpe_dp_port || '—'}</strong>
       </div>
     </div>
   )

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { FirmwareItem } from '../api/client'
-import { buscarFirmwares, existePasta, formatarTamanho, itensDaPasta, nomeValido } from './firmwares'
+import { buscarFirmwares, destinosPara, existePasta, formatarTamanho, itensDaPasta, nomeValido, selosDe, totalEncontrado } from './firmwares'
 
 const ITENS: FirmwareItem[] = [
   { caminho: 'Datacom', pasta: true },
@@ -18,10 +18,22 @@ describe('firmwares', () => {
     expect(itensDaPasta(ITENS, 'Datacom/DM956').map((i) => i.nome)).toEqual(['v3.4.0.bin', 'v3.10.0.bin'])
   })
 
-  it('busca só arquivos, por todas as palavras, sem acento', () => {
+  it('busca pastas e arquivos, por todas as palavras, sem acento', () => {
     expect(buscarFirmwares(ITENS, 'dm956 3.4').map((i) => i.caminho)).toEqual(['Datacom/DM956/v3.4.0.bin'])
-    expect(buscarFirmwares(ITENS, 'DÁTACOM').length).toBe(3)
+    expect(buscarFirmwares(ITENS, 'DÁTACOM').map((i) => i.caminho)).toEqual([
+      'Datacom', 'Datacom/leia.txt', 'Datacom/DM956/v3.4.0.bin', 'Datacom/DM956/v3.10.0.bin',
+    ])
+    expect(totalEncontrado(buscarFirmwares(ITENS, 'datacom'))).toBe('1 pasta e 3 firmwares')
     expect(buscarFirmwares(ITENS, '  ')).toEqual([])
+  })
+
+  it('selos pelo nome e destinos para mover', () => {
+    expect(selosDe('Datacom_DM956_v3.4.0_BETA.bin')).toEqual(['beta'])
+    expect(selosDe('Intelbras_GF1200_v1.10.6_INTERMEDIARIO.bin')).toEqual(['intermediario'])
+    expect(selosDe('Alphabeta_v1.bin')).toEqual([])
+    const [datacom] = itensDaPasta(ITENS, '')
+    expect(destinosPara(ITENS, datacom)).toEqual(['Intelbras'])
+    expect(destinosPara(ITENS, itensDaPasta(ITENS, 'Datacom/DM956')[0])).toEqual(['', 'Datacom', 'Intelbras'])
   })
 
   it('confere pasta, tamanho e nome', () => {

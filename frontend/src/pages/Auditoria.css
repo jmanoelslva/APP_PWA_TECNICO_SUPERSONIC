@@ -83,7 +83,7 @@
   align-items: center;
   gap: 4px;
   align-self: flex-start;
-  min-height: 32px;
+  min-height: 44px;
   font-size: 12px;
   font-weight: 600;
   color: var(--funcao-ir);
@@ -221,7 +221,10 @@
 
 /* Toque no valor filtra a auditoria por ele. */
 .auditoria-filtrar {
-  padding: 0;
+  display: inline-block;
+  min-width: 44px;
+  margin: -4px 0;
+  padding: 12px 0;
   border: 0;
   background: none;
   font: inherit;
@@ -283,8 +286,8 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 40px;
-  height: 40px;
+  width: 44px;
+  height: 44px;
   border: 0;
   border-radius: 50%;
   background: none;

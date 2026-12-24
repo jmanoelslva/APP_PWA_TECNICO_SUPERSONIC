@@ -48,15 +48,8 @@
   color: var(--cor-texto);
 }
 
-.detalhe-ordem-etapa-badge {
+.detalhe-ordem-topo .ticket-status-badge {
   flex-shrink: 0;
-  font-size: 12px;
-  font-weight: 800;
-  color: var(--cor-branco-fixo);
-  background: var(--cor-suporte);
-  border-radius: 12px;
-  padding: 4px 10px;
-  white-space: nowrap;
 }
 
 .detalhe-ordem-etapa-item {
@@ -182,7 +175,6 @@
 .detalhe-ordem-campo-valor strong {
   flex: 1;
   min-width: 0;
-  font-family: var(--fonte-mono);
   font-size: 13px;
 }
 
@@ -635,6 +627,7 @@
 .detalhe-ordem-dados {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
   gap: 6px 12px;
   margin: 0;
   font-size: 13px;
@@ -656,9 +649,28 @@
   text-overflow: ellipsis;
 }
 
-.detalhe-ordem-dados .detalhe-ordem-dado-codigo {
-  font-family: var(--fonte-mono);
-  font-weight: 500;
+/* Números da OS e do protocolo, lado a lado no fim do cartão; em tela estreita, um abaixo do outro. */
+.detalhe-ordem-numeros {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 4px 12px;
+  margin: 4px 0 0;
+  padding-top: 8px;
+  border-top: 1px solid var(--cor-borda-suave);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+
+.detalhe-ordem-numeros dt {
+  font-size: 12px;
+  color: var(--cor-texto-secundario);
+}
+
+.detalhe-ordem-numeros dd {
+  margin: 0;
+  color: var(--cor-texto);
+  white-space: nowrap;
 }
 
 .detalhe-ordem-dado-atraso {
@@ -807,19 +819,19 @@ html body:has(.detalhe-ordem-barra-acao) {
   background: color-mix(in srgb, var(--cor-erro) 14%, var(--cor-superficie));
 }
 
+/* Código copiável: o toque copia; ícone discreto ao lado. */
 .detalhe-ordem-lido {
   margin: 4px 0 10px;
   font-size: 12px;
   color: var(--cor-texto-secundario);
 }
 
-/* Código copiável: o toque copia; ícone discreto ao lado. */
 .detalhe-ordem-copiar {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  min-height: 32px;
-  margin: -6px -8px;
+  min-height: 40px;
+  margin: -4px -8px;
   padding: 0 8px;
   border: none;
   border-radius: 8px;
@@ -831,4 +843,54 @@ html body:has(.detalhe-ordem-barra-acao) {
 
 .detalhe-ordem-copiar svg {
   color: var(--cor-texto-terciario);
+}
+
+.detalhe-ordem-problema h2 {
+  margin: 0 0 4px;
+}
+
+.detalhe-ordem-problema .detalhe-ordem-descricao {
+  margin: 0;
+  font-size: 15px;
+}
+
+.detalhe-ordem-aviso {
+  margin: 0 0 8px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  font-size: 13px;
+  line-height: 1.4;
+  color: var(--cor-texto);
+  background: color-mix(in srgb, var(--cor-alerta) 14%, var(--cor-superficie));
+}
+
+.detalhe-ordem-cabecalho .detalhe-ordem-aviso {
+  margin: 0;
+}
+
+.detalhe-ordem-anexo-botoes + .detalhe-ordem-aviso {
+  margin: 12px 0 0;
+}
+
+.detalhe-ordem-leitura {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 10px;
+  font-size: 12px;
+  color: var(--cor-texto-secundario);
+}
+
+.detalhe-ordem-leitura .botao {
+  flex-shrink: 0;
+}
+
+.detalhe-ordem-anexos a {
+  color: inherit;
+  text-decoration: none;
+}
+
+.detalhe-ordem-ver-anexos {
+  margin-top: 12px;
 }

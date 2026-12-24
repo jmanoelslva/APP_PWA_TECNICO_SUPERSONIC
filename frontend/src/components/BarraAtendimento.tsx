@@ -5,11 +5,12 @@ import { useLocation, useNavigate } from 'react-router-dom'
 import { listarTodasOrdensServico, type OrdemServicoDto } from '../api/client'
 import { usePermissao } from '../auth/usePermissao'
 import { useFecharComVoltar } from '../hooks/useFecharComVoltar'
-import { quandoOs } from '../utils/minhasOs'
+import { caminhoOs, quandoOs } from '../utils/minhasOs'
 import { useToast } from './Toast/useToast'
 import {
   EVENTO_ATENDIMENTO,
   destinosAtendimento,
+  esquecerOs,
   lerAtendimento,
   mesmoAtendimento,
   osDoCliente,
@@ -62,20 +63,23 @@ export default function BarraAtendimento({ tela, dados }: { tela: TelaAtendiment
   const itens = ITENS.filter((item) => (item.tela === tela || destinos[item.tela]) && (item.tela !== 'financeiro' || pode('fin_ver')))
   if (!atual || itens.length < 2) return null
 
-  // OS sem chamado: procura as OS abertas do cliente.
+  // A OS guardada pode já ter sido fechada: confere nas OS abertas do cliente. Se a consulta falhar, abre a guardada.
   async function abrirOs(para: string) {
-    if (atual?.ticketPk != null || atual?.clientPk == null) {
+    if (atual?.clientPk == null) {
       navigate(para, { replace: true, viewTransition: true })
       return
     }
+    const lembrada = atual.ticketPk
     setBuscandoOs(true)
     try {
-      const escolha = osDoCliente(await listarTodasOrdensServico({ minhas: false, abertas: true }), atual.clientPk)
-      if (escolha.tipo === 'uma') navigate(`/os/${escolha.ticketPk}`, { replace: true, viewTransition: true })
+      const escolha = osDoCliente(await listarTodasOrdensServico({ minhas: false, abertas: true }), atual.clientPk, atual)
+      if (lembrada != null && !(escolha.tipo === 'uma' && escolha.ticketPk === lembrada)) esquecerOs(lembrada)
+      if (escolha.tipo === 'uma') navigate(caminhoOs(escolha.ticketPk, escolha.osPk), { replace: true, viewTransition: true })
       else if (escolha.tipo === 'varias') setEscolherOs(escolha.ordens)
-      else toast('Este cliente não tem OS em aberto.')
+      else toast('Este cliente não tem OS em aberto.', 'info')
     } catch {
-      toast('Não foi possível buscar as OS do cliente agora.')
+      if (lembrada != null) navigate(para, { replace: true, viewTransition: true })
+      else toast('Não foi possível buscar as OS do cliente agora.')
     } finally {
       setBuscandoOs(false)
     }
@@ -121,7 +125,7 @@ export default function BarraAtendimento({ tela, dados }: { tela: TelaAtendiment
             <h2>OS em aberto</h2>
             <ul>
               {escolherOs.map((os) => (
-                <li key={os.ticket_pk}>
+                <li key={os.op_pk ?? os.ticket_pk}>
                   <button
                     type="button"
                     onClick={() => {
@@ -131,7 +135,7 @@ export default function BarraAtendimento({ tela, dados }: { tela: TelaAtendiment
                         if (feito) return
                         feito = true
                         window.removeEventListener('popstate', trocar)
-                        navigate(`/os/${os.ticket_pk}`, { replace: true, state: { os }, viewTransition: true })
+                        navigate(caminhoOs(os.ticket_pk as number, os.op_pk), { replace: true, state: { os }, viewTransition: true })
                       }
                       window.addEventListener('popstate', trocar)
                       setTimeout(trocar, 400)

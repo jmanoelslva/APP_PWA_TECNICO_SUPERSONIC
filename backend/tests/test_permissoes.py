@@ -96,3 +96,16 @@ def test_rotas_admin_e_bloqueio_no_servidor(monkeypatch):
         assert r.status_code == 403 and "Desfazer etapa" in r.json()["detail"]
     finally:
         app.dependency_overrides.clear()
+
+
+def test_excecao_igual_ao_perfil_nao_aparece(monkeypatch):
+    monkeypatch.setattr(config, "ADMIN_USUARIOS", {"chefe"})
+    permissoes.visto("joao", "João")
+    ler = lambda: next(u for u in permissoes.estado()["usuarios"] if u["usuario"] == "joao")
+    permissoes.definir_excecao("chefe", "joao", "tela_rede", True)
+    assert ler()["excecoes"] == {"tela_rede": True}
+    permissoes.alterar_perfil("chefe", permissoes.PERFIL_INICIAL, "tela_rede", True)
+    assert ler()["excecoes"] == {} and ler()["acoes"]["tela_rede"]
+    # Desfazer no perfil não tira o acesso que o técnico já tinha.
+    permissoes.alterar_perfil("chefe", permissoes.PERFIL_INICIAL, "tela_rede", False)
+    assert ler()["excecoes"] == {"tela_rede": True} and permissoes.pode("joao", "tela_rede")

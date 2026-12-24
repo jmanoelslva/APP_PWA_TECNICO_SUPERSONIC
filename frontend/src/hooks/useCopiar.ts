@@ -7,7 +7,7 @@ export function useCopiar() {
     if (!valor) return
     try {
       await navigator.clipboard.writeText(valor)
-      toast(`${rotulo} copiado.`, 'sucesso')
+      toast(`${rotulo} ${rotulo.startsWith('Senha') ? 'copiada' : 'copiado'}.`, 'sucesso')
     } catch {
       toast('Não foi possível copiar.')
     }

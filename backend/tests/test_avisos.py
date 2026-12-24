@@ -38,7 +38,7 @@ def os_(pk, tecnico, **extra):
 def test_texto_com_endereco_sem_nome_do_cliente():
     agora = datetime(2026, 10, 5, 9, 0)
     aviso = avisos.texto_os(os_(7, "anderson", address="Rua B ", address_number=12, client_complete_name="Maria"), agora)
-    assert aviso == {"titulo": "Nova OS", "corpo": "Instalação — Rua B, 12 · hoje 14:00", "url": "/os/70", "tag": "os-7"}
+    assert aviso == {"titulo": "Nova OS", "corpo": "Instalação — Rua B, 12 · hoje 14:00", "url": "/os/70?os=7", "tag": "os-7"}
     assert "Maria" not in str(aviso)
     # Sem número: só a rua. Sem rua: cai para o bairro.
     assert avisos.texto_os(os_(7, "a", address="Rua B"), agora)["corpo"] == "Instalação — Rua B · hoje 14:00"

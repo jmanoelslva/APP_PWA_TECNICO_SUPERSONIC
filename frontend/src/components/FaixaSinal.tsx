@@ -2,8 +2,8 @@ import { formatarDbm, type NivelSinal } from '../utils/formatacao'
 import './FaixaSinal.css'
 
 // Escala da barra (dBm): abaixo de -30 ou acima de -8 o marcador fica na ponta.
-export const ESCALA_MIN = -30
-export const ESCALA_MAX = -8
+const ESCALA_MIN = -30
+const ESCALA_MAX = -8
 
 /** Posição (0–100%) do valor na barra, presa às pontas. */
 export function posicaoNaFaixa(rx: number): number {

@@ -2,7 +2,8 @@ import { useEffect, useState } from 'react'
 import { useRegisterSW } from 'virtual:pwa-register/react'
 import { useOnline } from '../hooks/useOnline'
 import { INTERVALO_VERIFICACAO_MS } from '../utils/atualizacaoApp'
-import { EVENTO_FILA, EVENTO_FILA_MUDOU, contarFila } from '../utils/filaAnexos'
+import { EVENTO_FILA, EVENTO_FILA_MUDOU, contarFila, type DetalheEventoFila } from '../utils/filaAnexos'
+import { useToast } from './Toast/useToast'
 import './StatusBanners.css'
 
 /** Anexos aguardando envio, recontados a cada entrada/saída da fila. */
@@ -29,6 +30,16 @@ function textoFila(n: number): string {
 export default function StatusBanners() {
   const online = useOnline()
   const naFila = useAnexosNaFila()
+  const { toast } = useToast()
+  // Em qualquer tela: anexo da fila que o servidor não aceitou.
+  useEffect(() => {
+    const avisar = (evento: Event) => {
+      const { ticketPk, resultado } = (evento as CustomEvent<DetalheEventoFila>).detail
+      if (resultado === 'descartado') toast(`Anexo do chamado #${ticketPk} recusado pelo servidor e retirado da fila. Anexe novamente.`)
+    }
+    window.addEventListener(EVENTO_FILA, avisar)
+    return () => window.removeEventListener(EVENTO_FILA, avisar)
+  }, [toast])
   const {
     needRefresh: [precisaAtualizar],
     updateServiceWorker,
@@ -54,19 +65,20 @@ export default function StatusBanners() {
     )
   }
 
-  if (naFila > 0) {
+  // Atualizar não perde a fila: ela fica guardada no aparelho.
+  if (precisaAtualizar) {
     return (
-      <div className="status-banner status-banner-fila" role="status">
-        {textoFila(naFila)}
+      <div className="status-banner status-banner-atualizar">
+        <span>Nova versão disponível{naFila > 0 && ` · ${textoFila(naFila)}`}</span>
+        <button onClick={() => updateServiceWorker(true)}>Atualizar</button>
       </div>
     )
   }
 
-  if (precisaAtualizar) {
+  if (naFila > 0) {
     return (
-      <div className="status-banner status-banner-atualizar">
-        <span>Nova versão disponível</span>
-        <button onClick={() => updateServiceWorker(true)}>Atualizar</button>
+      <div className="status-banner status-banner-fila" role="status">
+        {textoFila(naFila)}
       </div>
     )
   }
