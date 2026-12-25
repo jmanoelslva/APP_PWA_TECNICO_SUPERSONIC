@@ -413,6 +413,7 @@ export default function MapaCto({
             dps={dps}
             ctoSelecionada={dps.find((dp) => dp.pk === selecionadaPk)?.name ?? null}
             minhaLocalizacao={minhaLocalizacao}
+            precisaoM={precisaoM}
             foco={foco}
             trechos={trechos}
             onSelecionarCto={onSelecionar}

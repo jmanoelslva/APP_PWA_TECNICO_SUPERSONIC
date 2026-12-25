@@ -1,4 +1,4 @@
-import { lazy, Suspense, useState } from 'react'
+import { lazy, Suspense, useEffect, useState } from 'react'
 import { FaWhatsapp } from 'react-icons/fa'
 import { LuCheck, LuNavigation, LuTrash2, LuUnplug, LuUsers } from 'react-icons/lu'
 import { Link, useNavigate, useParams } from 'react-router-dom'
@@ -15,7 +15,7 @@ import { useConsulta } from '../../hooks/useConsulta'
 import { useProjetoRede } from '../../hooks/useProjetoRede'
 import { diaCurto, horaCurta, nomeCurto } from '../../utils/campoTexto'
 import { CORES } from '../../utils/cores'
-import { mensagemRompimento } from '../../utils/marcaRompimento'
+import { mensagemRompimento, soltarMarca } from '../../utils/marcaRompimento'
 import '../DetalheOrdemServico.css'
 
 const MapaPontos = lazy(() => import('../../components/MapaPontos'))
@@ -49,6 +49,10 @@ export default function Rompimento() {
   }
 
   const r = dados?.rompimento
+  const idConcluido = r?.concluido_em ? r.id : null
+  useEffect(() => {
+    if (idConcluido !== null) soltarMarca(idConcluido)
+  }, [idConcluido])
   if (!r) {
     return (
       <div className="campo-tela tela-entrada">
@@ -175,6 +179,7 @@ export default function Rompimento() {
                   setOcupado(true)
                   try {
                     await excluirRompimento(r.id)
+                    soltarMarca(r.id)
                     navigate('/rompimentos', { replace: true })
                   } catch (ex) {
                     toast(textoDoErro(ex, 'Não foi possível excluir.'))

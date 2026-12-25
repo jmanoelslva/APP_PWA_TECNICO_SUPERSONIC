@@ -7,6 +7,17 @@ e este projeto adere ao [Versionamento Semântico](https://semver.org/lang/pt-BR
 
 ## [Não lançado]
 
+## [1.51.0] - 2026-12-25
+
+### Adicionado
+
+- **Rompimento pelo OTDR, medição na rota do cabo:** em "Medido em", a localização do técnico ou um ponto escolhido no mapa (pino que se arrasta sobre o cabo), até a caixa de destino. A precisão do GPS entra na faixa provável; longe do cabo, não calcula.
+- **Rompimento pelo OTDR, dois na mesma rota:** quando as leituras dos dois lados não fecham com o projeto, marca os dois pontos e avisa. As marcas ficam no mapa até apagar ou fechar o app, e cada uma é registrada separadamente.
+
+### Alterado
+
+- **Rompimento pelo OTDR, conferências:** leitura que passa do fim mas cabe na reserva pode ser marcada no fim do cabo; leituras que somam mais que o cabo geram aviso; a marca sai do mapa quando o registro é concluído ou excluído.
+
 ## [1.50.0] - 2026-12-24
 
 ### Adicionado
@@ -1623,7 +1634,8 @@ aplicativo.
   inferior.
 - Link de Contrato na tela de ONU.
 
-[não lançado]: https://github.com/jmanoelslva/APP_PWA_TECNICO_SUPERSONIC/compare/v1.50.0...HEAD
+[não lançado]: https://github.com/jmanoelslva/APP_PWA_TECNICO_SUPERSONIC/compare/v1.51.0...HEAD
+[1.51.0]: https://github.com/jmanoelslva/APP_PWA_TECNICO_SUPERSONIC/compare/v1.50.0...v1.51.0
 [1.50.0]: https://github.com/jmanoelslva/APP_PWA_TECNICO_SUPERSONIC/compare/v1.48.0...v1.50.0
 [1.48.0]: https://github.com/jmanoelslva/APP_PWA_TECNICO_SUPERSONIC/compare/v1.46.0...v1.48.0
 [1.46.0]: https://github.com/jmanoelslva/APP_PWA_TECNICO_SUPERSONIC/compare/v1.45.0...v1.46.0

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { CpeDto, DpDto, ItemProjetoDto, MotivoOfflineDto } from '../api/client'
-import { cabosSeguintes, caixasDoCaminho, comprimento, lerMetros, localizarRompimento, metragemDivergente, pontosDoCabo, trechoEmComum, type Rompimento, type TrechoOtdr } from './cabosRede'
+import { caminhoInverso, cabosSeguintes, caixasDoCaminho, comprimento, lerMetros, localizarRompimento, metragemDivergente, pontosDoCabo, trechoEmComum, type Rompimento, type TrechoOtdr } from './cabosRede'
 import { diferencasCtos } from './projetoRede'
 import { quedasDeFibra, usuariosParaConferir } from './quedaFibra'
 
@@ -49,7 +49,16 @@ describe('rompimento pelo OTDR', () => {
   })
 
   it('avisa quando passa do fim do cabo', () => {
-    expect(localizarRompimento([de(0, true)], itens, 600)).toEqual({ excede: 100 })
+    expect(localizarRompimento([de(0, true)], itens, 600)).toEqual({ excede: 100, cabe: false })
+  })
+
+  it('passa do fim mas cabe na reserva: pode marcar no fim', () => {
+    // Da CTO-1.2 (333,6 m até o splitter, 41 m de reserva esperada e 55 m no cabo todo).
+    expect(localizarRompimento([de(1, true)], itens, 385)).toEqual({ excede: 10, cabe: true })
+    const r = local(localizarRompimento([de(1, true)], itens, 385, null, 0, true))
+    expect(r.ponto.lat).toBeCloseTo(0, 5)
+    expect(r.maximo).toBeCloseTo(333.6, 0)
+    expect(localizarRompimento([de(1, true)], itens, 500, null, 0, true)).toMatchObject({ cabe: false })
   })
 
   it('continua no cabo seguinte', () => {
@@ -64,6 +73,22 @@ describe('rompimento pelo OTDR', () => {
     const r = local(localizarRompimento([...caminho, opcoes[0].trecho], todos, 222))
     expect(r.cabo).toBe('X-H01-06FO-200M')
     expect(r.ponto.lng).toBeCloseTo(0.001, 4)
+  })
+
+  it('caminho inverso volta pela caixa e para na origem, também em dois cabos', () => {
+    const antes = item('X-H01-06FO-111M', 'DERIVACAO', [0.002, -0.001], [0.002, 0])
+    const todos = [...itens, antes]
+    const caminho: TrechoOtdr[] = [{ cabo: antes, de: 50, paraOFim: true, nomeDe: 'Local da medição' }, { cabo: lateral, de: 0, paraOFim: true }]
+    const cto = caixasDoCaminho(caminho, todos).find((c) => c.nome === 'X-CTO-1.4')!
+    const inverso = caminhoInverso(caminho, cto.distancia)
+    expect(inverso.map((t) => t.cabo.nome)).toEqual(['X-H01-06FO-200M', 'X-H01-06FO-111M'])
+    const caixas = caixasDoCaminho(inverso, todos)
+    expect(caixas[0]).toEqual({ nome: 'X-CTO-1.4', distancia: 0 })
+    expect(caixas[caixas.length - 1].nome).toBe('Local da medição')
+    expect(caixas[caixas.length - 1].distancia).toBeCloseTo(cto.distancia, 0)
+    const r = local(localizarRompimento(inverso, todos, 250))
+    expect(r.cabo).toBe('X-H01-06FO-111M')
+    expect(r.ponto.lng).toBeCloseTo(-0.00025, 4)
   })
 
   it('caixa conhecida estreita a faixa, antes e depois dela', () => {

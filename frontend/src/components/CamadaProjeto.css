@@ -239,6 +239,61 @@
   backdrop-filter: none;
 }
 
+/* Escondida durante a escolha do ponto no mapa. */
+.folha-fundo[hidden] {
+  display: none;
+}
+
+.projeto-escolha-ponto {
+  position: absolute;
+  right: 10px;
+  /* Acima da legenda e do botão de localização. */
+  bottom: 66px;
+  left: 10px;
+  max-width: 460px;
+  margin: 0 auto;
+  z-index: 1000;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: var(--cor-superficie);
+  box-shadow: 0 4px 14px rgb(0 0 0 / 35%);
+}
+
+.projeto-escolha-ponto > p:first-child {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--cor-texto);
+}
+
+.projeto-escolha-ponto .folha-projeto-resumo {
+  margin-top: 2px;
+  font-variant-numeric: tabular-nums;
+}
+
+.projeto-escolha-ponto .botao {
+  margin-top: 10px;
+}
+
+/* Pino da medição: a ponta fica no cabo e o dedo segura acima dela. */
+.projeto-marcador-pino {
+  cursor: grab;
+}
+
+.projeto-pino {
+  position: absolute;
+  top: 13px;
+  left: 7px;
+  box-sizing: border-box;
+  width: 34px;
+  height: 34px;
+  border: 3px solid #ffffff;
+  border-radius: 50% 50% 50% 0;
+  background: radial-gradient(circle, #ffffff 0 5px, #1a73e8 6px);
+  box-shadow: -2px 2px 5px rgb(0 0 0 / 45%);
+  transform: rotate(-45deg);
+}
+
 .form-rompimento label {
   display: block;
   margin-top: 10px;
