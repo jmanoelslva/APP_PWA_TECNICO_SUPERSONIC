@@ -7,26 +7,20 @@ e este projeto adere ao [Versionamento Semântico](https://semver.org/lang/pt-BR
 
 ## [Não lançado]
 
+## [1.51.0] - 2026-12-25
+
 ### Adicionado
 
 - **Backup** (Ferramentas › Admin, só admin): baixar os dados do app num arquivo só (`.bkp`) e importar depois de reinstalar. Mostra o que há no arquivo antes de confirmar, guarda uma cópia do estado anterior e reinicia o serviço sozinho.
 - **Senha de backup:** o arquivo é cifrado e recusado se tiver sido alterado ou estiver incompleto. Baixar, importar e trocar a senha pedem a senha do Controllr e ficam na Auditoria.
 - **Instalador:** pergunta o usuário administrador na primeira instalação.
-
-### Alterado
-
-- **Backup diário no MEGA:** com a senha definida, os dados vão no mesmo `.bkp` cifrado, com cópia íntegra do banco de campo mesmo com o app em uso. Firmwares seguem em arquivo separado.
-
-## [1.51.0] - 2026-12-25
-
-### Adicionado
-
 - **Rompimento pelo OTDR, medição na rota do cabo:** em "Medido em", a localização do técnico ou um ponto escolhido no mapa (pino que se arrasta sobre o cabo), até a caixa de destino. A precisão do GPS entra na faixa provável; longe do cabo, não calcula.
 - **Rompimento pelo OTDR, dois na mesma rota:** quando as leituras dos dois lados não fecham com o projeto, marca os dois pontos e avisa. As marcas ficam no mapa até apagar ou fechar o app, e cada uma é registrada separadamente.
 
 ### Alterado
 
 - **Rompimento pelo OTDR, conferências:** leitura que passa do fim mas cabe na reserva pode ser marcada no fim do cabo; leituras que somam mais que o cabo geram aviso; a marca sai do mapa quando o registro é concluído ou excluído.
+- **Backup diário no MEGA:** com a senha definida, os dados vão no mesmo `.bkp` cifrado, com cópia íntegra do banco de campo mesmo com o app em uso. Firmwares seguem em arquivo separado.
 
 ## [1.50.0] - 2026-12-24
 
