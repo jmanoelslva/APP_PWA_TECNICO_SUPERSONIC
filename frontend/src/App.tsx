@@ -30,6 +30,7 @@ const RedeOptica = lazy(() => import('./pages/RedeOptica'))
 const Login = lazy(() => import('./pages/Login'))
 const OnuStatus = lazy(() => import('./pages/OnuStatus'))
 const LogControllr = lazy(() => import('./pages/LogControllr'))
+const Backup = lazy(() => import('./pages/Backup'))
 const Permissoes = lazy(() => import('./pages/Permissoes'))
 const SuportesFechados = lazy(() => import('./pages/SuportesFechados'))
 const Suporte = lazy(() => import('./pages/Suporte'))
@@ -72,6 +73,7 @@ const ROTAS: { path: string; Tela: ComponentType; acao?: AcaoPermissao; comCopia
   { path: '/log-controllr', Tela: LogControllr },
   { path: '/suportes-fechados', Tela: SuportesFechados },
   { path: '/permissoes', Tela: Permissoes },
+  { path: '/backup', Tela: Backup },
   { path: '/mapa', Tela: MapaCtos, acao: 'tela_mapa' },
   { path: '/rede', Tela: RedeOptica, acao: 'tela_rede', comCopia: temCopiaRede },
   { path: '/rompimentos', Tela: Rompimentos, acao: 'tela_rede' },

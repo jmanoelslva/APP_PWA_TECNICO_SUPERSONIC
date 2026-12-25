@@ -7,6 +7,16 @@ e este projeto adere ao [Versionamento Semântico](https://semver.org/lang/pt-BR
 
 ## [Não lançado]
 
+### Adicionado
+
+- **Backup** (Ferramentas › Admin, só admin): baixar os dados do app num arquivo só (`.bkp`) e importar depois de reinstalar. Mostra o que há no arquivo antes de confirmar, guarda uma cópia do estado anterior e reinicia o serviço sozinho.
+- **Senha de backup:** o arquivo é cifrado e recusado se tiver sido alterado ou estiver incompleto. Baixar, importar e trocar a senha pedem a senha do Controllr e ficam na Auditoria.
+- **Instalador:** pergunta o usuário administrador na primeira instalação.
+
+### Alterado
+
+- **Backup diário no MEGA:** com a senha definida, os dados vão no mesmo `.bkp` cifrado, com cópia íntegra do banco de campo mesmo com o app em uso. Firmwares seguem em arquivo separado.
+
 ## [1.51.0] - 2026-12-25
 
 ### Adicionado

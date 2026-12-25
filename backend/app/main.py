@@ -7,7 +7,7 @@ from fastapi import FastAPI, HTTPException, Request
 from fastapi.exception_handlers import http_exception_handler
 from fastapi.middleware.cors import CORSMiddleware
 
-from . import leituras, renovacao, sessions, vigia_os
+from . import backup as copia, leituras, renovacao, sessions, vigia_os
 from .brbyteapi import sessao_http
 from .audit import registrar_falha
 from .config import APP_VERSION, CORS_ALLOW_ORIGINS, SESSION_COOKIE_NAME
@@ -15,6 +15,7 @@ from .routers import (
     auditoria,
     auth,
     avisos,
+    backup,
     campo_os,
     campo_rede,
     clientes,
@@ -50,6 +51,7 @@ if not _log_app.handlers:
 async def ciclo_de_vida(_app: FastAPI) -> AsyncIterator[None]:
     # Sessões gravadas antes do reinício: atualizar o app não derruba ninguém.
     sessions.carregar()
+    copia.limpar_trabalho()
     tarefa_renovacao = asyncio.create_task(renovacao.rodar())
     tarefa = asyncio.create_task(vigia_os.rodar()) if vigia_os.configurado() else None
     tarefa_leituras = asyncio.create_task(leituras.rodar()) if leituras.configurado() else None
@@ -103,6 +105,7 @@ app.add_middleware(
 app.include_router(auditoria.router)
 app.include_router(auth.router)
 app.include_router(avisos.router)
+app.include_router(backup.router)
 app.include_router(campo_os.router)
 app.include_router(campo_rede.router)
 app.include_router(clientes.router)

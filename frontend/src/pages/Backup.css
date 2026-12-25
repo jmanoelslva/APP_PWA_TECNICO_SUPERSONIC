@@ -1,0 +1,243 @@
+.backup-tela {
+  max-width: var(--largura-conteudo);
+  margin: 0 auto;
+  padding: 24px 20px 48px;
+}
+
+.backup-cartao {
+  margin: 0 0 12px;
+  padding: 16px;
+  border-radius: 16px;
+  background: var(--cor-superficie);
+  box-shadow: var(--sombra-card);
+}
+
+.backup-cartao h2,
+.backup-folha h2 {
+  margin: 0;
+  font-size: 17px;
+  font-weight: 800;
+}
+
+.backup-valor {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 10px;
+  margin: 8px 0 0;
+  font-size: 20px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.backup-valor[data-alerta='true'],
+.backup-nota.backup-alerta {
+  color: var(--cor-erro);
+}
+
+.backup-valor span,
+.backup-arquivo span {
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--cor-texto-secundario);
+}
+
+.backup-nota {
+  margin: 6px 0 0;
+  font-size: 14px;
+  line-height: 1.45;
+  color: var(--cor-texto-secundario);
+}
+
+.backup-cartao .botao {
+  margin-top: 16px;
+}
+
+.backup-envio {
+  margin-top: 16px;
+}
+
+.backup-envio-topo {
+  display: flex;
+  gap: 8px;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.backup-envio-topo span {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.backup-envio-topo strong {
+  font-variant-numeric: tabular-nums;
+  color: var(--cor-ferramentas);
+}
+
+.backup-envio-barra {
+  height: 6px;
+  margin-top: 8px;
+  border-radius: 3px;
+  background: var(--cor-borda-suave);
+  overflow: hidden;
+}
+
+.backup-envio-barra span {
+  display: block;
+  height: 100%;
+  background: var(--cor-ferramentas);
+  transform-origin: left;
+  transition: transform 0.2s ease-out;
+}
+
+.backup-lista {
+  padding: 0;
+  list-style: none;
+  overflow: hidden;
+}
+
+.backup-linha {
+  width: 100%;
+  min-height: 64px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 16px;
+  border: 0;
+  background: transparent;
+  color: var(--cor-texto);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+li + li > .backup-linha {
+  border-top: 1px solid var(--cor-borda-suave);
+}
+
+.backup-linha svg {
+  flex: none;
+  color: var(--cor-texto-secundario);
+}
+
+.backup-linha span {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.backup-linha small {
+  font-size: 13px;
+  color: var(--cor-texto-secundario);
+}
+
+@media (hover: hover) {
+  .backup-linha:hover {
+    background: color-mix(in srgb, var(--cor-texto) 4%, transparent);
+  }
+}
+
+.backup-reinicio {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 40px 24px;
+  text-align: center;
+}
+
+.backup-reinicio p {
+  margin: 0;
+  color: var(--cor-texto-secundario);
+}
+
+.backup-folha-sub {
+  display: flex;
+  gap: 8px;
+  margin: 8px 0 0;
+  font-size: 14px;
+  line-height: 1.45;
+  color: var(--cor-texto-secundario);
+}
+
+.backup-folha-sub svg {
+  flex: none;
+  margin-top: 1px;
+}
+
+.backup-campo {
+  margin-top: 16px;
+}
+
+.backup-campo label {
+  display: block;
+  margin-bottom: 8px;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.backup-campo small {
+  display: block;
+  margin-top: 6px;
+  font-size: 13px;
+  color: var(--cor-texto-secundario);
+}
+
+.backup-folha-erro {
+  margin: 12px 0 0;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--cor-erro);
+}
+
+.backup-folha-acoes {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin-top: 20px;
+}
+
+.backup-arquivo {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 12px 0 0;
+  overflow-wrap: anywhere;
+}
+
+.backup-folha .botao-largo {
+  margin-top: 16px;
+}
+
+.backup-folha .botao-fantasma {
+  margin-top: 4px;
+}
+
+.backup-resumo {
+  margin: 12px 0 0;
+}
+
+.backup-resumo div {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--cor-borda-suave);
+  font-size: 14px;
+}
+
+.backup-resumo dt {
+  color: var(--cor-texto-secundario);
+}
+
+.backup-resumo dd {
+  margin: 0;
+  font-weight: 700;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}

@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import type { IconType } from 'react-icons'
-import { LuArchive, LuCalculator, LuChartColumn, LuChevronRight, LuCopy, LuExternalLink, LuFileSearch, LuGauge, LuGlobe, LuHammer, LuHardDriveDownload, LuNetwork, LuPackage, LuRadar, LuScrollText, LuShieldCheck, LuTimer, LuTrendingDown, LuUnplug, LuWarehouse, LuZap } from 'react-icons/lu'
+import { LuArchive, LuCalculator, LuChartColumn, LuChevronRight, LuCopy, LuDatabaseBackup, LuExternalLink, LuFileSearch, LuGauge, LuGlobe, LuHammer, LuHardDriveDownload, LuNetwork, LuPackage, LuRadar, LuScrollText, LuShieldCheck, LuTimer, LuTrendingDown, LuUnplug, LuWarehouse, LuZap } from 'react-icons/lu'
 import { acessoAuditoria, ApiError, consultarMeuIp, type MeuIpResponse } from '../api/client'
 import { usePermissao } from '../auth/usePermissao'
 import { useSessao } from '../auth/useSessao'
@@ -120,6 +120,7 @@ export default function Ferramentas() {
           {podeAuditoria && <ItemInterno para="/auditoria" Icone={LuFileSearch} nome="Auditoria" descricao="Quem fez cada ação no app, e quando" />}
           {admin && <ItemInterno para="/log-controllr" Icone={LuScrollText} nome="Log do Controllr" descricao="Quem fez cada ação no Controllr, e quando" />}
           {admin && <ItemInterno para="/permissoes" Icone={LuShieldCheck} nome="Permissões" descricao="O que cada técnico vê e pode fazer no app" />}
+          {admin && <ItemInterno para="/backup" Icone={LuDatabaseBackup} nome="Backup" descricao="Baixar e importar os dados do app" />}
         </ul>
       )}
     </div>

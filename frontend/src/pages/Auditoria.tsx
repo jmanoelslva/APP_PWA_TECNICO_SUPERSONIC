@@ -251,6 +251,9 @@ const ACOES: { valor: string; rotulo: string; icone: IconType; cor: string }[] =
   { valor: 'auth.login', rotulo: 'Entrou no app', icone: LuLogIn, cor: CORES.textoSecundario },
   { valor: 'permissao.alterar', rotulo: 'Alterou permissão', icone: LuShieldCheck, cor: CORES.ferramentas },
   { valor: 'permissao.incluir', rotulo: 'Incluiu técnico em Permissões', icone: LuShieldCheck, cor: CORES.ferramentas },
+  { valor: 'backup.baixar', rotulo: 'Baixou backup', icone: LuDownload, cor: CORES.ferramentas },
+  { valor: 'backup.senha', rotulo: 'Alterou senha de backup', icone: LuShieldCheck, cor: CORES.ferramentas },
+  { valor: 'backup.importar', rotulo: 'Importou backup', icone: LuUpload, cor: CORES.erro },
   { valor: 'firmware.baixar', rotulo: 'Baixou firmware', icone: LuDownload, cor: CORES.ferramentas },
   { valor: 'firmware.enviar', rotulo: 'Enviou firmware', icone: LuUpload, cor: CORES.ferramentas },
   { valor: 'firmware.pasta', rotulo: 'Criou pasta de firmware', icone: LuFolderPlus, cor: CORES.ferramentas },
@@ -293,7 +296,7 @@ const ACOES: { valor: string; rotulo: string; icone: IconType; cor: string }[] =
 ]
 const POR_ACAO = Object.fromEntries(ACOES.map((a) => [a.valor, a]))
 // Ações que apagam algo: borda vermelha no cartão.
-const GRAVES = new Set(['onu.remover', 'endereco.excluir', 'os.cancelar', 'cto.excluir', 'chamado.excluir_anexo', 'chamado.excluir_mensagem', 'mapa.ceo_excluir', 'firmware.excluir', 'firmware.pasta_excluir', 'campo.foto_excluir', 'campo.rompimento_excluir', 'falha'])
+const GRAVES = new Set(['backup.importar', 'onu.remover', 'endereco.excluir', 'os.cancelar', 'cto.excluir', 'chamado.excluir_anexo', 'chamado.excluir_mensagem', 'mapa.ceo_excluir', 'firmware.excluir', 'firmware.pasta_excluir', 'campo.foto_excluir', 'campo.rompimento_excluir', 'falha'])
 
 // O backend filtra pelo prefixo da ação ("onu." pega todas da ONU).
 const GRUPOS_ACAO: { grupo: string; opcoes: { valor: string; rotulo: string }[] }[] = [
@@ -356,6 +359,7 @@ const GRUPOS_ACAO: { grupo: string; opcoes: { valor: string; rotulo: string }[] 
       { valor: 'auth.login', rotulo: 'Entradas no app' },
       { valor: 'permissao.', rotulo: 'Permissões' },
       { valor: 'firmware.', rotulo: 'Firmwares' },
+      { valor: 'backup.', rotulo: 'Backup' },
     ],
   },
   {

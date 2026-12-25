@@ -26,7 +26,7 @@ export function idxHistorico(): number {
 
 // Telas das abas: sem botão Voltar.
 const RAIZES = ['/', '/suporte', '/conexao', '/onu']
-const DO_MENU = /^\/(ferramentas\/.|estoque(\/setor)?$|rompimentos$|sinal|preventivas$|indicadores|auditoria|log-controllr|suportes-fechados|permissoes)/
+const DO_MENU = /^\/(ferramentas\/.|estoque(\/setor)?$|rompimentos$|sinal|preventivas$|indicadores|auditoria|log-controllr|suportes-fechados|permissoes|backup)/
 
 /** Destino do Voltar quando a tela foi aberta direto (aviso ou link); null = tela de aba. */
 export function telaAnterior(caminho: string): string | null {

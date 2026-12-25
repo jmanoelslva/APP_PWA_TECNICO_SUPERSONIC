@@ -1572,16 +1572,20 @@ export function excluirFirmware(caminho: string): Promise<{ success: boolean }> 
   return post('firmwares/excluir', { caminho })
 }
 
-/** XHR em vez de fetch: o fetch não informa o progresso do envio. Corpo = arquivo cru. */
 export function enviarFirmware(
   pasta: string,
   arquivo: File,
   aoProgresso: (fracao: number) => void,
   sinal?: AbortSignal,
 ): Promise<{ caminho: string; tamanho: number }> {
+  return enviarArquivo(`firmwares/arquivo${querystring({ pasta, nome: arquivo.name })}`, arquivo, aoProgresso, sinal)
+}
+
+/** XHR em vez de fetch: o fetch não informa o progresso do envio. Corpo = arquivo cru. */
+function enviarArquivo<T>(rota: string, arquivo: File, aoProgresso: (fracao: number) => void, sinal?: AbortSignal): Promise<T> {
   return new Promise((resolve, reject) => {
     const xhr = new XMLHttpRequest()
-    xhr.open('PUT', `${API_BASE}/firmwares/arquivo${querystring({ pasta, nome: arquivo.name })}`)
+    xhr.open('PUT', `${API_BASE}/${rota}`)
     xhr.withCredentials = true
     xhr.setRequestHeader('Content-Type', 'application/octet-stream')
     xhr.setRequestHeader('X-App', cabecalhoApp())
@@ -1594,13 +1598,13 @@ export function enviarFirmware(
         reject(new SessaoExpiradaError())
         return
       }
-      let corpo: { detail?: string; caminho?: string; tamanho?: number } = {}
+      let corpo: { detail?: string } = {}
       try {
         corpo = JSON.parse(xhr.responseText)
       } catch {
         // sem JSON: mensagem genérica abaixo
       }
-      if (xhr.status >= 200 && xhr.status < 300) resolve(corpo as { caminho: string; tamanho: number })
+      if (xhr.status >= 200 && xhr.status < 300) resolve(corpo as T)
       else
         reject(
           new ApiError(
@@ -1615,4 +1619,75 @@ export function enviarFirmware(
     sinal?.addEventListener('abort', () => xhr.abort())
     xhr.send(arquivo)
   })
+}
+
+// ---------------------------------------------------------------------
+// Backup (Ferramentas › Admin › Backup), só admin
+// ---------------------------------------------------------------------
+
+export interface EstadoBackup {
+  senha_definida: boolean
+  senha_minima: number
+  max_mb: number
+  /** Tamanho da cópia feita antes da última importação. */
+  copia_anterior: number | null
+  diario: { quando: string; tamanho: number } | null
+  /** Último arquivo gerado pela tela. */
+  download: { quando: string; usuario: string } | null
+  importacao: { quando: string; usuario: string; criado_em: string } | null
+}
+
+export interface BackupGerado {
+  token: string
+  nome: string
+  tamanho: number
+}
+
+export interface ResumoBackup {
+  versao: string
+  criado_em: string
+  tecnicos: number
+  fotos: number
+  projeto: boolean
+  meses_auditoria: number
+}
+
+export function lerBackup(): Promise<EstadoBackup> {
+  return get<EstadoBackup>('backup')
+}
+
+export function definirSenhaBackup(senha: string, senhaUsuario: string): Promise<{ success: boolean }> {
+  return put('backup/senha', { senha, senha_usuario: senhaUsuario })
+}
+
+export function gerarBackup(senhaUsuario: string, anterior: boolean): Promise<BackupGerado> {
+  return post('backup/gerar', { senha_usuario: senhaUsuario, anterior })
+}
+
+export function linkBaixarBackup(token: string): string {
+  return `${API_BASE}/backup/baixar${querystring({ token })}`
+}
+
+export function enviarBackup(arquivo: File, aoProgresso: (fracao: number) => void, sinal?: AbortSignal): Promise<{ tamanho: number }> {
+  return enviarArquivo('backup/arquivo', arquivo, aoProgresso, sinal)
+}
+
+export function descartarBackup(): Promise<{ success: boolean }> {
+  return del('backup/arquivo')
+}
+
+export function conferirBackup(senha: string): Promise<ResumoBackup> {
+  return post('backup/conferir', { senha })
+}
+
+export function importarBackup(senhaUsuario: string): Promise<{ reiniciando: boolean }> {
+  return post('backup/importar', { senha_usuario: senhaUsuario })
+}
+
+export async function servidorRespondendo(): Promise<boolean> {
+  try {
+    return (await fetch(`${API_BASE}/health`, { cache: 'no-store', signal: AbortSignal.timeout(3000) })).ok
+  } catch {
+    return false
+  }
 }

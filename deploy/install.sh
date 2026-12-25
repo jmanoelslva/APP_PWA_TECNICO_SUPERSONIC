@@ -374,10 +374,14 @@ fi
 if ! grep -q "^COLETOR_USUARIOS=" "$ENV_FILE"; then
   echo "COLETOR_USUARIOS=" >> "$ENV_FILE"
 fi
-# Admins da tela Permissões (vírgulas): têm todos os acessos. Vazio = ninguém abre Permissões.
+# Admins (vírgulas): têm todos os acessos. Vazio = ninguém abre Permissões nem Backup.
 if ! grep -q "^ADMIN_USUARIOS=" "$ENV_FILE"; then
-  echo "ADMIN_USUARIOS=" >> "$ENV_FILE"
-  warn "ADMIN_USUARIOS vazio em $ENV_FILE: ninguém abre Permissões até preencher."
+  echo "Administrador do app: usuário do Controllr que abre Permissões e Backup (vírgula separa mais de um)."
+  read -rp "Usuário administrador (Enter = ninguém): " ADMIN_USUARIOS
+  ADMIN_USUARIOS="$(echo "$ADMIN_USUARIOS" | tr -d ' ')"
+  [[ "$ADMIN_USUARIOS" =~ ^[A-Za-z0-9._@,-]*$ ]] || err "Usuário inválido: '$ADMIN_USUARIOS'."
+  echo "ADMIN_USUARIOS=$ADMIN_USUARIOS" >> "$ENV_FILE"
+  [ -n "$ADMIN_USUARIOS" ] || warn "ADMIN_USUARIOS vazio em $ENV_FILE: ninguém abre Permissões nem Backup até preencher."
 fi
 # Avisos de OS nova no celular (backend/app/vigia_os.py). Chaves do Web Push:
 # geradas uma vez só — trocar depois desliga os avisos de todos os celulares.
@@ -638,6 +642,8 @@ cat <<RESUMO
   Serviço:         systemctl status $SERVICE_NAME
   Logs do backend: journalctl -u $SERVICE_NAME -f
   Certificado:     renovação automática via certbot.timer
+
+  Reinstalação:    entre no app e importe o backup em Ferramentas > Admin > Backup
 
   Pra atualizar depois (novo código + rebuild), rode este mesmo script de
   novo — ele detecta o que já está feito e só refaz o que mudou (git

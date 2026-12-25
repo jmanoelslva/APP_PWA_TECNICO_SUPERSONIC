@@ -75,18 +75,22 @@ def _pasta() -> Path:
     return Path(config.AVISOS_DADOS_DIR)
 
 
+def caminho() -> Path:
+    return _pasta() / "campo.db"
+
+
 @contextmanager
 def conexao() -> Iterator[sqlite3.Connection]:
     """Uma transação por uso: grava ao sair, desfaz no erro."""
-    caminho = _pasta() / "campo.db"
+    arquivo = caminho()
     with _trava:
-        caminho.parent.mkdir(parents=True, exist_ok=True)
-        db = sqlite3.connect(caminho, timeout=10)
+        arquivo.parent.mkdir(parents=True, exist_ok=True)
+        db = sqlite3.connect(arquivo, timeout=10)
         try:
             db.row_factory = sqlite3.Row
-            if str(caminho) not in _prontos or not caminho.stat().st_size:
+            if str(arquivo) not in _prontos or not arquivo.stat().st_size:
                 db.executescript(_ESQUEMA)
-                _prontos.add(str(caminho))
+                _prontos.add(str(arquivo))
             with db:
                 yield db
         finally:

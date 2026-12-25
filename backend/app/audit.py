@@ -192,7 +192,7 @@ def registrar_auditoria(
 
 
 # Ações recusadas (erro do Controllr ou validação): só rotas que alteram algo; consultas por POST ficam de fora.
-_ROTAS_ACAO = re.compile(r"^(os|campo|cpe|onu|dp|enderecos|telefones|financeiro|permissoes|suporte/tickets/\d+/mensagens/\d+)(/|$)")
+_ROTAS_ACAO = re.compile(r"^(os|backup|campo|cpe|onu|dp|enderecos|telefones|financeiro|permissoes|suporte/tickets/\d+/mensagens/\d+)(/|$)")
 _ROTAS_CONSULTA = re.compile(r"^(cpe/offline/motivos|onu/portas-lan/atualizar|onu/historico/atualizar|onu/\d+/atualizar)$")
 
 

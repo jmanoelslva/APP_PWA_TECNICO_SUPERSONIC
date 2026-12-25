@@ -2,6 +2,8 @@ import os
 
 # Igual a "version" em frontend/package.json (SemVer, ver CHANGELOG.md).
 APP_VERSION = "1.51.0"
+# Identifica o backup (.bkp): arquivo de outra empresa não é importado.
+EMPRESA = "SUPERSONIC"
 
 # Porta administrativa do Controllr (8443), usada por todas as chamadas do técnico.
 CONTROLLR_URL = os.environ.get("CONTROLLR_URL", "https://controllr.provedorsupersonic.com.br:8443")
@@ -46,6 +48,11 @@ PERMISSOES_PATH = os.environ.get(
     "PERMISSOES_PATH",
     os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))), "config", "permissoes.json"),
 )
+
+# Pasta da configuração (backend.env, senha de backup) e limite do arquivo importado na tela Backup.
+CONFIG_DIR = os.path.dirname(PERMISSOES_PATH) or "."
+BACKEND_ENV_PATH = os.path.join(CONFIG_DIR, "backend.env")
+BACKUP_MAX_MB = int(os.environ.get("BACKUP_MAX_MB", "1024"))
 
 # Chave Fernet das sessões gravadas (gerada pelo install.sh); vazia = só memória.
 SESSOES_CHAVE = os.environ.get("SESSOES_CHAVE", "")
