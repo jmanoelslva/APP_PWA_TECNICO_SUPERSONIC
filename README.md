@@ -20,7 +20,7 @@ navegador nunca acessa o Controllr direto.
 - **Clientes offline:** lista e mapa com o motivo de cada queda (queda na PON, sem energia, sem sinal, falha OMCC, sem PPPoE), filtros por motivo e por CTO e aviso de queda na PON.
 - **Auditoria:** técnico, IP e ação; as ações de campo (OS, conexão, ONU, CTO e endereço) registram a localização do técnico. A permissão é pedida uma vez após o login e fica em Configurações › Localização.
 - **Outras telas:** Financeiro (atrasadas primeiro, conforme a permissão no Controllr), chamados de suporte e Ferramentas (Meu IP, potência óptica e firmwares para download; o admin e os técnicos com a permissão "Enviar firmware" ou "Excluir firmware" organizam os arquivos, gravados em `/opt/supersonic-tecnico/firmwares`, até `FIRMWARE_MAX_MB`, padrão 1024).
-- **Backup** (Ferramentas › Admin, só admin): baixa e importa os dados num `.bkp` cifrado com a senha de backup. Reinstalação: rodar `deploy/install.sh`, informar o usuário administrador, entrar e importar o arquivo. Sem o app: `python -m app.backup_cli abrir ARQUIVO.bkp PASTA_NOVA`, em `backend/`.
+- **Backup** (Ferramentas › Admin, só admin): backup diário no servidor, no MEGA, no Google Drive e em FTP, com horário e cópias por destino (serviço `supersonic-tecnico-envio`, código em `envio/`); baixa e importa os dados num `.bkp` cifrado com a senha de backup. As contas dos destinos não entram no arquivo: conectar de novo depois de reinstalar. Reinstalação: rodar `deploy/install.sh`, informar o usuário administrador, entrar e importar o arquivo. Sem o app: `python -m app.backup_cli abrir ARQUIVO.bkp PASTA_NOVA`, em `backend/`.
 - **Avisos de OS nova** no celular (Web Push).
 
 ## Estrutura

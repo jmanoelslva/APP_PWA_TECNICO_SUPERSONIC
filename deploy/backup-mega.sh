@@ -7,6 +7,12 @@
 set -euo pipefail
 umask 077
 
+# Com uma conta conectada na tela Backup, quem envia é o serviço supersonic-tecnico-envio.
+if compgen -G '/opt/supersonic-tecnico/backup/contas/rclone-*.conf' >/dev/null; then
+  echo "$(date '+%F %T') envio feito pelo serviço supersonic-tecnico-envio; nada a fazer aqui"
+  exit 0
+fi
+
 GUARDAR=7
 GUARDAR_FIRMWARES=2
 

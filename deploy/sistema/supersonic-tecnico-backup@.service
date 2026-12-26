@@ -1,0 +1,25 @@
+[Unit]
+Description=SUPERSONIC Técnico - atende um pedido da tela Backup
+CollectMode=inactive-or-failed
+
+[Service]
+User=supersonic-tecnico-envio
+Group=supersonic-tecnico-envio
+Environment=RCLONE_CACHE_DIR=/tmp/rclone HOME=/tmp
+StandardInput=socket
+StandardOutput=socket
+StandardError=journal
+ExecStart=/usr/bin/python3 -s -E -B /opt/supersonic-tecnico/envio/painel_backup.py
+RuntimeMaxSec=600
+NoNewPrivileges=yes
+ProtectSystem=strict
+ReadWritePaths=/opt/supersonic-tecnico/backup/estado /opt/supersonic-tecnico/backup/contas
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+RestrictSUIDSGID=yes
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX AF_NETLINK
+CapabilityBoundingSet=

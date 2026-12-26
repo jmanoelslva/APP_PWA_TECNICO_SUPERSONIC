@@ -1,13 +1,13 @@
-import { useCallback, useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
-import { LuArchiveRestore, LuChevronRight, LuDatabaseBackup, LuDownload, LuHistory, LuKeyRound, LuUpload } from 'react-icons/lu'
+import { useCallback, useEffect, useRef, useState } from 'react'
+import { LuArchiveRestore, LuCloud, LuDatabaseBackup, LuDownload, LuHistory, LuKeyRound, LuPlus, LuServer, LuUpload } from 'react-icons/lu'
 import {
-  ApiError,
   conferirBackup,
   definirSenhaBackup,
   descartarBackup,
   enviarBackup,
   gerarBackup,
   importarBackup,
+  fazerBackupAgora,
   lerBackup,
   linkBaixarBackup,
   servidorRespondendo,
@@ -17,19 +17,20 @@ import {
 } from '../api/client'
 import CabecalhoTela from '../components/CabecalhoTela'
 import EstadoErro from '../components/EstadoErro'
+import { Acoes, CampoSenha, Erro, Folha, Linha } from '../components/PartesBackup'
 import Skeleton from '../components/Skeleton'
 import Spinner from '../components/Spinner'
 import { useToast } from '../components/Toast/useToast'
-import { useFecharComVoltar } from '../hooks/useFecharComVoltar'
-import { diasSemBackup, erroNovaSenha, itensDoResumo } from '../utils/backup'
+import { mensagemErro as mensagem, useAcao } from '../hooks/useAcaoBackup'
+import { erroNovaSenha, itensDoResumo, nomeDestino, resumoEnvio, situacaoDestino } from '../utils/backup'
 import { CORES } from '../utils/cores'
 import { formatarTamanho } from '../utils/firmwares'
 import { formatarDataHora } from '../utils/formatacao'
+import { FolhaConectar, FolhaDestino } from './BackupDestinos'
 import './Backup.css'
 
-type Janela = 'senha' | 'baixar' | 'anterior' | 'importar'
+type Janela = 'senha' | 'baixar' | 'anterior' | 'importar' | 'novo'
 
-const mensagem = (ex: unknown, padrao: string) => (ex instanceof ApiError ? ex.message : padrao)
 const espera = (ms: number) => new Promise((r) => setTimeout(r, ms))
 
 /** Backup dos dados do app (só admin): baixar, importar e senha que cifra os arquivos. */
@@ -40,6 +41,8 @@ export default function Backup() {
   const [janela, setJanela] = useState<Janela | null>(null)
   const [envio, setEnvio] = useState<{ nome: string; fracao: number } | null>(null)
   const [reiniciando, setReiniciando] = useState(false)
+  const [destino, setDestino] = useState<string | null>(null)
+  const [pedindo, setPedindo] = useState(false)
   const seletor = useRef<HTMLInputElement>(null)
   const cancelar = useRef<AbortController | null>(null)
 
@@ -54,6 +57,33 @@ export default function Backup() {
     carregar()
     return () => cancelar.current?.abort()
   }, [carregar])
+
+  const servico = estado && !('falha' in estado.envio) ? estado.envio : null
+  const fazendo = !!servico && (servico.pedido || servico.andamento)
+  useEffect(() => {
+    if (!fazendo) return
+    const relogio = setInterval(() => void lerBackup().then(setEstado).catch(() => undefined), 4000)
+    return () => clearInterval(relogio)
+  }, [fazendo])
+
+  async function fazerAgora() {
+    setPedindo(true)
+    try {
+      await fazerBackupAgora()
+      setEstado(await lerBackup())
+    } catch (ex) {
+      toast(mensagem(ex, 'Não foi possível iniciar o backup.'), 'erro')
+    } finally {
+      setPedindo(false)
+    }
+  }
+
+  function concluirDestino(texto: string) {
+    setDestino(null)
+    setJanela(null)
+    toast(texto, 'sucesso')
+    carregar()
+  }
 
   async function enviar(arquivo: File) {
     if (estado && arquivo.size > estado.max_mb * 1024 * 1024) {
@@ -108,7 +138,7 @@ export default function Backup() {
     )
   }
 
-  const dias = estado ? diasSemBackup(estado.diario?.quando) : null
+  const resumo = servico && resumoEnvio(servico)
   return (
     <div className="backup-tela tela-entrada">
       {cabecalho}
@@ -121,27 +151,67 @@ export default function Backup() {
       ) : (
         <>
           <section className="backup-cartao">
-            <h2>Cópia diária no MEGA</h2>
-            <p className="backup-valor" data-alerta={dias === null || dias > 1}>
-              {estado.diario ? formatarDataHora(estado.diario.quando) : 'Nenhum envio registrado'}
-              {estado.diario && <span>{formatarTamanho(estado.diario.tamanho)}</span>}
-            </p>
-            {dias !== null && dias > 1 && <p className="backup-nota">Sem envio há {dias} dias. Verificar o registro no servidor.</p>}
-            <p className="backup-nota">Enviada pelo servidor todo dia às 5h40. Os firmwares têm cópia separada.</p>
-            {!estado.senha_definida && <p className="backup-nota backup-alerta">Sem senha de backup, a cópia segue sem cifra.</p>}
+            <h2>Backup diário</h2>
+            {'falha' in estado.envio ? (
+              <p className="backup-nota backup-alerta">{estado.envio.falha}</p>
+            ) : (
+              <>
+                <p className="backup-valor">
+                  {estado.envio.destinos.servidor?.quando ? formatarDataHora(estado.envio.destinos.servidor.quando) : 'Nenhum backup ainda'}
+                  {estado.envio.bytes && <span>{formatarTamanho(estado.envio.bytes)}</span>}
+                </p>
+                {resumo && <p className={`backup-nota${resumo.alerta ? ' backup-alerta' : ''}`}>{resumo.texto}</p>}
+                {estado.diario && Object.keys(estado.envio.contas).length === 0 && (
+                  <p className="backup-nota">
+                    Até conectar um destino, continua o envio anterior ao MEGA. Último: {formatarDataHora(estado.diario.quando)}.
+                  </p>
+                )}
+                {estado.senha_definida && (
+                  <button
+                    type="button"
+                    className="botao botao-primario botao-largo"
+                    disabled={pedindo || fazendo}
+                    aria-busy={pedindo || fazendo}
+                    onClick={() => void fazerAgora()}
+                  >
+                    <LuDatabaseBackup size={20} aria-hidden="true" />
+                    {pedindo || fazendo ? 'Fazendo backup…' : 'Fazer backup agora'}
+                  </button>
+                )}
+              </>
+            )}
           </section>
+
+          {servico && (
+            <ul className="backup-cartao backup-lista" aria-label="Onde o backup fica">
+              {['servidor', ...Object.keys(servico.contas)].map((d) => {
+                const { texto, alerta } = situacaoDestino(servico, d)
+                return (
+                  <Linha
+                    key={d}
+                    Icone={d === 'servidor' || d.startsWith('ftp') ? LuServer : LuCloud}
+                    nome={nomeDestino(d)}
+                    descricao={texto}
+                    alerta={alerta}
+                    onAbrir={() => setDestino(d)}
+                  />
+                )
+              })}
+              <Linha Icone={LuPlus} nome="Adicionar destino" descricao="MEGA, Google Drive ou servidor FTP" onAbrir={() => setJanela('novo')} />
+            </ul>
+          )}
 
           <section className="backup-cartao">
             <h2>Baixar backup</h2>
             <p className="backup-nota">Banco de campo, fotos, permissões, projeto da rede, auditoria e configurações, num arquivo cifrado.</p>
             {estado.senha_definida ? (
-              <button type="button" className="botao botao-primario botao-largo" onClick={() => setJanela('baixar')}>
+              <button type="button" className="botao botao-secundario botao-largo" onClick={() => setJanela('baixar')}>
                 <LuDownload size={20} aria-hidden="true" />
                 Baixar backup agora
               </button>
             ) : (
               <>
-                <p className="backup-nota">Para baixar, defina antes a senha de backup.</p>
+                <p className="backup-nota">Para baixar e para o backup diário, defina antes a senha de backup.</p>
                 <button type="button" className="botao botao-primario botao-largo" onClick={() => setJanela('senha')}>
                   <LuKeyRound size={20} aria-hidden="true" />
                   Definir senha de backup
@@ -227,6 +297,10 @@ export default function Backup() {
         </>
       )}
 
+      {servico && destino && (
+        <FolhaDestino key={destino} destino={destino} estado={servico} onFechar={() => setDestino(null)} onPronto={concluirDestino} />
+      )}
+      {janela === 'novo' && <FolhaConectar onFechar={() => setJanela(null)} onPronto={concluirDestino} />}
       {janela === 'senha' && estado && (
         <FolhaSenha
           estado={estado}
@@ -258,127 +332,6 @@ export default function Backup() {
       )}
     </div>
   )
-}
-
-function Linha({ Icone, nome, descricao, onAbrir }: { Icone: typeof LuHistory; nome: string; descricao: string; onAbrir: () => void }) {
-  return (
-    <li>
-      <button type="button" className="backup-linha" onClick={onAbrir}>
-        <Icone size={22} aria-hidden="true" />
-        <span>
-          <strong>{nome}</strong>
-          <small>{descricao}</small>
-        </span>
-        <LuChevronRight size={20} aria-hidden="true" />
-      </button>
-    </li>
-  )
-}
-
-function Folha({ titulo, ocupado, onFechar, onEnviar, children }: {
-  titulo: string
-  ocupado: boolean
-  onFechar: () => void
-  onEnviar: () => void
-  children: ReactNode
-}) {
-  // Com a operação em andamento, tocar fora não fecha.
-  const fechar = () => {
-    if (!ocupado) onFechar()
-  }
-  useFecharComVoltar(true, onFechar)
-  return (
-    <div className="backup-folha-fundo folha-fundo" onClick={fechar}>
-      <form
-        className="backup-folha folha"
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="backup-folha-titulo"
-        noValidate
-        onClick={(e) => e.stopPropagation()}
-        onSubmit={(e: FormEvent) => {
-          e.preventDefault()
-          if (!ocupado) onEnviar()
-        }}
-      >
-        <h2 id="backup-folha-titulo">{titulo}</h2>
-        {children}
-      </form>
-    </div>
-  )
-}
-
-function CampoSenha({ id, rotulo, ajuda, valor, onMudar, atual }: {
-  id: string
-  rotulo: string
-  ajuda?: string
-  valor: string
-  onMudar: (v: string) => void
-  /** Senha do Controllr: o navegador pode preencher. */
-  atual?: boolean
-}) {
-  return (
-    <div className="backup-campo">
-      <label htmlFor={id}>{rotulo}</label>
-      <input
-        id={id}
-        name={id}
-        className="campo"
-        type="password"
-        autoComplete={atual ? 'current-password' : 'new-password'}
-        aria-describedby={ajuda ? `${id}-ajuda` : undefined}
-        value={valor}
-        onChange={(e) => onMudar(e.target.value)}
-      />
-      {ajuda && (
-        <small id={`${id}-ajuda`}>{ajuda}</small>
-      )}
-    </div>
-  )
-}
-
-function Acoes({ ocupado, rotulo, rotuloOcupado, perigo, onFechar }: {
-  ocupado: boolean
-  rotulo: string
-  rotuloOcupado: string
-  perigo?: boolean
-  onFechar: () => void
-}) {
-  return (
-    <div className="backup-folha-acoes">
-      <button type="button" className="botao botao-secundario" disabled={ocupado} onClick={onFechar}>
-        Cancelar
-      </button>
-      <button type="submit" className={`botao ${perigo ? 'botao-perigo' : 'botao-primario'}`} disabled={ocupado} aria-busy={ocupado}>
-        {ocupado ? rotuloOcupado : rotulo}
-      </button>
-    </div>
-  )
-}
-
-const Erro = ({ texto }: { texto: string | null }) =>
-  texto ? (
-    <p className="backup-folha-erro" role="alert">
-      {texto}
-    </p>
-  ) : null
-
-/** Executa uma ação da folha guardando o erro ao lado dos campos. */
-function useAcao() {
-  const [ocupado, setOcupado] = useState(false)
-  const [erro, setErro] = useState<string | null>(null)
-  async function executar(acao: () => Promise<void>) {
-    setOcupado(true)
-    setErro(null)
-    try {
-      await acao()
-    } catch (ex) {
-      setErro(mensagem(ex, 'Falha de conexão. Tente novamente.'))
-    } finally {
-      setOcupado(false)
-    }
-  }
-  return { ocupado, erro, setErro, executar }
 }
 
 function FolhaSenha({ estado, onFechar, onSalva }: { estado: EstadoBackup; onFechar: () => void; onSalva: () => void }) {

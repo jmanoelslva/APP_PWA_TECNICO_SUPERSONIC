@@ -1,12 +1,31 @@
 import { describe, expect, it } from 'vitest'
-import { diasSemBackup, erroNovaSenha, itensDoResumo } from './backup'
+import type { EstadoEnvio } from '../api/client'
+import { erroNovaSenha, itensDoResumo, nomeDestino, proximoEnvio, resumoEnvio, situacaoDestino } from './backup'
+
+const envio = (destinos: EstadoEnvio['destinos']): EstadoEnvio => ({
+  ajustes: { servidor: { hora: 5 }, mega: { hora: 22, manter: 7 } },
+  contas: { mega: 'a@b.c' },
+  pedido: false,
+  andamento: false,
+  bytes: 1,
+  destinos,
+})
 
 describe('backup', () => {
-  it('conta dias inteiros desde o último envio', () => {
-    const agora = new Date('2026-12-25T09:00:00')
-    expect(diasSemBackup('2026-12-25 05:00:00', agora)).toBe(0)
-    expect(diasSemBackup('2026-12-23 05:00:00', agora)).toBe(2)
-    expect(diasSemBackup(undefined, agora)).toBeNull()
+  const agora = new Date('2026-12-25T09:00:00')
+
+  it('diz quando será o próximo envio', () => {
+    expect(proximoEnvio(envio({ servidor: { agendado: '2026-12-25' } }), 'servidor', agora)).toBe('Amanhã, às 05:40')
+    expect(proximoEnvio(envio({ servidor: { agendado: '2026-12-25', erro: 'x', tentativas: 1 } }), 'servidor', agora)).toBe('Em até 1 hora')
+    expect(proximoEnvio(envio({}), 'mega', agora)).toBe('Hoje, às 22:40')
+  })
+
+  it('aponta falha e atraso por destino', () => {
+    expect(nomeDestino('mega-2')).toBe('MEGA 2')
+    expect(situacaoDestino(envio({ mega: { quando: '2026-12-24 22:40:00', copias: 3 } }), 'mega', agora)).toEqual({ texto: 'Último: 24/12/2026 22:40, 3 cópias', alerta: false })
+    expect(situacaoDestino(envio({ mega: { quando: '2026-12-23 22:40:00' } }), 'mega', agora).alerta).toBe(true)
+    expect(resumoEnvio(envio({ mega: { erro: 'Sem conexão.' } }), agora)).toEqual({ texto: '1 destino precisa de atenção.', alerta: true })
+    expect(resumoEnvio({ ...envio({}), contas: {} }, agora).texto).toContain('Só neste servidor')
   })
 
   it('valida a senha nova na ordem dos campos', () => {

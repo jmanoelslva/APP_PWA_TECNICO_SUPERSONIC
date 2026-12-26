@@ -1,0 +1,9 @@
+[Unit]
+Description=SUPERSONIC Técnico - backup diário
+
+[Timer]
+# O horário é escolhido na tela; de hora em hora, o serviço confere se chegou.
+OnCalendar=*-*-* *:40:00
+
+[Install]
+WantedBy=timers.target

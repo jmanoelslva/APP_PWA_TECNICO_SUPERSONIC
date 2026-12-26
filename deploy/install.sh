@@ -76,6 +76,12 @@ fi
 # critério do install.sh do app cliente).
 NODE_MAJOR="24"
 PYTHON_BIN="python3"
+# Envio do backup ao MEGA, ao Google Drive e a FTP. O pacote do Debian é antigo demais para o MEGA.
+RCLONE_VERSAO="1.76.1"
+declare -A RCLONE_SHA=(
+  [amd64]="4518e2fe43af85d241153f03e85e0fc16f52d89c07425fc500cfa23b8b59d108"
+  [arm64]="9265560cfed1f2aad3f1db645cc807df1d635e7d0db276343f1f5d3dd94b9163"
+)
 
 # --------------------------------------------------------------------------
 # Saída formatada
@@ -478,6 +484,38 @@ if ! systemctl is-active --quiet "$SERVICE_NAME"; then
   err "O serviço $SERVICE_NAME não subiu — rode 'journalctl -u $SERVICE_NAME -n 50' para ver o erro."
 fi
 ok "Backend rodando em 127.0.0.1:$BACKEND_PORT (serviço $SERVICE_NAME)."
+
+# --------------------------------------------------------------------------
+# 10b. Backup diário (tela Ferramentas › Backup). Usuário próprio: o app não lê as contas dos destinos.
+# --------------------------------------------------------------------------
+instalar_rclone() { # a falha não impede o uso: só o envio aos destinos depende dele
+  local arq tmp atual
+  atual="$(dpkg-query -W -f='${Version}' rclone 2>/dev/null || true)"
+  if [ -n "$atual" ] && dpkg --compare-versions "$atual" ge "$RCLONE_VERSAO"; then return 0; fi
+  arq="$(dpkg --print-architecture)"
+  if [ -z "${RCLONE_SHA[$arq]:-}" ]; then warn "Sem rclone para $arq: o envio do backup não vai funcionar."; return 0; fi
+  tmp="$(mktemp -d)"
+  if curl -fsSL "https://downloads.rclone.org/v$RCLONE_VERSAO/rclone-v$RCLONE_VERSAO-linux-$arq.deb" -o "$tmp/rclone.deb"; then
+    echo "${RCLONE_SHA[$arq]}  $tmp/rclone.deb" | sha256sum -c --quiet - || err "O arquivo do rclone não confere com o esperado."
+    dpkg -i "$tmp/rclone.deb" >/dev/null
+    ok "rclone $RCLONE_VERSAO instalado."
+  else
+    warn "O rclone não foi baixado: o envio do backup não vai funcionar. Rode o instalador de novo quando houver internet."
+  fi
+  rm -rf "$tmp"
+}
+info "Configurando o backup diário..."
+ENVIO_USER="$SERVICE_USER-envio"
+id -u "$ENVIO_USER" >/dev/null 2>&1 \
+  || useradd --system --user-group --no-create-home --home-dir /nonexistent --shell /usr/sbin/nologin "$ENVIO_USER"
+install -d -o root -g root -m 755 "$INSTALL_DIR/backup"
+install -d -o "$ENVIO_USER" -g "$ENVIO_USER" -m 700 "$INSTALL_DIR/backup/contas" "$INSTALL_DIR/backup/estado"
+install -d -o root -g "$ENVIO_USER" -m 750 "$INSTALL_DIR/backup/gerado"
+instalar_rclone
+install -m 644 "$INSTALL_DIR"/deploy/sistema/supersonic-tecnico-* /etc/systemd/system/
+systemctl daemon-reload
+systemctl enable --quiet --now supersonic-tecnico-backup.socket supersonic-tecnico-envio.path supersonic-tecnico-envio.timer
+ok "Backup diário pronto (destinos e horários em Ferramentas > Admin > Backup)."
 
 # --------------------------------------------------------------------------
 # 11. Build do frontend

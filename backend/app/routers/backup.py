@@ -8,14 +8,14 @@ import threading
 import time
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Any
+from typing import Any, Literal
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import FileResponse
 from pydantic import BaseModel, Field
 
-from .. import backup, config, limite_login, permissoes
+from .. import backup, config, envio_backup, limite_login, permissoes
 from ..audit import obter_ip_origem, registrar_auditoria
 from ..brbyteapi.controllr.login import ControllrLogin
 from ..deps import encerrar_sessao_controllr, get_current_session
@@ -129,7 +129,17 @@ async def ler(_: TechnicianSession = Depends(_admin)) -> dict[str, Any]:
         "download": None,
         "importacao": None,
         **backup.situacao(),
+        "envio": await run_in_threadpool(_ler_envio),
     }
+
+
+def _ler_envio() -> dict[str, Any]:
+    if not envio_backup.instalado():
+        return {"falha": "Serviço de backup não instalado. Rode o instalador no servidor."}
+    try:
+        return envio_backup.pedir("estado", 10)
+    except envio_backup.FalhaEnvio as e:
+        return {"falha": str(e)}
 
 
 @router.put("/senha")
@@ -251,3 +261,90 @@ async def importar(dados: Confirmacao, request: Request, session: TechnicianSess
             _descartar()
         registrar_auditoria(request, session, "backup.importar", {"descricao": f"Backup de {feito.manifesto['criado_em']} (versão {feito.manifesto['versao']})"})
     return {"reiniciando": _reiniciar()}
+
+
+# ------------------------------------------------------------------ destinos do backup diário
+
+
+class Destino(Confirmacao):
+    destino: str = Field(max_length=20)
+
+
+class Ajuste(Destino):
+    hora: int = Field(ge=0, le=23)
+    manter: int | None = Field(default=None, ge=1, le=60)
+
+
+class Conta(Confirmacao):
+    """destino: a conta a reconectar; sem ele, uma nova."""
+    tipo: Literal["mega", "drive", "ftp"]
+    destino: str | None = Field(default=None, max_length=20)
+    email: str = Field(default="", max_length=320)
+    senha: str = Field(default="", max_length=200)
+    cliente: str = Field(default="", max_length=320)
+    segredo: str = Field(default="", max_length=320)
+    servidor: str = Field(default="", max_length=253)
+    porta: int = Field(default=21, ge=1, le=65535)
+    usuario: str = Field(default="", max_length=128)
+    seguro: bool = False
+
+
+async def _pedir(acao: str, **dados: Any) -> dict[str, Any]:
+    try:
+        return await run_in_threadpool(envio_backup.pedir, acao, **dados)
+    except envio_backup.FalhaEnvio as e:
+        raise HTTPException(400, str(e)) from e
+
+
+@router.post("/envio/agora")
+async def enviar_agora(request: Request, session: TechnicianSession = Depends(_admin)) -> dict[str, bool]:
+    await _pedir("agora")
+    registrar_auditoria(request, session, "backup.agora", {"descricao": "Backup em todos os destinos"})
+    return {"success": True}
+
+
+@router.put("/envio/ajustes")
+async def ajustar_envio(dados: Ajuste, request: Request, session: TechnicianSession = Depends(_admin)) -> dict[str, bool]:
+    await _confirmar_senha(request, session, dados.senha_usuario)
+    await _pedir("ajustes", destino=dados.destino, hora=dados.hora, manter=dados.manter)
+    copias = f", {dados.manter} cópias" if dados.manter else ""
+    registrar_auditoria(request, session, "backup.ajustes", {"descricao": f"{dados.destino}: {dados.hora:02d}h40{copias}"})
+    return {"success": True}
+
+
+@router.post("/envio/conta")
+async def conectar_conta(dados: Conta, request: Request, session: TechnicianSession = Depends(_admin)) -> dict[str, Any]:
+    await _confirmar_senha(request, session, dados.senha_usuario)
+    if dados.tipo == "drive":
+        # Falta a pessoa autorizar no Google: a auditoria fica para /envio/drive.
+        return await _pedir("drive_iniciar", cliente=dados.cliente, segredo=dados.segredo, destino=dados.destino)
+    if dados.tipo == "mega":
+        quem = dados.email
+        feito = await _pedir("mega", email=dados.email, senha=dados.senha, destino=dados.destino)
+    else:
+        quem = f"{dados.usuario} em {dados.servidor}"
+        feito = await _pedir("ftp", servidor=dados.servidor, porta=dados.porta, usuario=dados.usuario, senha=dados.senha,
+                             seguro=dados.seguro, destino=dados.destino)
+    registrar_auditoria(request, session, "backup.conectar", {"descricao": f"{feito['destino']}: {quem}"})
+    return feito
+
+
+@router.post("/envio/drive")
+async def concluir_drive(request: Request, session: TechnicianSession = Depends(_admin)) -> dict[str, Any]:
+    feito = await _pedir("drive_concluir")
+    if feito.get("conectado"):
+        registrar_auditoria(request, session, "backup.conectar", {"descricao": f"{feito['destino']}: conta do Google"})
+    return feito
+
+
+@router.get("/envio/testar")
+async def testar_conta(destino: str = Query(max_length=20), _: TechnicianSession = Depends(_admin)) -> dict[str, Any]:
+    return await _pedir("testar", destino=destino)
+
+
+@router.post("/envio/desconectar")
+async def desconectar_conta(dados: Destino, request: Request, session: TechnicianSession = Depends(_admin)) -> dict[str, bool]:
+    await _confirmar_senha(request, session, dados.senha_usuario)
+    await _pedir("desconectar", destino=dados.destino)
+    registrar_auditoria(request, session, "backup.desconectar", {"descricao": dados.destino})
+    return {"success": True}

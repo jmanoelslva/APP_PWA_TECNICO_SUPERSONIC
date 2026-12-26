@@ -1,0 +1,8 @@
+[Unit]
+Description=SUPERSONIC Técnico - espera pedido de backup pela tela
+
+[Path]
+PathExists=/opt/supersonic-tecnico/backup/estado/agora
+
+[Install]
+WantedBy=multi-user.target

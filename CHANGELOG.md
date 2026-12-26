@@ -9,13 +9,22 @@ e este projeto adere ao [Versionamento Semântico](https://semver.org/lang/pt-BR
 
 ### Adicionado
 
+- **Backup diário em vários destinos** (Ferramentas › Admin › Backup): MEGA, Google Drive e servidor FTP ou FTPS, até 9 contas de cada, com horário e quantidade de cópias próprios. Fazer agora, testar, conectar de novo e desconectar pela tela, com última cópia, próximo envio e espaço livre. Nova tentativa a cada hora quando um destino falha, até 4 no dia, sem repetir os demais.
 - **Finalizar OS:** a janela mostra o texto completo que vai para a OS (causa, solução, sinal, material e recolhidos), atualizado enquanto o técnico escreve.
 - **Estoque do técnico:** o depósito é reconhecido pelo usuário vinculado a ele no Controllr, sem escolher no Setor de estoque. A escolha manual continua valendo quando feita.
+
+### Alterado
+
+- **Backup diário no MEGA:** com o primeiro destino conectado na tela, o envio anterior (`deploy/backup-mega.sh`) para sozinho. As cópias dele continuam na pasta do MEGA. Firmwares seguem em arquivo separado, só quando mudam.
 
 ### Corrigido
 
 - **Estoque do técnico:** OS reaberta e baixa excluída direto no Controllr: finalizar de novo com a mesma quantidade não saía do estoque.
 - **Pedir apoio e demais janelas:** os botões ficam sempre à vista, acima da barra de navegação do Android.
+
+### Segurança
+
+- **Contas do backup:** ficam com um usuário próprio do sistema. O app só repassa o que foi digitado e não consegue ler as senhas depois. Conectar, alterar e desconectar pedem a senha do Controllr e ficam na Auditoria.
 
 ## [1.51.0] - 2026-12-25
 

@@ -133,7 +133,64 @@ li + li > .backup-linha {
 
 .backup-linha small {
   font-size: 13px;
+  overflow-wrap: anywhere;
   color: var(--cor-texto-secundario);
+}
+
+.backup-linha small[data-alerta='true'] {
+  color: var(--cor-erro);
+}
+
+/* Ações de um destino, de borda a borda na folha. */
+.backup-acoes-lista {
+  margin: 12px -24px 0;
+  padding: 0;
+  list-style: none;
+  border-block: 1px solid var(--cor-borda-suave);
+}
+
+.backup-acoes-lista .backup-linha {
+  padding-inline: 24px;
+}
+
+.backup-dupla {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.backup-folha .campo-opcoes {
+  margin-top: 16px;
+}
+
+.backup-passos {
+  margin: 12px 0 0;
+  font-size: 14px;
+  line-height: 1.45;
+}
+
+.backup-passos summary {
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  font-weight: 700;
+  color: var(--cor-primaria);
+  cursor: pointer;
+}
+
+.backup-passos ol {
+  margin: 0;
+  padding-left: 20px;
+  color: var(--cor-texto-secundario);
+}
+
+.backup-codigo {
+  margin: 12px 0 0;
+  font-size: 28px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-align: center;
+  user-select: all;
 }
 
 @media (hover: hover) {

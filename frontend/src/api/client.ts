@@ -1631,11 +1631,59 @@ export interface EstadoBackup {
   max_mb: number
   /** Tamanho da cópia feita antes da última importação. */
   copia_anterior: number | null
+  /** Envio anterior ao MEGA (deploy/backup-mega.sh). */
   diario: { quando: string; tamanho: number } | null
+  envio: EstadoEnvio | { falha: string }
   /** Último arquivo gerado pela tela. */
   download: { quando: string; usuario: string } | null
   importacao: { quando: string; usuario: string; criado_em: string } | null
 }
+
+/** Situação do backup diário num destino ("servidor", "mega", "mega-2", "drive", "ftp"...). */
+export interface SituacaoEnvio {
+  agendado?: string
+  tentativas?: number
+  quando?: string
+  erro?: string
+  aviso?: string
+  copias?: number
+  free?: number
+}
+
+export interface EstadoEnvio {
+  ajustes: Record<string, { hora: number; manter?: number }>
+  /** Destino → e-mail ou usuário da conta. */
+  contas: Record<string, string>
+  pedido: boolean
+  andamento: boolean
+  destinos: Record<string, SituacaoEnvio>
+  bytes: number | null
+}
+
+export type TipoDestino = 'mega' | 'drive' | 'ftp'
+
+export type ContaDestino = { destino?: string } & (
+  | { tipo: 'mega'; email: string; senha: string }
+  | { tipo: 'drive'; cliente: string; segredo: string }
+  | { tipo: 'ftp'; servidor: string; porta: number; usuario: string; senha: string; seguro: boolean }
+)
+
+/** Drive: código que a pessoa digita no Google. */
+export interface CodigoDrive {
+  codigo: string
+  endereco: string
+  intervalo: number
+}
+
+export const fazerBackupAgora = () => post<{ success: boolean }>('backup/envio/agora')
+export const ajustarDestino = (destino: string, hora: number, manter: number | undefined, senhaUsuario: string) =>
+  put<{ success: boolean }>('backup/envio/ajustes', { destino, hora, manter, senha_usuario: senhaUsuario })
+export const conectarDestino = (conta: ContaDestino, senhaUsuario: string) =>
+  post<{ destino: string } | CodigoDrive>('backup/envio/conta', { ...conta, senha_usuario: senhaUsuario })
+export const concluirDrive = () => post<{ conectado: boolean; destino?: string }>('backup/envio/drive')
+export const testarDestino = (destino: string) => get<{ copias: number }>('backup/envio/testar', { destino })
+export const desconectarDestino = (destino: string, senhaUsuario: string) =>
+  post<{ success: boolean }>('backup/envio/desconectar', { destino, senha_usuario: senhaUsuario })
 
 export interface BackupGerado {
   token: string

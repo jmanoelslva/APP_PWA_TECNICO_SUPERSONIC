@@ -1,0 +1,28 @@
+[Unit]
+Description=SUPERSONIC Técnico - backup diário cifrado
+After=network-online.target
+
+[Service]
+Type=oneshot
+User=supersonic-tecnico-envio
+Group=supersonic-tecnico-envio
+Environment=TMPDIR=/var/tmp RCLONE_CACHE_DIR=/tmp/rclone HOME=/tmp
+# Roda de hora em hora, mas só segue no horário escolhido na tela, em nova tentativa ou a pedido.
+ExecCondition=/usr/bin/python3 -s -E -B /opt/supersonic-tecnico/envio/envia_backup.py --devido
+# Só esta linha começa como root, para gerar com o usuário do app.
+ExecStartPre=+/bin/bash /opt/supersonic-tecnico/deploy/gerar-backup.sh
+ExecStart=/usr/bin/python3 -s -E -B /opt/supersonic-tecnico/envio/envia_backup.py
+TimeoutStartSec=5h
+Nice=10
+NoNewPrivileges=yes
+ProtectSystem=strict
+ReadWritePaths=/opt/supersonic-tecnico/backup/estado /opt/supersonic-tecnico/backup/contas
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+RestrictSUIDSGID=yes
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX AF_NETLINK
+CapabilityBoundingSet=

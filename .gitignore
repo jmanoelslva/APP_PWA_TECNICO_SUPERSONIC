@@ -27,3 +27,5 @@ Thumbs.db
 /config/
 # Firmwares enviados pela tela Ferramentas › Firmwares.
 /firmwares/
+# Backup diário: contas dos destinos, situação e último arquivo.
+/backup/
