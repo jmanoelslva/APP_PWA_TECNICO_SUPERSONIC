@@ -7,7 +7,7 @@ import logging
 import time
 from typing import Any
 
-from . import avisos, campo_db, permissoes
+from . import avisos, campo_db, config, permissoes, sessions
 from .brbyteapi.controllr import AsyncControllr
 from .http_errors import detalhe_erro
 from .where import OPER_EQ, corpo, where_and, where_in
@@ -26,29 +26,48 @@ def deposito_de(tecnico: str) -> dict[str, Any] | None:
     return campo_db.linha("SELECT storage_pk, nome FROM estoque_depositos WHERE tecnico = ?", tecnico.strip().lower())
 
 
+async def donos_no_controllr(controllr: AsyncControllr) -> dict[int, tuple[str, str | None]]:
+    """{depósito: (usuário, nome)} dos depósitos com um só usuário. Lido com a conta de consulta: o técnico não tem
+    permissão para ver os vínculos. Sem ela, vale a sessão de quem está no app."""
+    cookie = sessions.ler_extra(sessions.COOKIE_CONSULTA)
+    contas = [AsyncControllr(cookie=cookie, server_url=config.CONTROLLR_URL)] if cookie else []
+    vinculos: list[dict[str, Any]] = []
+    for conta in (*contas, controllr):
+        try:
+            vinculos = await _chamar(conta, "stock_storage_user/list", corpo(None, start=0, limit=500),
+                                     "Não foi possível ler os usuários dos depósitos.")
+            break
+        except Exception as erro:  # noqa: BLE001
+            if conta is controllr:
+                raise
+            logger.warning("Vínculos dos depósitos não lidos com a conta de consulta: %s", erro)
+    usuarios: dict[int, set[str]] = {}
+    nomes = {}
+    for v in vinculos:
+        if v.get("storage_user_active") and v.get("storage_active"):
+            usuarios.setdefault(v["storage_pk"], set()).add(str(v.get("user_username") or "").strip().lower())
+            nomes[v["storage_pk"]] = v.get("storage_name")
+    return {pk: (next(iter(quem)), nomes[pk]) for pk, quem in usuarios.items() if len(quem) == 1}
+
+
 async def reconhecer(controllr: AsyncControllr, *tecnicos: str) -> None:
-    """Depósito de cada técnico pelo usuário vinculado a ele no Controllr. O escolhido no Setor de estoque prevalece;
-    depósito de vários usuários, ou usuário com vários depósitos, não é reconhecido. Falha mantém o que já se sabe."""
+    """Depósito de cada técnico pelo usuário vinculado a ele no Controllr. O escolhido no Setor de estoque prevalece, menos
+    quando o Controllr já o dá a outro técnico; depósito de vários usuários, ou usuário com vários depósitos, não é
+    reconhecido. Falha mantém o que já se sabe."""
     try:
-        vinculos = [v for v in await _chamar(controllr, "stock_storage_user/list", corpo(None, start=0, limit=500),
-                                             "Não foi possível ler os usuários dos depósitos.")
-                    if v.get("storage_user_active") and v.get("storage_active")]
+        donos = await donos_no_controllr(controllr)
     except Exception as erro:  # noqa: BLE001
         logger.warning("Depósitos não reconhecidos: %s", erro)
         return
-    donos: dict[int, set[str]] = {}
-    for v in vinculos:
-        donos.setdefault(v["storage_pk"], set()).add(str(v.get("user_username") or "").strip().lower())
-    nomes = {v["storage_pk"]: v.get("storage_name") for v in vinculos}
     with campo_db.conexao() as db:
         for tecnico in {t.strip().lower() for t in tecnicos}:
             db.execute("DELETE FROM estoque_depositos WHERE tecnico = ? AND automatico = 1", (tecnico,))
-            meus = [pk for pk, quem in donos.items() if quem == {tecnico}]
-            if len(meus) != 1:
+            meus = [(pk, nome) for pk, (quem, nome) in donos.items() if quem == tecnico]
+            if len(meus) != 1 or db.execute("SELECT 1 FROM estoque_depositos WHERE tecnico = ?", (tecnico,)).fetchone():
                 continue
-            db.execute("DELETE FROM estoque_depositos WHERE storage_pk = ? AND automatico = 1", (meus[0],))
-            db.execute("INSERT OR IGNORE INTO estoque_depositos (tecnico, storage_pk, nome, automatico) VALUES (?,?,?,1)",
-                       (tecnico, meus[0], nomes[meus[0]]))
+            # Vínculo antigo do mesmo depósito com outro técnico.
+            db.execute("DELETE FROM estoque_depositos WHERE storage_pk = ?", (meus[0][0],))
+            db.execute("INSERT INTO estoque_depositos (tecnico, storage_pk, nome, automatico) VALUES (?,?,?,1)", (tecnico, *meus[0]))
 
 
 def _numero(v: Any) -> float:

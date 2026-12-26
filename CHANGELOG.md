@@ -11,7 +11,7 @@ e este projeto adere ao [Versionamento Semântico](https://semver.org/lang/pt-BR
 
 - **Backup diário em vários destinos** (Ferramentas › Admin › Backup): MEGA, Google Drive e servidor FTP ou FTPS, até 9 contas de cada, com horário e quantidade de cópias próprios. Fazer agora, testar, conectar de novo e desconectar pela tela, com última cópia, próximo envio e espaço livre. Nova tentativa a cada hora quando um destino falha, até 4 no dia, sem repetir os demais.
 - **Finalizar OS:** a janela mostra o texto completo que vai para a OS (causa, solução, sinal, material e recolhidos), atualizado enquanto o técnico escreve.
-- **Estoque do técnico:** o depósito é reconhecido pelo usuário vinculado a ele no Controllr, sem escolher no Setor de estoque. A escolha manual continua valendo quando feita.
+- **Estoque do técnico:** o depósito é reconhecido pelo usuário vinculado a ele no Controllr, sem escolher no Setor de estoque, mesmo que o técnico não tenha permissão para ver os vínculos. A escolha manual vale, menos quando o Controllr já dá o depósito a outro usuário.
 
 ### Alterado
 

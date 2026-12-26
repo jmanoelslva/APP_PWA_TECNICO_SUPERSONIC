@@ -166,6 +166,12 @@ async def vincular(dados: Vinculo, request: Request, ctx: AuthContext = Depends(
         dono = campo_db.linha("SELECT tecnico FROM estoque_depositos WHERE storage_pk = ? AND tecnico <> ?", dados.storage_pk, tecnico)
         if dono:
             raise HTTPException(409, f"Depósito já é de {estoque.nome_de(dono['tecnico'])}.")
+        try:
+            no_controllr = (await estoque.donos_no_controllr(ctx.controllr)).get(dados.storage_pk)
+        except Exception:  # noqa: BLE001 — sem a leitura, vale a escolha
+            no_controllr = None
+        if no_controllr and no_controllr[0] != tecnico:
+            raise HTTPException(409, f"No Controllr, este depósito é do usuário {no_controllr[0]}. Alterar lá.")
         campo_db.executar("INSERT INTO estoque_depositos (tecnico, storage_pk, nome) VALUES (?,?,?) ON CONFLICT(tecnico) DO UPDATE "
                           "SET storage_pk = excluded.storage_pk, nome = excluded.nome, automatico = 0", tecnico, dados.storage_pk, nome)
     registrar_auditoria(request, ctx.session, "estoque.vincular", {"alteracoes": [

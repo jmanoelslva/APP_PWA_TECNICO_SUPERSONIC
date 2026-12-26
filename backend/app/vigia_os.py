@@ -27,8 +27,6 @@ _MAX_PAGINAS = 20
 _MAX_AVISOS_SEPARADOS = 3
 # Login recusado: espera mais para não bloquear a conta.
 _ESPERA_APOS_LOGIN_RECUSADO_S = 600
-# Nome do cookie do vigia no store de sessões (sobrevive a reinício).
-_EXTRA_COOKIE = "vigia_os_cookie"
 
 
 def configurado() -> bool:
@@ -105,7 +103,7 @@ async def verificar(ordens: list[dict[str, Any]]) -> int:
 async def rodar() -> None:
     """Laço do vigia, até o serviço parar."""
     # Reusa o cookie guardado; se caiu, a 1ª consulta falha e loga de novo.
-    cookie: str | None = sessions.ler_extra(_EXTRA_COOKIE)
+    cookie: str | None = sessions.ler_extra(sessions.COOKIE_CONSULTA)
     logger.info("Vigia de OS ligado: a cada %ss, usuário de consulta %r",
                 AVISOS_INTERVALO_SEGUNDOS, CONTROLLR_CONSULTA_USUARIO)
     try:
@@ -119,14 +117,14 @@ async def rodar() -> None:
                         espera = _ESPERA_APOS_LOGIN_RECUSADO_S
                     else:
                         cookie = login.cookie_header
-                        sessions.guardar_extra(_EXTRA_COOKIE, cookie)
+                        sessions.guardar_extra(sessions.COOKIE_CONSULTA, cookie)
                 if cookie is not None:
                     ordens = await _os_abertas(AsyncControllr(cookie=cookie, server_url=CONTROLLR_URL))
                     if ordens is None:
                         # Sessão pode ter caído: entra de novo na próxima volta.
                         await encerrar_sessao_controllr(CONTROLLR_CONSULTA_USUARIO, cookie)
                         cookie = None
-                        sessions.guardar_extra(_EXTRA_COOKIE, None)
+                        sessions.guardar_extra(sessions.COOKIE_CONSULTA, None)
                     else:
                         enviados = await verificar(ordens)
                         if enviados:
@@ -138,7 +136,7 @@ async def rodar() -> None:
                 if cookie is not None:
                     await encerrar_sessao_controllr(CONTROLLR_CONSULTA_USUARIO, cookie)
                 cookie = None
-                sessions.guardar_extra(_EXTRA_COOKIE, None)
+                sessions.guardar_extra(sessions.COOKIE_CONSULTA, None)
             await asyncio.sleep(espera)
     finally:
         # Sem sessões persistentes, sai do Controllr.

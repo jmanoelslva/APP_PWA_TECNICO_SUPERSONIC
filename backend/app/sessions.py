@@ -35,6 +35,8 @@ class TechnicianSession:
 _sessions: dict[str, TechnicianSession] = {}
 # Cookies extras mantidos entre reinícios (ex.: vigia de OS).
 _extras: dict[str, str] = {}
+# Conta de consulta (CONTROLLR_CONSULTA_*), mantida pelo vigia de OS.
+COOKIE_CONSULTA = "vigia_os_cookie"
 
 
 def _cifra():

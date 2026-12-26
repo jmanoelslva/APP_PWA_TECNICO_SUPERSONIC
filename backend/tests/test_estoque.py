@@ -8,7 +8,7 @@ from urllib.parse import parse_qsl
 import pytest
 from fastapi.testclient import TestClient
 
-from app import audit, avisos, campo_db, config, estoque, permissoes
+from app import audit, avisos, campo_db, config, estoque, permissoes, sessions
 from app.brbyteapi.controllr import AsyncControllr
 from app.deps import get_current_session
 from app.main import app
@@ -207,6 +207,34 @@ def test_deposito_reconhecido_pelo_usuario(entrar, controllr):
     assert (quem()["storage_pk"], quem()["automatico"]) == (1, False)
     h.put("/estoque/vinculo", json={"tecnico": "rafael", "storage_pk": None})
     assert (quem()["storage_pk"], quem()["automatico"]) == (5, True)
+
+
+def test_tecnico_sem_permissao_e_vinculo_manual_antigo(entrar, controllr, monkeypatch):
+    # Só a conta de consulta lê os vínculos.
+    async def post(api, caminho, body=None):
+        if caminho.endswith("stock_storage_user/list") and api._cookie_teste != "consulta":
+            return SimpleNamespace(success=False, results=[], total=0, errors=None, message="negado", code=-2)
+        return await controllr(api, caminho, body)
+
+    original = AsyncControllr.__init__
+
+    def init(self, *a, **k):
+        self._cookie_teste = k.get("cookie")
+        original(self, *a, **k)
+
+    monkeypatch.setattr(AsyncControllr, "__init__", init)
+    monkeypatch.setattr(AsyncControllr, "call_api_post", post)
+    entrar("rafael")
+    h = entrar("henrique", "estoque_gerir")
+    assert h.put("/estoque/vinculo", json={"tecnico": "henrique", "storage_pk": 5}).status_code == 200
+    controllr.usuarios = [(5, "RAFAEL", "Rafael")]
+    assert entrar("rafael").get("/estoque/meu").json()["deposito"] is None
+    monkeypatch.setitem(sessions._extras, sessions.COOKIE_CONSULTA, "consulta")
+    assert entrar("rafael").get("/estoque/meu").json()["deposito"] == "RAFAEL"
+    assert entrar("henrique").get("/estoque/meu").json()["deposito"] is None
+    entrar("ana")
+    r = entrar("henrique").put("/estoque/vinculo", json={"tecnico": "ana", "storage_pk": 5})
+    assert r.status_code == 409
 
 
 def test_banco_antigo_ganha_a_coluna(entrar, controllr):
