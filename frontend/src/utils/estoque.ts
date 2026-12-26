@@ -51,6 +51,13 @@ export async function atualizarEstoque(dono: string, forcar = false): Promise<Pr
 export const textoQuantidade = (n: number, unidade = '') =>
   `${n.toLocaleString('pt-BR', { maximumFractionDigits: 3 }).replace('-', '−')}${unidade ? ` ${unidade}` : ''}`
 
+/** Zerado não está acabando: acabou. */
+export function situacaoSaldo({ saldo, acabando }: Pick<ProdutoEstoque, 'saldo' | 'acabando'>): string | undefined {
+  if (saldo < 0) return 'Usado sem saldo'
+  if (saldo === 0) return 'Sem saldo'
+  return acabando ? 'Acabando' : undefined
+}
+
 /** Saldo depois do que a OS usa. */
 export function textoSaldo(saldo: number, usado: number, unidade: string): string {
   const resta = Math.round((saldo - usado) * 1000) / 1000

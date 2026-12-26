@@ -5,9 +5,7 @@ import {
   lancarBaixas,
   lerDeposito,
   lerSetorEstoque,
-  recusarPedido,
   vincularDeposito,
-  type PedidoMaterial,
   type SetorEstoque as Dados,
   type TecnicoEstoque,
 } from '../../api/estoque'
@@ -22,20 +20,19 @@ import { useToast } from '../../components/Toast/useToast'
 import { useConsulta } from '../../hooks/useConsulta'
 import { diaCurto } from '../../utils/campoTexto'
 import { CORES } from '../../utils/cores'
-import { quantidadesInformadas, textoQuantidade } from '../../utils/estoque'
-import { CamposQuantidade, textoItens } from './CamposQuantidade'
+import { quantidadesInformadas, situacaoSaldo, textoQuantidade } from '../../utils/estoque'
+import { CamposQuantidade } from './CamposQuantidade'
 
-type Vista = 'pedidos' | 'tecnicos' | 'baixas'
+type Vista = 'tecnicos' | 'baixas'
 const ORIGEM = 'supersonic-estoque-origem'
 
-/** Setor de estoque: pedidos, depósito e saldo de cada técnico, e baixas que o Controllr recusou. */
+/** Setor de estoque: depósito e saldo de cada técnico, e baixas que o Controllr recusou. */
 export default function SetorEstoque() {
   const { toast } = useToast()
   const { dados, erro, recarregar } = useConsulta('', lerSetorEstoque, 'Não foi possível carregar o estoque.')
-  const [vista, setVista] = useState<Vista>('pedidos')
+  const [vista, setVista] = useState<Vista>('tecnicos')
   const [tecnico, setTecnico] = useState<string | null>(null)
-  const [enviando, setEnviando] = useState<{ tecnico: TecnicoEstoque; pedido?: PedidoMaterial } | null>(null)
-  const [recusando, setRecusando] = useState<PedidoMaterial | null>(null)
+  const [enviando, setEnviando] = useState<TecnicoEstoque | null>(null)
   const [lancando, setLancando] = useState(false)
   const nomeDeposito = (pk: number | null) => dados?.depositos.find((d) => d.storage_pk === pk)?.nome
   const aberto = dados?.tecnicos.find((t) => t.usuario === tecnico)
@@ -65,7 +62,6 @@ export default function SetorEstoque() {
             <FiltroSegmentado
               rotulo="O que ver"
               opcoes={[
-                { chave: 'pedidos', rotulo: 'Pedidos', quantidade: dados.pedidos.length },
                 { chave: 'tecnicos', rotulo: 'Técnicos', quantidade: dados.tecnicos.length },
                 { chave: 'baixas', rotulo: 'Não lançadas', quantidade: dados.nao_lancadas.length },
               ]}
@@ -73,33 +69,6 @@ export default function SetorEstoque() {
               onEscolher={setVista}
               cor={CORES.ferramentas}
             />
-            {vista === 'pedidos' && dados.pedidos.length === 0 && <EstadoVazio icone={LuCircleCheck} titulo="Nenhum pedido em aberto" />}
-            {vista === 'pedidos' &&
-              dados.pedidos.map((p) => (
-                <Cartao key={p.id} titulo={p.nome} extra={diaCurto(p.criado_em)}>
-                  <ul className="campo-lista">
-                    {p.itens.map((i) => (
-                      <Item key={i.product_pk} titulo={i.nome}>
-                        <span className="campo-valor">{textoQuantidade(i.quantidade, i.unidade)}</span>
-                      </Item>
-                    ))}
-                  </ul>
-                  {p.observacao && <p className="campo-texto">{p.observacao}</p>}
-                  <div className="campo-par">
-                    <button type="button" className="botao botao-secundario" onClick={() => setRecusando(p)}>Recusar</button>
-                    <button
-                      type="button"
-                      className="botao botao-primario"
-                      onClick={() => {
-                        const quem = dados.tecnicos.find((t) => t.usuario === p.tecnico)
-                        if (quem) setEnviando({ tecnico: quem, pedido: p })
-                      }}
-                    >
-                      Atender
-                    </button>
-                  </div>
-                </Cartao>
-              ))}
             {vista === 'tecnicos' && (
               <Cartao>
                 <ul className="campo-lista">
@@ -109,7 +78,7 @@ export default function SetorEstoque() {
                         <ConteudoItem icone={<LuUserRound size={20} aria-hidden="true" />} titulo={t.nome} detalhe={nomeDeposito(t.storage_pk) ?? 'Sem depósito'} />
                       </button>
                       {t.storage_pk && (
-                        <button type="button" className="botao botao-secundario botao-pequeno" onClick={() => setEnviando({ tecnico: t })}>
+                        <button type="button" className="botao botao-secundario botao-pequeno" onClick={() => setEnviando(t)}>
                           Abastecer
                         </button>
                       )}
@@ -152,24 +121,13 @@ export default function SetorEstoque() {
         )}
         {dados && enviando && (
           <FolhaAbastecer
-            {...enviando}
+            tecnico={enviando}
             dados={dados}
             onFechar={() => setEnviando(null)}
             onPronto={(falha) => {
               setEnviando(null)
               if (falha) toast(`Enviado em parte. ${falha}`)
               else toast('Material transferido.', 'sucesso')
-              void recarregar()
-            }}
-          />
-        )}
-        {recusando && (
-          <FolhaRecusar
-            pedido={recusando}
-            onFechar={() => setRecusando(null)}
-            onPronto={() => {
-              setRecusando(null)
-              toast('Pedido recusado.', 'sucesso')
               void recarregar()
             }}
           />
@@ -226,7 +184,7 @@ function FolhaTecnico({ tecnico, dados, onFechar, onMudou }: { tecnico: TecnicoE
           {saldo?.length === 0 && <p className="campo-nota">Nenhum material no depósito.</p>}
           <ul className="campo-lista">
             {saldo?.map((i) => (
-              <Item key={i.product_pk} titulo={i.nome} detalhe={i.saldo < 0 ? 'Usado sem saldo' : i.acabando ? 'Acabando' : undefined}>
+              <Item key={i.product_pk} titulo={i.nome} detalhe={situacaoSaldo(i)}>
                 <span className={`campo-valor${i.acabando ? ' ruim' : ''}`}>{textoQuantidade(i.saldo, i.unidade)}</span>
               </Item>
             ))}
@@ -257,13 +215,11 @@ function FolhaTecnico({ tecnico, dados, onFechar, onMudou }: { tecnico: TecnicoE
 
 function FolhaAbastecer({
   tecnico,
-  pedido,
   dados,
   onFechar,
   onPronto,
 }: {
   tecnico: TecnicoEstoque
-  pedido?: PedidoMaterial
   dados: Dados
   onFechar: () => void
   onPronto: (falha: string | null) => void
@@ -276,23 +232,21 @@ function FolhaAbastecer({
     .sort((a, b) => Number(deTecnico.has(a.storage_pk)) - Number(deTecnico.has(b.storage_pk)))
   const lembrada = Number(localStorage.getItem(ORIGEM))
   const [origem, setOrigem] = useState((origens.find((o) => o.storage_pk === lembrada) ?? origens[0])?.storage_pk ?? 0)
-  const [campos, setCampos] = useState<Record<number, string>>(() =>
-    Object.fromEntries((pedido?.itens ?? []).map((i) => [i.product_pk, String(i.quantidade).replace('.', ',')])),
-  )
+  const [campos, setCampos] = useState<Record<number, string>>({})
   const [gravando, setGravando] = useState(false)
   const { dados: produtos, erro } = useConsulta(
     String(origem),
     async () => (origem ? (await lerDeposito(origem)).itens : []),
     'Não foi possível ler o saldo da origem.',
   )
-  const visiveis = produtos?.filter((p) => p.saldo > 0 || pedido?.itens.some((i) => i.product_pk === p.product_pk)) ?? []
+  const visiveis = produtos?.filter((p) => p.saldo > 0) ?? []
   const itens = quantidadesInformadas(campos).filter((i) => visiveis.some((p) => p.product_pk === i.product_pk))
   const semSaldo = visiveis.filter((p) => (itens.find((i) => i.product_pk === p.product_pk)?.quantidade ?? 0) > p.saldo)
 
   async function transferir() {
     setGravando(true)
     try {
-      const { erro: falha } = await abastecerTecnico({ tecnico: tecnico.usuario, origem, itens, ...(pedido ? { pedido: pedido.id } : {}) })
+      const { erro: falha } = await abastecerTecnico({ tecnico: tecnico.usuario, origem, itens })
       localStorage.setItem(ORIGEM, String(origem))
       onPronto(falha)
     } catch (ex) {
@@ -303,7 +257,6 @@ function FolhaAbastecer({
 
   return (
     <Folha titulo={`Abastecer ${tecnico.nome}`} travada={itens.length > 0} onFechar={onFechar}>
-      {pedido && <p className="campo-texto">Pedido: {textoItens(pedido.itens)}.</p>}
       <label>
         <span className="campo-rotulo">Sai de</span>
         <select className="campo" value={origem} onChange={(e) => setOrigem(Number(e.target.value))}>
@@ -328,39 +281,6 @@ function FolhaAbastecer({
           onClick={() => void transferir()}
         >
           Transferir
-        </button>
-      </div>
-    </Folha>
-  )
-}
-
-function FolhaRecusar({ pedido, onFechar, onPronto }: { pedido: PedidoMaterial; onFechar: () => void; onPronto: () => void }) {
-  const { toast } = useToast()
-  const [motivo, setMotivo] = useState('')
-  const [gravando, setGravando] = useState(false)
-
-  async function recusar() {
-    setGravando(true)
-    try {
-      await recusarPedido(pedido.id, motivo.trim())
-      onPronto()
-    } catch (ex) {
-      toast(textoDoErro(ex, 'Não foi possível recusar.'))
-      setGravando(false)
-    }
-  }
-
-  return (
-    <Folha titulo="Recusar pedido" travada={!!motivo.trim()} onFechar={onFechar}>
-      <p className="campo-texto">{pedido.nome}: {textoItens(pedido.itens)}.</p>
-      <label>
-        <span className="campo-rotulo">Motivo</span>
-        <input className="campo" value={motivo} maxLength={200} onChange={(e) => setMotivo(e.target.value)} placeholder="ex.: Compra chega na segunda" />
-      </label>
-      <div className="campo-par">
-        <button type="button" className="botao botao-secundario" onClick={onFechar}>Voltar</button>
-        <button type="button" className="botao botao-perigo" disabled={motivo.trim().length < 3 || gravando} aria-busy={gravando} onClick={() => void recusar()}>
-          Recusar
         </button>
       </div>
     </Folha>

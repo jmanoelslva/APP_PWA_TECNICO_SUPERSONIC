@@ -63,9 +63,11 @@ export default function BarraAtendimento({ tela, dados }: { tela: TelaAtendiment
   const destinos = destinosAtendimento(atual)
   const { pode } = usePermissao()
   const itens = ITENS.filter((item) => (item.tela === tela || destinos[item.tela]) && (item.tela !== 'financeiro' || pode('fin_ver')))
-  // Conexão e ONU abertas pela aba do rodapé não têm para onde voltar.
+  // Seta só sem atalhos para mostrar. Conexão e ONU abertas pela aba do rodapé não têm para onde voltar.
   const comVoltar = telaAnterior(location.pathname) !== null || location.search !== ''
-  if (!atual || itens.length < 2) {
+  // Carregando: guarda o lugar da barra.
+  if (!atual) return comVoltar ? <div className="barra-atendimento"><div className="barra-atendimento-itens" /></div> : null
+  if (itens.length < 2) {
     return comVoltar ? (
       <div className="barra-atendimento">
         <div className="barra-atendimento-itens">
@@ -100,7 +102,6 @@ export default function BarraAtendimento({ tela, dados }: { tela: TelaAtendiment
   return (
     <div className="barra-atendimento">
       <nav className="barra-atendimento-itens" aria-label="Telas do atendimento">
-        {comVoltar && <BotaoVoltar />}
         {itens.map(({ tela: destino, rotulo, Icone, cor }) => {
           const ativo = destino === tela
           return (

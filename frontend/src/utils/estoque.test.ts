@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { copiaDoEstoque, guardarEstoque, lerQuantidade, quantidadesInformadas, textoSaldo } from './estoque'
+import { copiaDoEstoque, guardarEstoque, lerQuantidade, quantidadesInformadas, textoSaldo, situacaoSaldo } from './estoque'
 import { mudarQuantidade } from './registroOs'
 
 describe('estoque do técnico', () => {
@@ -22,5 +22,14 @@ describe('estoque do técnico', () => {
 
   it('o material leva o produto do estoque', () => {
     expect(mudarQuantidade([], 'Conector', '', 1, 45)).toEqual([{ nome: 'Conector', quantidade: 1, unidade: '', product_pk: 45 }])
+  })
+})
+
+describe('situação do saldo', () => {
+  it('zerado é sem saldo, não acabando', () => {
+    expect(situacaoSaldo({ saldo: 0, acabando: true })).toBe('Sem saldo')
+    expect(situacaoSaldo({ saldo: 2, acabando: true })).toBe('Acabando')
+    expect(situacaoSaldo({ saldo: -1, acabando: true })).toBe('Usado sem saldo')
+    expect(situacaoSaldo({ saldo: 5 })).toBeUndefined()
   })
 })

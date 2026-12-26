@@ -124,7 +124,6 @@ def test_setor_so_com_permissao(entrar, controllr):
     assert c.get("/estoque/setor").status_code == 403
     assert c.post("/estoque/abastecer", json={"tecnico": "rafael", "origem": 1, "itens": [{"product_pk": 45, "quantidade": 1}]}).status_code == 403
     assert c.get("/estoque/meu").json()["deposito"] is None
-    assert c.post("/estoque/pedidos", json={"itens": [{"product_pk": 45, "quantidade": 1}]}).status_code == 409
 
 
 def test_deposito_tem_um_dono(com_deposito, controllr):
@@ -133,7 +132,7 @@ def test_deposito_tem_um_dono(com_deposito, controllr):
     assert r.status_code == 409 and "Rafael" in r.json()["detail"]
 
 
-def test_pedido_e_abastecimento(com_deposito, controllr, monkeypatch):
+def test_abastecimento(com_deposito, controllr, monkeypatch):
     enviados = []
 
     async def enviar_para(usuario, aviso):
@@ -142,24 +141,16 @@ def test_pedido_e_abastecimento(com_deposito, controllr, monkeypatch):
 
     monkeypatch.setattr(avisos, "configurado", lambda: True)
     monkeypatch.setattr(avisos, "enviar_para", enviar_para)
-    c = com_deposito("rafael")
     itens = [{"product_pk": 45, "quantidade": 10}]
-    pk = c.post("/estoque/pedidos", json={"itens": itens}).json()["id"]
-    assert c.post("/estoque/pedidos", json={"itens": itens}).status_code == 409
-    assert ("henrique", "Pedido de material") in enviados and not any(u == "rafael" for u, _ in enviados)
-
     h = com_deposito("henrique")
-    assert h.get("/estoque/setor").json()["pedidos"][0]["itens"][0]["nome"] == "Conector"
-    demais = {"tecnico": "rafael", "origem": 1, "pedido": pk}
+    demais = {"tecnico": "rafael", "origem": 1}
     assert "Sem saldo" in h.post("/estoque/abastecer", json={**demais, "itens": [{"product_pk": 45, "quantidade": 101}]}).json()["detail"]
     assert h.post("/estoque/abastecer", json={**demais, "itens": itens}).json()["enviados"] == 1
     assert (controllr.saldo(1), controllr.saldo(5)) == (90, 10)
-    assert h.post("/estoque/abastecer", json={**demais, "itens": itens}).status_code == 409
     assert ("rafael", "Material no seu estoque") in enviados
 
     meu = com_deposito("rafael").get("/estoque/meu").json()
     assert next(i for i in meu["itens"] if i["product_pk"] == 45)["saldo"] == 10
-    assert meu["pedidos"][0]["situacao"] == "atendido"
 
 
 def test_baixa_reenvio_e_desfazer(com_deposito, controllr):
@@ -250,10 +241,9 @@ def test_banco_antigo_ganha_a_coluna(entrar, controllr):
     assert campo_db.linha("SELECT automatico FROM estoque_depositos")["automatico"] == 0
 
 
-def test_deposito_novo_pode_pedir_qualquer_produto(com_deposito, controllr):
+def test_deposito_novo_mostra_todos_os_produtos(com_deposito, controllr):
     c = com_deposito("rafael")
     assert [(i["nome"], i["saldo"]) for i in c.get("/estoque/meu").json()["itens"]] == [("Cabo drop", 0), ("Conector", 0)]
-    assert c.post("/estoque/pedidos", json={"itens": [{"product_pk": 46, "quantidade": 500}]}).status_code == 200
 
 
 def test_finaliza_sem_saldo(com_deposito, controllr):
@@ -309,18 +299,11 @@ def _juntos(caminho, corpo, monkeypatch, vezes=2):
     return asyncio.run(enviar())
 
 
-def test_pedido_atendido_por_dois_sai_uma_vez(com_deposito, controllr, monkeypatch):
-    itens = [{"product_pk": 45, "quantidade": 10}]
-    pk = com_deposito("rafael").post("/estoque/pedidos", json={"itens": itens}).json()["id"]
+def test_abastecimentos_juntos_nao_passam_do_saldo(com_deposito, controllr, monkeypatch):
     com_deposito("henrique")
-    assert _juntos("/estoque/abastecer", {"tecnico": "rafael", "origem": 1, "pedido": pk, "itens": itens}, monkeypatch) == [200, 409]
-    assert controllr.saldo(5) == 10
-
-
-def test_pedido_enviado_duas_vezes_fica_um(com_deposito, controllr, monkeypatch):
-    com_deposito("rafael")
-    assert _juntos("/estoque/pedidos", {"itens": [{"product_pk": 45, "quantidade": 1}]}, monkeypatch) == [200, 409]
-    assert len(campo_db.linhas("SELECT 1 FROM estoque_pedidos")) == 1
+    itens = [{"product_pk": 45, "quantidade": 60}]
+    assert _juntos("/estoque/abastecer", {"tecnico": "rafael", "origem": 1, "itens": itens}, monkeypatch) == [200, 409]
+    assert controllr.saldo(5) == 60
 
 
 def test_unidade_e_nome_longos_nao_perdem_o_registro(com_deposito, controllr):

@@ -74,8 +74,8 @@ export default function Ferramentas() {
 
       {aba === 'estoque' && (
         <ul className="ferramentas-lista">
-          <ItemInterno para="/estoque" Icone={LuPackage} nome="Meu estoque" descricao="Saldo e pedido de material" />
-          {pode('estoque_gerir') && <ItemInterno para="/estoque/setor" Icone={LuWarehouse} nome="Setor de estoque" descricao="Pedidos, saldo e abastecimento dos técnicos" />}
+          <ItemInterno para="/estoque" Icone={LuPackage} nome="Meu estoque" descricao="Saldo do seu depósito" />
+          {pode('estoque_gerir') && <ItemInterno para="/estoque/setor" Icone={LuWarehouse} nome="Setor de estoque" descricao="Saldo e abastecimento dos técnicos" />}
         </ul>
       )}
 

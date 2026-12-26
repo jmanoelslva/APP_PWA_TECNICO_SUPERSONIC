@@ -12,6 +12,7 @@
 .barra-atendimento-itens {
   display: flex;
   gap: 2px;
+  min-height: 52px;
 }
 
 .barra-atendimento-itens .cabecalho-tela-voltar {

@@ -262,11 +262,11 @@ function enderecoResumo(endereco: { address?: string; address_number?: string; a
 
 type AbaOs = 'resumo' | 'conexao' | 'checklist' | 'historico'
 
-// Topo e botão do rodapé fora das abas. Conexão = PPPoE e sinal; Fotos = fotos da Tarefa + anexos.
+// Topo e botão do rodapé fora das abas. Conexão = PPPoE e sinal; Finalizar = roteiro, fotos da Tarefa, material e anexos.
 const ABAS: Aba<AbaOs>[] = [
   { chave: 'resumo', rotulo: 'Resumo' },
   { chave: 'conexao', rotulo: 'Conexão' },
-  { chave: 'checklist', rotulo: 'Fotos' },
+  { chave: 'checklist', rotulo: 'Finalizar' },
   { chave: 'historico', rotulo: 'Histórico' },
 ]
 
@@ -460,7 +460,7 @@ function DetalheOrdemServicoConteudo() {
     setDispensando(null)
   }
 
-  /** Fotos obrigatórias pendentes: avisa, abre a aba Fotos e retorna true. */
+  /** Fotos obrigatórias pendentes: avisa, abre a aba Finalizar e retorna true. */
   function bloqueiaPorFotos(): boolean {
     if (!fotosTarefa.obrigatorias) return false
     const faltando = fotosFaltando(fotosTarefa.fotos, fotos, dispensas)
@@ -1903,7 +1903,7 @@ function DetalheOrdemServicoConteudo() {
                         setAba('checklist')
                       }}
                     >
-                      Ver na aba Fotos
+                      Ver na aba Finalizar
                     </button>
                   )}
                 </div>

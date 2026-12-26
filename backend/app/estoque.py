@@ -1,4 +1,4 @@
-"""Estoque do técnico: cada um tem um depósito no Controllr; aqui ficam só o vínculo, os pedidos e a fila de baixas.
+"""Estoque do técnico: cada um tem um depósito no Controllr; aqui ficam só o vínculo e a fila de baixas.
 
 O saldo é sempre o do Controllr. As chamadas usam a sessão de quem está no app (a ACL do Controllr vale)."""
 

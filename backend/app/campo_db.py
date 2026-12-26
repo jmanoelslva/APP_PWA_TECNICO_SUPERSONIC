@@ -54,9 +54,6 @@ CREATE TABLE IF NOT EXISTS sinais (
   PRIMARY KEY (dia, cpe_pk)) WITHOUT ROWID;
 CREATE TABLE IF NOT EXISTS estoque_depositos (tecnico TEXT PRIMARY KEY, storage_pk INTEGER NOT NULL UNIQUE, nome TEXT,
   automatico INTEGER NOT NULL DEFAULT 0);
-CREATE TABLE IF NOT EXISTS estoque_pedidos (
-  id INTEGER PRIMARY KEY, tecnico TEXT NOT NULL, itens TEXT NOT NULL, observacao TEXT NOT NULL, criado_em TEXT NOT NULL,
-  situacao TEXT NOT NULL DEFAULT 'aberto', resposta TEXT, por TEXT, em TEXT);
 CREATE TABLE IF NOT EXISTS estoque_baixas (
   id INTEGER PRIMARY KEY AUTOINCREMENT, tecnico TEXT NOT NULL, ticket_pk INTEGER NOT NULL, op_pk INTEGER NOT NULL,
   product_pk INTEGER NOT NULL, nome TEXT NOT NULL, quantidade REAL NOT NULL, storage_pk INTEGER NOT NULL, em TEXT NOT NULL,

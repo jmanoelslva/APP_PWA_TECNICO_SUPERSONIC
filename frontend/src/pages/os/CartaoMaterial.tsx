@@ -19,14 +19,13 @@ export default function CartaoMaterial({ material, onMudar }: { material: ItemMa
     if (dono) void atualizarEstoque(dono, true).then(setEstoque)
   }, [dono])
   const usado = (nome: string) => material.find((m) => m.nome === nome)?.quantidade ?? 0
-  const padrao: { nome: string; detalhe: string; unidade: string; passo: number; produto?: number }[] = estoque
+  const padrao: { nome: string; detalhe: string; unidade: string; produto?: number }[] = estoque
     ? estoque
         .filter((p) => p.saldo > 0 || usado(p.nome) > 0)
         .map((p) => ({
           nome: p.nome,
           detalhe: [textoSaldo(p.saldo, usado(p.nome), p.unidade), material.find((m) => m.nome === p.nome)?.codigo].filter(Boolean).join('\n'),
           unidade: p.unidade,
-          passo: p.unidade === 'm' ? 10 : 1,
           produto: p.product_pk,
         }))
     : MATERIAIS
@@ -34,22 +33,23 @@ export default function CartaoMaterial({ material, onMudar }: { material: ItemMa
     ...padrao,
     ...material
       .filter((m) => !padrao.some((p) => p.nome === m.nome))
-      .map((m) => ({ nome: m.nome, detalhe: m.codigo ?? '', unidade: m.unidade, passo: 1, produto: undefined })),
+      .map((m) => ({ nome: m.nome, detalhe: m.codigo ?? '', unidade: m.unidade, produto: undefined })),
   ]
   return (
     <Cartao titulo="Material usado">
       <ul className="campo-lista">
-        {linhas.map(({ nome, detalhe, unidade, passo, produto }) => {
+        {linhas.map(({ nome, detalhe, unidade, produto }) => {
           const quantidade = usado(nome)
           const somar = (n: number) => onMudar(mudarQuantidade(material, nome, unidade, n, produto))
           return (
             <Item key={nome} titulo={nome} detalhe={detalhe}>
               <span className="campo-quantidade">
-                <button type="button" className="campo-mini" disabled={quantidade === 0} aria-label={`Diminuir ${nome}`} onClick={() => somar(-passo)}>
+                <button type="button" className="campo-mini" disabled={quantidade === 0} aria-label={`Diminuir ${nome}`} onClick={() => somar(-1)}>
                   <LuMinus size={20} />
                 </button>
-                <strong aria-live="polite">{quantidade}{unidade && ` ${unidade}`}</strong>
-                <button type="button" className="campo-mini" aria-label={`Aumentar ${nome}`} onClick={() => somar(passo)}>
+                <CampoQuantidade nome={nome} unidade={unidade} quantidade={quantidade} onMudar={(n) => somar(n - quantidade)} />
+                {unidade && <span aria-hidden="true">{unidade}</span>}
+                <button type="button" className="campo-mini" aria-label={`Aumentar ${nome}`} onClick={() => somar(1)}>
                   <LuPlus size={20} />
                 </button>
               </span>
@@ -89,6 +89,31 @@ export default function CartaoMaterial({ material, onMudar }: { material: ItemMa
         />
       )}
     </Cartao>
+  )
+}
+
+/** Quantidade digitada. Apagar só vale ao sair do campo: zerado, o item pode sumir da lista. */
+function CampoQuantidade({ nome, unidade, quantidade, onMudar }: { nome: string; unidade: string; quantidade: number; onMudar: (n: number) => void }) {
+  const [texto, setTexto] = useState<string | null>(null)
+  return (
+    <input
+      className="campo campo-numero"
+      inputMode="decimal"
+      autoComplete="off"
+      maxLength={7}
+      aria-label={`Quantidade de ${nome}${unidade ? `, em ${unidade}` : ''}`}
+      value={texto ?? String(quantidade).replace('.', ',')}
+      onFocus={(e) => e.target.select()}
+      onChange={(e) => {
+        setTexto(e.target.value)
+        const n = lerQuantidade(e.target.value)
+        if (n > 0 && n <= 10_000) onMudar(n)
+      }}
+      onBlur={() => {
+        if (texto !== null && lerQuantidade(texto) === 0) onMudar(0)
+        setTexto(null)
+      }}
+    />
   )
 }
 

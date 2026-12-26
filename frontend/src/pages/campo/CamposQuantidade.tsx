@@ -1,9 +1,6 @@
-import type { ItemPedido, ProdutoEstoque } from '../../api/estoque'
+import type { ProdutoEstoque } from '../../api/estoque'
 import { Item } from '../../components/Campo'
 import { textoQuantidade } from '../../utils/estoque'
-
-// eslint-disable-next-line react-refresh/only-export-components
-export const textoItens = (itens: ItemPedido[]) => itens.map((i) => `${textoQuantidade(i.quantidade, i.unidade)} ${i.nome}`).join(', ')
 
 /** Produtos com o saldo e um campo de quantidade cada. */
 export function CamposQuantidade({

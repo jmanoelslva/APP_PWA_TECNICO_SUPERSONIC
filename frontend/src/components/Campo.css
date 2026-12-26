@@ -550,6 +550,12 @@
   font-variant-numeric: tabular-nums;
 }
 
+.campo-quantidade .campo-numero {
+  width: 72px;
+  padding-inline: 8px;
+  text-align: center;
+}
+
 .campo-tela .filtro-segmentado {
   margin-bottom: 12px;
 }

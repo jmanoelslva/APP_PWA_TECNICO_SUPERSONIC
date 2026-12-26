@@ -15,7 +15,15 @@ e este projeto adere ao [Versionamento Semântico](https://semver.org/lang/pt-BR
 
 ### Alterado
 
+- **Aba Fotos da OS** passa a se chamar **Finalizar**.
+- **Material usado na OS:** a quantidade é digitada (ex.: 88 m), e os botões somam de 1 em 1 também na fibra, que ia de 10 em 10.
+- **Barra de atalhos do atendimento** (Cliente, OS, Conexão, ONU e Financeiro): sem a seta de voltar.
+- **Meu estoque:** material zerado aparece como "Sem saldo", não "Acabando".
 - **Backup diário no MEGA:** com o primeiro destino conectado na tela, o envio anterior (`deploy/backup-mega.sh`) para sozinho. As cópias dele continuam na pasta do MEGA. Firmwares seguem em arquivo separado, só quando mudam.
+
+### Removido
+
+- **Pedido de material** pelo app, em Meu estoque e no Setor de estoque. O abastecimento continua no Setor de estoque.
 
 ### Corrigido
 
