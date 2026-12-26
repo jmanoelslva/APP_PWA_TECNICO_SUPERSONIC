@@ -55,6 +55,8 @@ export interface TecnicoEstoque {
   usuario: string
   nome: string
   storage_pk: number | null
+  // Reconhecido pelo usuário do depósito no Controllr.
+  automatico: boolean
   consumo: { nome: string; total: number }[]
 }
 

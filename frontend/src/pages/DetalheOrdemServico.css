@@ -313,6 +313,29 @@
   color: var(--cor-texto);
 }
 
+.detalhe-ordem-texto-os {
+  margin: 0 0 12px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: var(--cor-fundo);
+  font-size: 14px;
+  color: var(--cor-texto);
+}
+
+.detalhe-ordem-texto-os p {
+  margin: 4px 0 0;
+  line-height: 1.45;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+
+.detalhe-ordem-texto-os small {
+  display: block;
+  margin-top: 6px;
+  font-size: 13px;
+  color: var(--cor-texto-secundario);
+}
+
 .detalhe-ordem-modal-acoes {
   display: flex;
   gap: 8px;

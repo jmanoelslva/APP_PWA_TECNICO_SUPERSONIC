@@ -10,7 +10,7 @@ from typing import Any
 from . import avisos, campo_db, permissoes
 from .brbyteapi.controllr import AsyncControllr
 from .http_errors import detalhe_erro
-from .where import OPER_EQ, corpo, where_and
+from .where import OPER_EQ, corpo, where_and, where_in
 
 logger = logging.getLogger(__name__)
 
@@ -24,6 +24,31 @@ _trava = asyncio.Lock()
 
 def deposito_de(tecnico: str) -> dict[str, Any] | None:
     return campo_db.linha("SELECT storage_pk, nome FROM estoque_depositos WHERE tecnico = ?", tecnico.strip().lower())
+
+
+async def reconhecer(controllr: AsyncControllr, *tecnicos: str) -> None:
+    """Depósito de cada técnico pelo usuário vinculado a ele no Controllr. O escolhido no Setor de estoque prevalece;
+    depósito de vários usuários, ou usuário com vários depósitos, não é reconhecido. Falha mantém o que já se sabe."""
+    try:
+        vinculos = [v for v in await _chamar(controllr, "stock_storage_user/list", corpo(None, start=0, limit=500),
+                                             "Não foi possível ler os usuários dos depósitos.")
+                    if v.get("storage_user_active") and v.get("storage_active")]
+    except Exception as erro:  # noqa: BLE001
+        logger.warning("Depósitos não reconhecidos: %s", erro)
+        return
+    donos: dict[int, set[str]] = {}
+    for v in vinculos:
+        donos.setdefault(v["storage_pk"], set()).add(str(v.get("user_username") or "").strip().lower())
+    nomes = {v["storage_pk"]: v.get("storage_name") for v in vinculos}
+    with campo_db.conexao() as db:
+        for tecnico in {t.strip().lower() for t in tecnicos}:
+            db.execute("DELETE FROM estoque_depositos WHERE tecnico = ? AND automatico = 1", (tecnico,))
+            meus = [pk for pk, quem in donos.items() if quem == {tecnico}]
+            if len(meus) != 1:
+                continue
+            db.execute("DELETE FROM estoque_depositos WHERE storage_pk = ? AND automatico = 1", (meus[0],))
+            db.execute("INSERT OR IGNORE INTO estoque_depositos (tecnico, storage_pk, nome, automatico) VALUES (?,?,?,1)",
+                       (tecnico, meus[0], nomes[meus[0]]))
 
 
 def _numero(v: Any) -> float:
@@ -110,6 +135,25 @@ def registrar_baixas(tecnico: str, ticket_pk: int, op_pk: int, material: list[di
                 "INSERT INTO estoque_baixas (tecnico, ticket_pk, op_pk, product_pk, nome, quantidade, storage_pk, em) VALUES (?,?,?,?,?,?,?,?)",
                 (tecnico.strip().lower(), ticket_pk, op_pk, pk, v["nome"], v["quantidade"], deposito["storage_pk"], em))
     return True
+
+
+async def antes_de_baixar(controllr: AsyncControllr, tecnico: str, op_pk: int) -> None:
+    """Antes de registrar_baixas: reconhece o depósito e esquece as baixas da OS já excluídas no Controllr. Sem isso, finalizar
+    de novo com a mesma quantidade pareceria reenvio e não sairia do estoque."""
+    await reconhecer(controllr, tecnico)
+    lancadas = {r["control_pk"]: r["id"] for r in campo_db.linhas(
+        "SELECT id, control_pk FROM estoque_baixas WHERE op_pk = ? AND control_pk IS NOT NULL AND estornar = 0", op_pk)}
+    if not lancadas:
+        return
+    try:
+        achados = await _chamar(controllr, "stock_control/list", corpo(
+            where_in("stock_control.control_pk", list(lancadas)), start=0, limit=len(lancadas), sort="control_pk", dir="DESC"),
+            "Não foi possível consultar o estoque.")
+    except Exception as erro:  # noqa: BLE001 — na dúvida, vale o que está registrado
+        logger.warning("Baixas da OS %s não conferidas: %s", op_pk, erro)
+        return
+    for controle in lancadas.keys() - {c.get("control_pk") for c in achados}:
+        campo_db.executar("DELETE FROM estoque_baixas WHERE id = ?", lancadas[controle])
 
 
 def estornar_os(op_pk: int) -> bool:

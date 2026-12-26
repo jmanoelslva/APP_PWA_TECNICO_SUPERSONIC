@@ -966,6 +966,21 @@ h3,
   background: var(--cor-borda);
 }
 
+/* Botões sempre à vista: em janela alta, ficavam no fim da rolagem, atrás da barra de navegação do Android. */
+.folha .campo-formulario > .campo-par:last-child,
+.folha > .detalhe-ordem-modal-acoes,
+.folha > .backup-folha-acoes {
+  position: sticky;
+  /* O espaço interno da folha já conta no sticky: desce até a borda. */
+  bottom: calc(-24px - env(safe-area-inset-bottom, 0px));
+  z-index: 1;
+  margin-right: -24px;
+  margin-bottom: calc(-24px - env(safe-area-inset-bottom, 0px));
+  margin-left: -24px;
+  padding: 12px 24px calc(24px + env(safe-area-inset-bottom, 0px));
+  background: var(--cor-superficie);
+}
+
 @keyframes folha-subir {
   from {
     transform: translateY(24px);

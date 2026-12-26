@@ -459,6 +459,7 @@ async def finalizar_ordem_servico(
     if not resposta.success:
         raise HTTPException(status_code=400, detail=detalhe_erro("Não foi possível finalizar a OS.", resposta))
     extra, ref = await _contexto_etapa(ctx, linha, payload, finalizar=True)
+    await estoque.antes_de_baixar(ctx.controllr, ctx.session.username, payload.op_os_pk)
     alvo = {**_alvo_os(ticket_pk, payload), **cliente, **extra, **_tempos(ticket_pk, payload.op_os_pk, _feito_em(payload)),
             **_guardar_registro(ctx, ticket_pk, linha, payload)}
     pendencias = [str(p).strip()[:120] for p in payload.pendencias or [] if str(p).strip()]

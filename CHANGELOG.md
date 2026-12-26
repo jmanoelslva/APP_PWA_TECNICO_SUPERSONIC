@@ -7,6 +7,16 @@ e este projeto adere ao [Versionamento Semântico](https://semver.org/lang/pt-BR
 
 ## [Não lançado]
 
+### Adicionado
+
+- **Finalizar OS:** a janela mostra o texto completo que vai para a OS (causa, solução, sinal, material e recolhidos), atualizado enquanto o técnico escreve.
+- **Estoque do técnico:** o depósito é reconhecido pelo usuário vinculado a ele no Controllr, sem escolher no Setor de estoque. A escolha manual continua valendo quando feita.
+
+### Corrigido
+
+- **Estoque do técnico:** OS reaberta e baixa excluída direto no Controllr: finalizar de novo com a mesma quantidade não saía do estoque.
+- **Pedir apoio e demais janelas:** os botões ficam sempre à vista, acima da barra de navegação do Android.
+
 ## [1.51.0] - 2026-12-25
 
 ### Adicionado

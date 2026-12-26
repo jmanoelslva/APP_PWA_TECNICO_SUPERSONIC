@@ -1069,6 +1069,10 @@ function DetalheOrdemServicoConteudo() {
       : null
   const reincidente = !encerrada && comCausa && anteriores ? avisoReincidente(anteriores.results, anteriores.em_60_dias) : null
   const finalizando = acaoConfirmando?.etapa === 'finalizar' && !acaoConfirmando.desfazer
+  // O mesmo texto que confirmarEtapa envia.
+  const textoDaOs = finalizando
+    ? textoFinalizacao(observacaoEtapa, { ...registro, material: comMaterial || retirada ? registro.material : [] }, comCausa, retirada)
+    : ''
   const textoEtapa = acaoConfirmando ? (acaoConfirmando.desfazer ? TEXTO_DESFAZER : TEXTO_ETAPA[acaoConfirmando.etapa]) : null
 
   return (
@@ -1915,6 +1919,13 @@ function DetalheOrdemServicoConteudo() {
                   {registro.causa && (
                     <Opcoes rotulo="Solução" opcoes={SOLUCOES[registro.causa] ?? []} valor={registro.solucao} onEscolher={(solucao) => mudarRegistro({ solucao })} />
                   )}
+                </div>
+              )}
+              {finalizando && textoDaOs && (
+                <div className="detalhe-ordem-texto-os">
+                  <strong>Texto que vai para a OS</strong>
+                  <p>{textoDaOs}</p>
+                  {(copiaDe != null || !navigator.onLine) && <small>Sem internet: o horário em que foi feita vai junto.</small>}
                 </div>
               )}
               <textarea

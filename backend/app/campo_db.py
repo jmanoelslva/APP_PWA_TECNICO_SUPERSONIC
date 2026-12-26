@@ -52,7 +52,8 @@ CREATE TABLE IF NOT EXISTS conexoes (
 CREATE TABLE IF NOT EXISTS sinais (
   dia TEXT NOT NULL, cpe_pk INTEGER NOT NULL, rx REAL, quedas INTEGER,
   PRIMARY KEY (dia, cpe_pk)) WITHOUT ROWID;
-CREATE TABLE IF NOT EXISTS estoque_depositos (tecnico TEXT PRIMARY KEY, storage_pk INTEGER NOT NULL UNIQUE, nome TEXT);
+CREATE TABLE IF NOT EXISTS estoque_depositos (tecnico TEXT PRIMARY KEY, storage_pk INTEGER NOT NULL UNIQUE, nome TEXT,
+  automatico INTEGER NOT NULL DEFAULT 0);
 CREATE TABLE IF NOT EXISTS estoque_pedidos (
   id INTEGER PRIMARY KEY, tecnico TEXT NOT NULL, itens TEXT NOT NULL, observacao TEXT NOT NULL, criado_em TEXT NOT NULL,
   situacao TEXT NOT NULL DEFAULT 'aberto', resposta TEXT, por TEXT, em TEXT);
@@ -90,6 +91,9 @@ def conexao() -> Iterator[sqlite3.Connection]:
             db.row_factory = sqlite3.Row
             if str(arquivo) not in _prontos or not arquivo.stat().st_size:
                 db.executescript(_ESQUEMA)
+                # Banco criado antes da coluna (também o que volta de um backup).
+                if "automatico" not in {c["name"] for c in db.execute("PRAGMA table_info(estoque_depositos)")}:
+                    db.execute("ALTER TABLE estoque_depositos ADD COLUMN automatico INTEGER NOT NULL DEFAULT 0")
                 _prontos.add(str(arquivo))
             with db:
                 yield db

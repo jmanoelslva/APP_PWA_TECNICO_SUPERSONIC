@@ -181,14 +181,16 @@ export default function SetorEstoque() {
 
 function FolhaTecnico({ tecnico, dados, onFechar, onMudou }: { tecnico: TecnicoEstoque; dados: Dados; onFechar: () => void; onMudou: () => void }) {
   const { toast } = useToast()
-  const [deposito, setDeposito] = useState(tecnico.storage_pk ? String(tecnico.storage_pk) : '')
+  const atual = tecnico.storage_pk && !tecnico.automatico ? String(tecnico.storage_pk) : ''
+  const [deposito, setDeposito] = useState(atual)
   const [gravando, setGravando] = useState(false)
   const { dados: saldo, erro } = useConsulta(
     tecnico.usuario,
     async () => (tecnico.storage_pk ? (await lerDeposito(tecnico.storage_pk, tecnico.usuario)).itens.filter((i) => i.saldo !== 0) : []),
     'Não foi possível ler o saldo.',
   )
-  const mudou = deposito !== (tecnico.storage_pk ? String(tecnico.storage_pk) : '')
+  const mudou = deposito !== atual
+  const reconhecido = tecnico.automatico && dados.depositos.find((d) => d.storage_pk === tecnico.storage_pk)?.nome
   const ocupados = new Set(dados.tecnicos.filter((t) => t.usuario !== tecnico.usuario).map((t) => t.storage_pk))
 
   async function gravar() {
@@ -207,7 +209,7 @@ function FolhaTecnico({ tecnico, dados, onFechar, onMudou }: { tecnico: TecnicoE
       <label>
         <span className="campo-rotulo">Depósito no Controllr</span>
         <select className="campo" value={deposito} onChange={(e) => setDeposito(e.target.value)}>
-          <option value="">Nenhum</option>
+          <option value="">Automático{reconhecido && ` (${reconhecido})`}</option>
           {dados.depositos
             .filter((d) => !ocupados.has(d.storage_pk))
             .map((d) => (
@@ -215,6 +217,7 @@ function FolhaTecnico({ tecnico, dados, onFechar, onMudou }: { tecnico: TecnicoE
             ))}
         </select>
       </label>
+      {!tecnico.storage_pk && <p className="campo-nota">Nenhum depósito só deste usuário no Controllr. Vincular lá ou escolher aqui.</p>}
       {tecnico.storage_pk && (
         <section>
           <h3 className="campo-rotulo">Saldo</h3>
@@ -266,9 +269,11 @@ function FolhaAbastecer({
   onPronto: (falha: string | null) => void
 }) {
   const { toast } = useToast()
-  // Origem: qualquer depósito que não seja de técnico; lembra a última.
+  // Os de técnico ficam por último: o depósito geral também pode ter um usuário só. Lembra a última.
   const deTecnico = new Set(dados.tecnicos.map((t) => t.storage_pk))
-  const origens = dados.depositos.filter((d) => !deTecnico.has(d.storage_pk))
+  const origens = dados.depositos
+    .filter((d) => d.storage_pk !== tecnico.storage_pk)
+    .sort((a, b) => Number(deTecnico.has(a.storage_pk)) - Number(deTecnico.has(b.storage_pk)))
   const lembrada = Number(localStorage.getItem(ORIGEM))
   const [origem, setOrigem] = useState((origens.find((o) => o.storage_pk === lembrada) ?? origens[0])?.storage_pk ?? 0)
   const [campos, setCampos] = useState<Record<number, string>>(() =>

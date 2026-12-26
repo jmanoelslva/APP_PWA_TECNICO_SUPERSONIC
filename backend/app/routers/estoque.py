@@ -67,6 +67,7 @@ def _pedido_dto(r: dict[str, Any]) -> dict[str, Any]:
 @router.get("/meu")
 async def meu_estoque(ctx: AuthContext = Depends(get_auth_context)) -> dict[str, Any]:
     eu = _eu(ctx)
+    await estoque.reconhecer(ctx.controllr, eu)
     deposito = estoque.deposito_de(eu)
     if not deposito:
         return {"success": True, "deposito": None, "itens": [], "pedidos": [], "nao_lancadas": 0}
@@ -115,15 +116,18 @@ async def setor(ctx: AuthContext = Depends(_gerir)) -> dict[str, Any]:
         depositos = await estoque.depositos(ctx.controllr)
     except estoque.ErroEstoque as erro:
         raise HTTPException(400, str(erro)) from erro
-    vinculos = {r["tecnico"]: r["storage_pk"] for r in campo_db.linhas("SELECT tecnico, storage_pk FROM estoque_depositos")}
+    usuarios = permissoes.estado()["usuarios"]
+    await estoque.reconhecer(ctx.controllr, *(t["usuario"] for t in usuarios))
+    vinculos = {r["tecnico"]: r for r in campo_db.linhas("SELECT tecnico, storage_pk, automatico FROM estoque_depositos")}
     mes = date.today().strftime("%Y-%m")
     consumo: dict[str, list[dict[str, Any]]] = defaultdict(list)
     for r in campo_db.linhas(
             "SELECT tecnico, nome, SUM(quantidade) AS total FROM estoque_baixas WHERE em >= ? AND estornar = 0 "
             "GROUP BY tecnico, product_pk ORDER BY total DESC", mes):
         consumo[r["tecnico"]].append({"nome": r["nome"], "total": r["total"]})
-    tecnicos = [{"usuario": t["usuario"], "nome": t["nome"] or t["usuario"], "storage_pk": vinculos.get(t["usuario"]),
-                 "consumo": consumo.get(t["usuario"], [])} for t in permissoes.estado()["usuarios"]]
+    tecnicos = [{"usuario": t["usuario"], "nome": t["nome"] or t["usuario"], "storage_pk": vinculos.get(t["usuario"], {}).get("storage_pk"),
+                 "automatico": bool(vinculos.get(t["usuario"], {}).get("automatico")),
+                 "consumo": consumo.get(t["usuario"], [])} for t in usuarios]
     return {
         "success": True, "depositos": depositos, "tecnicos": sorted(tecnicos, key=lambda t: t["nome"].lower()),
         "pedidos": [_pedido_dto(p) for p in campo_db.linhas("SELECT * FROM estoque_pedidos WHERE situacao = 'aberto' ORDER BY id")],
@@ -163,9 +167,9 @@ async def vincular(dados: Vinculo, request: Request, ctx: AuthContext = Depends(
         if dono:
             raise HTTPException(409, f"Depósito já é de {estoque.nome_de(dono['tecnico'])}.")
         campo_db.executar("INSERT INTO estoque_depositos (tecnico, storage_pk, nome) VALUES (?,?,?) ON CONFLICT(tecnico) DO UPDATE "
-                          "SET storage_pk = excluded.storage_pk, nome = excluded.nome", tecnico, dados.storage_pk, nome)
+                          "SET storage_pk = excluded.storage_pk, nome = excluded.nome, automatico = 0", tecnico, dados.storage_pk, nome)
     registrar_auditoria(request, ctx.session, "estoque.vincular", {"alteracoes": [
-        {"rotulo": f"Depósito de {estoque.nome_de(tecnico)}", "depois": nome or "Nenhum"}]})
+        {"rotulo": f"Depósito de {estoque.nome_de(tecnico)}", "depois": nome or "Automático"}]})
     return {"success": True}
 
 
