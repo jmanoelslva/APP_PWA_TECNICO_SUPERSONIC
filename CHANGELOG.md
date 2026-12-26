@@ -9,6 +9,7 @@ e este projeto adere ao [Versionamento Semântico](https://semver.org/lang/pt-BR
 
 ### Adicionado
 
+- **Backup:** botão para ver a senha digitada em todas as janelas.
 - **Backup diário em vários destinos** (Ferramentas › Admin › Backup): MEGA, Google Drive e servidor FTP ou FTPS, até 9 contas de cada, com horário e quantidade de cópias próprios. Fazer agora, testar, conectar de novo e desconectar pela tela, com última cópia, próximo envio e espaço livre. Nova tentativa a cada hora quando um destino falha, até 4 no dia, sem repetir os demais.
 - **Finalizar OS:** a janela mostra o texto completo que vai para a OS (causa, solução, sinal, material e recolhidos), atualizado enquanto o técnico escreve.
 - **Estoque do técnico:** o depósito é reconhecido pelo usuário vinculado a ele no Controllr, sem escolher no Setor de estoque, mesmo que o técnico não tenha permissão para ver os vínculos. A escolha manual vale, menos quando o Controllr já dá o depósito a outro usuário.
@@ -16,6 +17,7 @@ e este projeto adere ao [Versionamento Semântico](https://semver.org/lang/pt-BR
 ### Alterado
 
 - **Aba Fotos da OS** passa a se chamar **Finalizar**.
+- **Material usado na OS, lista:** só o que tem saldo no depósito de quem está no app, em qualquer nível de acesso. Sem depósito, a lista padrão não aparece mais.
 - **Material usado na OS:** a quantidade é digitada (ex.: 88 m), e os botões somam de 1 em 1 também na fibra, que ia de 10 em 10.
 - **Barra de atalhos do atendimento** (Cliente, OS, Conexão, ONU e Financeiro): sem a seta de voltar.
 - **Meu estoque:** material zerado aparece como "Sem saldo", não "Acabando".

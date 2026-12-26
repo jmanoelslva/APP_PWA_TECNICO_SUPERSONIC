@@ -1,6 +1,6 @@
-import type { FormEvent, ReactNode } from 'react'
+import { useState, type FormEvent, type ReactNode } from 'react'
 import type { IconType } from 'react-icons'
-import { LuChevronRight } from 'react-icons/lu'
+import { LuChevronRight, LuEye, LuEyeOff } from 'react-icons/lu'
 import { useFecharComVoltar } from '../hooks/useFecharComVoltar'
 
 // Partes das janelas da tela Backup.
@@ -62,19 +62,27 @@ export function CampoSenha({ id, rotulo, ajuda, valor, onMudar, atual }: {
   /** Senha do Controllr: o navegador pode preencher. */
   atual?: boolean
 }) {
+  const [visivel, setVisivel] = useState(false)
   return (
     <div className="backup-campo">
       <label htmlFor={id}>{rotulo}</label>
-      <input
-        id={id}
-        name={id}
-        className="campo"
-        type="password"
-        autoComplete={atual ? 'current-password' : 'new-password'}
-        aria-describedby={ajuda ? `${id}-ajuda` : undefined}
-        value={valor}
-        onChange={(e) => onMudar(e.target.value)}
-      />
+      <div className="backup-senha">
+        <input
+          id={id}
+          name={id}
+          className="campo"
+          type={visivel ? 'text' : 'password'}
+          autoComplete={atual ? 'current-password' : 'new-password'}
+          autoCapitalize="none"
+          spellCheck={false}
+          aria-describedby={ajuda ? `${id}-ajuda` : undefined}
+          value={valor}
+          onChange={(e) => onMudar(e.target.value)}
+        />
+        <button type="button" aria-label={visivel ? 'Ocultar senha' : 'Mostrar senha'} aria-controls={id} onClick={() => setVisivel((v) => !v)}>
+          {visivel ? <LuEyeOff size={20} aria-hidden="true" /> : <LuEye size={20} aria-hidden="true" />}
+        </button>
+      </div>
       {ajuda && (
         <small id={`${id}-ajuda`}>{ajuda}</small>
       )}

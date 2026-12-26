@@ -238,6 +238,36 @@ li + li > .backup-linha {
   font-weight: 700;
 }
 
+.backup-senha {
+  position: relative;
+}
+
+.backup-senha .campo {
+  padding-right: 52px;
+}
+
+/* O Edge tem um olho próprio. */
+.backup-senha .campo::-ms-reveal {
+  display: none;
+}
+
+.backup-senha button {
+  position: absolute;
+  top: 50%;
+  right: 2px;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: none;
+  border-radius: 10px;
+  background: none;
+  color: var(--cor-texto-secundario);
+  transform: translateY(-50%);
+  cursor: pointer;
+}
+
 .backup-campo small {
   display: block;
   margin-top: 6px;

@@ -169,19 +169,6 @@ export function faltaNoRoteiro(roteiro: Roteiro | null): ItemRoteiro[] {
 
 // ------------------------------------------------------------------ material
 
-export interface MaterialPadrao {
-  nome: string
-  detalhe: string
-  unidade: string
-}
-
-export const MATERIAIS: MaterialPadrao[] = [
-  { nome: 'Cabo drop', detalhe: '1 fibra', unidade: 'm' },
-  { nome: 'Conector de campo', detalhe: 'SC/APC', unidade: '' },
-  { nome: 'Alça para drop', detalhe: '', unidade: '' },
-  { nome: 'ONU', detalhe: '', unidade: '' },
-]
-
 export function mudarQuantidade(itens: ItemMaterial[], nome: string, unidade: string, soma: number, produto?: number): ItemMaterial[] {
   const atual = itens.find((i) => i.nome === nome)
   const quantidade = Math.max(0, Math.round(((atual?.quantidade ?? 0) + soma) * 1000) / 1000)

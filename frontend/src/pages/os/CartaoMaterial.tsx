@@ -6,37 +6,41 @@ import { useSessao } from '../../auth/useSessao'
 import { Cartao, Folha, Item } from '../../components/Campo'
 import LeitorCodigoBarras from '../../components/LeitorCodigoBarras'
 import { atualizarEstoque, copiaDoEstoque, lerQuantidade, textoSaldo } from '../../utils/estoque'
-import { MATERIAIS, mudarQuantidade } from '../../utils/registroOs'
+import { mudarQuantidade } from '../../utils/registroOs'
 
 /** Material usado na OS; entra no texto da finalização. */
 export default function CartaoMaterial({ material, onMudar }: { material: ItemMaterial[]; onMudar: (material: ItemMaterial[]) => void }) {
   const [outro, setOutro] = useState<{ codigo?: string } | null>(null)
   const [lendo, setLendo] = useState(false)
   const dono = useSessao().tecnico?.username
-  // Com depósito, a lista é o saldo do técnico; sem, a lista padrão.
+  // Só o que há no depósito de quem está no app, em qualquer nível de acesso.
   const [estoque, setEstoque] = useState<ProdutoEstoque[] | null>(() => copiaDoEstoque(dono)?.itens ?? null)
+  const [lido, setLido] = useState(estoque !== null)
   useEffect(() => {
-    if (dono) void atualizarEstoque(dono, true).then(setEstoque)
+    if (!dono) return
+    void atualizarEstoque(dono, true).then((itens) => {
+      setEstoque(itens)
+      setLido(true)
+    })
   }, [dono])
   const usado = (nome: string) => material.find((m) => m.nome === nome)?.quantidade ?? 0
-  const padrao: { nome: string; detalhe: string; unidade: string; produto?: number }[] = estoque
-    ? estoque
-        .filter((p) => p.saldo > 0 || usado(p.nome) > 0)
-        .map((p) => ({
-          nome: p.nome,
-          detalhe: [textoSaldo(p.saldo, usado(p.nome), p.unidade), material.find((m) => m.nome === p.nome)?.codigo].filter(Boolean).join('\n'),
-          unidade: p.unidade,
-          produto: p.product_pk,
-        }))
-    : MATERIAIS
+  const padrao: { nome: string; detalhe: string; unidade: string; produto?: number }[] = (estoque ?? [])
+    .filter((p) => p.saldo > 0 || usado(p.nome) > 0)
+    .map((p) => ({
+      nome: p.nome,
+      detalhe: [textoSaldo(p.saldo, usado(p.nome), p.unidade), material.find((m) => m.nome === p.nome)?.codigo].filter(Boolean).join('\n'),
+      unidade: p.unidade,
+      produto: p.product_pk,
+    }))
   const linhas = [
     ...padrao,
     ...material
       .filter((m) => !padrao.some((p) => p.nome === m.nome))
-      .map((m) => ({ nome: m.nome, detalhe: m.codigo ?? '', unidade: m.unidade, produto: undefined })),
+      .map((m) => ({ nome: m.nome, detalhe: [m.unidade && `Em ${m.unidade}`, m.codigo].filter(Boolean).join('\n'), unidade: m.unidade, produto: undefined })),
   ]
   return (
     <Cartao titulo="Material usado">
+      {lido && linhas.length === 0 && <p className="campo-nota">{estoque ? 'Nenhum material com saldo no seu estoque.' : 'Nenhum depósito no seu nome.'}</p>}
       <ul className="campo-lista">
         {linhas.map(({ nome, detalhe, unidade, produto }) => {
           const quantidade = usado(nome)
@@ -48,7 +52,6 @@ export default function CartaoMaterial({ material, onMudar }: { material: ItemMa
                   <LuMinus size={20} />
                 </button>
                 <CampoQuantidade nome={nome} unidade={unidade} quantidade={quantidade} onMudar={(n) => somar(n - quantidade)} />
-                {unidade && <span aria-hidden="true">{unidade}</span>}
                 <button type="button" className="campo-mini" aria-label={`Aumentar ${nome}`} onClick={() => somar(1)}>
                   <LuPlus size={20} />
                 </button>
@@ -80,7 +83,7 @@ export default function CartaoMaterial({ material, onMudar }: { material: ItemMa
           codigo={outro.codigo}
           // Etiqueta lida costuma ser da ONU.
           nomeInicial={outro.codigo && !estoque ? 'ONU' : ''}
-          produtos={estoque ?? undefined}
+          produtos={estoque?.filter((p) => p.saldo > 0)}
           onFechar={() => setOutro(null)}
           onIncluir={(item) => {
             onMudar([...material.filter((m) => m.nome !== item.nome), item])
@@ -128,7 +131,7 @@ export function FolhaItem({
   titulo?: string
   codigo?: string
   nomeInicial?: string
-  // Do estoque do técnico, com ou sem saldo.
+  // Do estoque do técnico, com saldo.
   produtos?: ProdutoEstoque[]
   onFechar: () => void
   onIncluir: (item: ItemMaterial) => void
