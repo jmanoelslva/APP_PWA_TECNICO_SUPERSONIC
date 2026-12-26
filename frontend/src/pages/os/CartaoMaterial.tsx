@@ -17,13 +17,13 @@ export default function CartaoMaterial({ material, onMudar }: { material: ItemMa
   const [lendo, setLendo] = useState(false)
   const dono = useSessao().tecnico?.username
   // Só o que há no depósito de quem está no app, em qualquer nível de acesso.
-  const [estoque, setEstoque] = useState<ProdutoEstoque[] | null>(() => copiaDoEstoque(dono)?.itens ?? null)
-  const [lido, setLido] = useState(estoque !== null)
+  const [estoque, setEstoque] = useState<ProdutoEstoque[] | null | undefined>(() => copiaDoEstoque(dono)?.itens)
+  const [falhou, setFalhou] = useState(false)
   useEffect(() => {
     if (!dono) return
     void atualizarEstoque(dono, true).then((itens) => {
       setEstoque(itens)
-      setLido(true)
+      setFalhou(itens === undefined)
     })
   }, [dono])
   const usado = (nome: string) => material.find((m) => m.nome === nome)?.quantidade ?? 0
@@ -41,9 +41,12 @@ export default function CartaoMaterial({ material, onMudar }: { material: ItemMa
       .filter((m) => !padrao.some((p) => p.nome === m.nome))
       .map((m) => ({ nome: m.nome, detalhe: [m.unidade && `Em ${m.unidade}`, m.codigo].filter(Boolean).join('\n'), unidade: m.unidade, produto: undefined })),
   ]
+  const vazio = falhou
+    ? 'Estoque não carregado. Verificar a internet.'
+    : estoque ? 'Nenhum material com saldo no seu estoque.' : 'Nenhum depósito no seu nome.'
   return (
     <Cartao titulo="Material usado">
-      {lido && linhas.length === 0 && <p className="campo-nota">{estoque ? 'Nenhum material com saldo no seu estoque.' : 'Nenhum depósito no seu nome.'}</p>}
+      {linhas.length === 0 && (falhou || estoque !== undefined) && <p className="campo-nota">{vazio}</p>}
       <ul className="campo-lista">
         {linhas.map(({ nome, detalhe, unidade, produto }) => {
           const quantidade = usado(nome)
@@ -197,7 +200,10 @@ export function FolhaItem({
   const [nome, setNome] = useState(nomeInicial)
   const [quantidade, setQuantidade] = useState('1')
   const [escolhido, setEscolhido] = useState('')
-  const produto = produtos?.find((p) => String(p.product_pk) === escolhido)
+  // Digitado com o nome de um material do estoque: é ele, e sai do saldo.
+  const produto = produtos?.find((p) =>
+    escolhido === 'outro' ? p.nome.toLowerCase() === nome.trim().toLowerCase() : String(p.product_pk) === escolhido,
+  )
   const digitar = !produtos?.length || escolhido === 'outro'
   const item = produto?.nome ?? (digitar ? nome.trim() : '')
   const numero = lerQuantidade(quantidade)

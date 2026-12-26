@@ -292,6 +292,7 @@ const ACOES: { valor: string; rotulo: string; icone: IconType; cor: string }[] =
   { valor: 'campo.preventiva_cancelar', rotulo: 'Cancelou preventiva', icone: LuShieldCheck, cor: CORES.erro },
   { valor: 'estoque.pedir', rotulo: 'Pediu material', icone: LuPackage, cor: CORES.ferramentas },
   { valor: 'estoque.cancelar_pedido', rotulo: 'Cancelou pedido de material', icone: LuPackage, cor: CORES.erro },
+  { valor: 'estoque.recusar', rotulo: 'Recusou pedido de material', icone: LuPackage, cor: CORES.erro },
   { valor: 'estoque.abastecer', rotulo: 'Abasteceu técnico', icone: LuPackage, cor: CORES.sucesso },
   { valor: 'estoque.lancar', rotulo: 'Lançou baixas do estoque', icone: LuPackage, cor: CORES.sucesso },
   { valor: 'estoque.vincular', rotulo: 'Mudou depósito do técnico', icone: LuPackage, cor: CORES.ferramentas },

@@ -1,6 +1,6 @@
 # Backend (Python)
 backend/.venv/
-backend/**/__pycache__/
+__pycache__/
 backend/.env
 # $HOME do usuário de sistema do serviço (deploy/install.sh) aponta pra
 # backend/ — pip cria esse cache aí; sem isso, "git status --porcelain"

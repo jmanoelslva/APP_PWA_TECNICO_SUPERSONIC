@@ -1,6 +1,7 @@
 import { useEffect, useState, type HTMLAttributes } from 'react'
 import { LuPlug, LuRefreshCw, LuUnplug } from 'react-icons/lu'
 import {
+  ApiError,
   ajustarDestino,
   concluirDrive,
   conectarDestino,
@@ -284,7 +285,12 @@ function EsperaDrive({ codigo, onFechar, onPronto, onFalha }: { codigo: CodigoDr
             if (r.conectado) onPronto(`${nomeDestino(r.destino ?? 'drive')} conectado.`)
             else esperar()
           })
-          .catch((ex) => !parado && onFalha(mensagemErro(ex, 'Falha de conexão. Conecte novamente.')))
+          .catch((ex) => {
+            if (parado) return
+            // Queda de rede ao trocar de aplicativo não encerra a espera.
+            if (ex instanceof ApiError && ex.status) onFalha(ex.message)
+            else esperar()
+          })
       }, codigo.intervalo * 1000)
     }
     esperar()

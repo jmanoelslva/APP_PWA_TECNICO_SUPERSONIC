@@ -30,12 +30,12 @@ export function guardarEstoque(dono: string, itens: ProdutoEstoque[] | null): vo
     if (itens) localStorage.setItem(CHAVE, JSON.stringify({ em: Date.now(), dono: dono.toLowerCase(), itens }))
     else apagarCopiaEstoque()
   } catch {
-    // Sem espaço: a OS usa a lista padrão.
+    // Sem espaço no aparelho: sem cópia para usar sem internet.
   }
 }
 
-/** Relê se a cópia envelheceu; sem rede, mantém a que há. */
-export async function atualizarEstoque(dono: string, forcar = false): Promise<ProdutoEstoque[] | null> {
+/** Relê se a cópia envelheceu; sem rede, mantém a que há. null = sem depósito; undefined = não lido. */
+export async function atualizarEstoque(dono: string, forcar = false): Promise<ProdutoEstoque[] | null | undefined> {
   const copia = copiaDoEstoque(dono)
   if (copia && !forcar && Date.now() - copia.em < RELER_MS) return copia.itens
   try {
@@ -43,7 +43,7 @@ export async function atualizarEstoque(dono: string, forcar = false): Promise<Pr
     guardarEstoque(dono, deposito ? itens : null)
     return deposito ? itens : null
   } catch {
-    return copia?.itens ?? null
+    return copia?.itens
   }
 }
 

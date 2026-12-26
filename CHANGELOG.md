@@ -7,6 +7,8 @@ e este projeto adere ao [Versionamento Semântico](https://semver.org/lang/pt-BR
 
 ## [Não lançado]
 
+## [1.52.0] - 2026-12-26
+
 ### Adicionado
 
 - **Backup:** botão para ver a senha digitada em todas as janelas.
@@ -31,6 +33,8 @@ e este projeto adere ao [Versionamento Semântico](https://semver.org/lang/pt-BR
 ### Corrigido
 
 - **Estoque do técnico:** OS reaberta e baixa excluída direto no Controllr: finalizar de novo com a mesma quantidade não saía do estoque.
+- **Material usado na OS:** sem internet e sem cópia do estoque no aparelho, a tela avisa que ele não foi carregado, em vez de dizer que falta depósito. Em "Outro item", o nome de um material do estoque agora sai do saldo.
+- **Backup no Google Drive:** trocar de aplicativo para digitar o código não interrompe mais a conexão.
 - **Pedir apoio e demais janelas:** os botões ficam sempre à vista, acima da barra de navegação do Android.
 
 ### Segurança
@@ -1669,6 +1673,7 @@ aplicativo.
 - Link de Contrato na tela de ONU.
 
 [não lançado]: https://github.com/jmanoelslva/APP_PWA_TECNICO_SUPERSONIC/compare/v1.51.0...HEAD
+[1.52.0]: https://github.com/jmanoelslva/APP_PWA_TECNICO_SUPERSONIC/compare/v1.51.0...v1.52.0
 [1.51.0]: https://github.com/jmanoelslva/APP_PWA_TECNICO_SUPERSONIC/compare/v1.50.0...v1.51.0
 [1.50.0]: https://github.com/jmanoelslva/APP_PWA_TECNICO_SUPERSONIC/compare/v1.48.0...v1.50.0
 [1.48.0]: https://github.com/jmanoelslva/APP_PWA_TECNICO_SUPERSONIC/compare/v1.46.0...v1.48.0

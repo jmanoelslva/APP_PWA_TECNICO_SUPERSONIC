@@ -1,5 +1,5 @@
-import { describe, expect, it } from 'vitest'
-import { copiaDoEstoque, guardarEstoque, lerQuantidade, quantidadesInformadas, textoSaldo, situacaoSaldo } from './estoque'
+import { describe, expect, it, vi } from 'vitest'
+import { atualizarEstoque, copiaDoEstoque, guardarEstoque, lerQuantidade, quantidadesInformadas, textoSaldo, situacaoSaldo } from './estoque'
 import { mudarQuantidade } from './registroOs'
 
 describe('estoque do técnico', () => {
@@ -18,6 +18,13 @@ describe('estoque do técnico', () => {
     guardarEstoque('Rafael', [{ product_pk: 45, nome: 'Conector', unidade: '', saldo: 3 }])
     expect(copiaDoEstoque('rafael')?.itens).toHaveLength(1)
     expect(copiaDoEstoque('bruno')).toBeNull()
+  })
+
+  it('sem rede e sem cópia, não diz que falta depósito', async () => {
+    vi.stubGlobal('fetch', () => Promise.reject(new TypeError('Failed to fetch')))
+    expect(await atualizarEstoque('carla')).toBeUndefined()
+    expect(await atualizarEstoque('rafael', true)).toHaveLength(1)
+    vi.unstubAllGlobals()
   })
 
   it('o material leva o produto do estoque', () => {

@@ -26,6 +26,7 @@ ATUALIZAR = "sudo bash /opt/supersonic-tecnico/deploy/install.sh"
 
 # Versões cujo commit da tag não resume a versão.
 TITULOS = {
+    "1.52.0": "Backup no MEGA, Google Drive e FTP, material só do estoque e texto da OS",
     "1.51.0": "OTDR na rota do cabo, dois rompimentos e backup do app",
     "1.50.0": "Registros de campo, OS sem internet, estoque do técnico e Voltar no topo",
     "1.48.0": "Rede óptica, log do Controllr, suportes fechados, OS perto de mim e buscas padronizadas",

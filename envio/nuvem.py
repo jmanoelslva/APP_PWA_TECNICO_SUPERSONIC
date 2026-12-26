@@ -46,7 +46,7 @@ def _pendente():
     return PASTA_CONFIG / "drive-pendente.json"
 
 
-def _rclone(*args, conta, entrada=None, limite_s=120):
+def _rclone(*args, conta, entrada=None, limite_s=100):  # abaixo da espera do app (110 s)
     cmd = ["rclone", "--config", str(conta), "--retries", "2", "--low-level-retries", "3", "--contimeout", "20s",
            "--mega-use-https", "--mega-hard-delete", "--drive-use-trash=false", *args]
     try:

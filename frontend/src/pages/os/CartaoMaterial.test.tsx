@@ -2,7 +2,7 @@ import { act, fireEvent, render, screen } from '@testing-library/react'
 import { useState } from 'react'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import type { ItemMaterial } from '../../api/campo'
-import CartaoMaterial from './CartaoMaterial'
+import CartaoMaterial, { FolhaItem } from './CartaoMaterial'
 
 vi.mock('../../auth/useSessao', () => ({ useSessao: () => ({ tecnico: null }) }))
 
@@ -43,4 +43,13 @@ it('diminuindo pressionado, para no zero', () => {
   fireEvent.pointerDown(screen.getByLabelText('Diminuir Fibra'), { button: 0 })
   passar(3000)
   expect(valor()).toBeUndefined()
+})
+
+it('nome digitado igual ao de um material do estoque sai do saldo', () => {
+  const incluir = vi.fn()
+  render(<FolhaItem produtos={[{ product_pk: 7, nome: 'Conector APC', unidade: '', saldo: 6 }]} onFechar={() => undefined} onIncluir={incluir} />)
+  fireEvent.change(screen.getByLabelText('Material'), { target: { value: 'outro' } })
+  fireEvent.change(screen.getByLabelText('Item'), { target: { value: 'conector apc' } })
+  fireEvent.click(screen.getByText('Incluir'))
+  expect(incluir).toHaveBeenCalledWith({ nome: 'Conector APC', quantidade: 1, unidade: '', product_pk: 7 })
 })

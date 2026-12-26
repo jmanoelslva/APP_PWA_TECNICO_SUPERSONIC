@@ -69,7 +69,7 @@ export const DESCRICAO_ACAO: Partial<Record<AcaoPermissao, string>> = {
   tela_sinal: 'CTOs e clientes com o sinal em queda e a lista de preventivas',
   ficha_editar: 'Fotos, observações, serviços e potência por porta',
   preventiva_agendar: 'Escolher o técnico e a data da preventiva',
-  estoque_gerir: 'Abastecer técnicos, responder pedidos e escolher o depósito de cada um',
+  estoque_gerir: 'Abastecer técnicos e escolher o depósito de cada um',
   ceo_editar: 'Cadastrar, mover, editar e excluir caixas de emenda',
   cabo_editar: 'Nome, metragem, fibras e traçado dos cabos do projeto',
   firmwares: 'Baixar firmwares de equipamentos',
