@@ -17,6 +17,7 @@ e este projeto adere ao [Versionamento Semântico](https://semver.org/lang/pt-BR
 ### Alterado
 
 - **Aba Fotos da OS** passa a se chamar **Finalizar**.
+- **Material usado na OS, botões − e +:** pressionados, mudam a quantidade até soltar.
 - **Material usado na OS, lista:** só o que tem saldo no depósito de quem está no app, em qualquer nível de acesso. Sem depósito, a lista padrão não aparece mais.
 - **Material usado na OS:** a quantidade é digitada (ex.: 88 m), e os botões somam de 1 em 1 também na fibra, que ia de 10 em 10.
 - **Barra de atalhos do atendimento** (Cliente, OS, Conexão, ONU e Financeiro): sem a seta de voltar.

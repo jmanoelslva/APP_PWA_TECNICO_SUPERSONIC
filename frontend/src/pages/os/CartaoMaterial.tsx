@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import { LuMinus, LuPlus, LuScanBarcode } from 'react-icons/lu'
 import type { ItemMaterial } from '../../api/campo'
 import type { ProdutoEstoque } from '../../api/estoque'
@@ -7,6 +7,9 @@ import { Cartao, Folha, Item } from '../../components/Campo'
 import LeitorCodigoBarras from '../../components/LeitorCodigoBarras'
 import { atualizarEstoque, copiaDoEstoque, lerQuantidade, textoSaldo } from '../../utils/estoque'
 import { mudarQuantidade } from '../../utils/registroOs'
+
+// Limite do servidor por item.
+const MAXIMO = 10_000
 
 /** Material usado na OS; entra no texto da finalização. */
 export default function CartaoMaterial({ material, onMudar }: { material: ItemMaterial[]; onMudar: (material: ItemMaterial[]) => void }) {
@@ -48,13 +51,13 @@ export default function CartaoMaterial({ material, onMudar }: { material: ItemMa
           return (
             <Item key={nome} titulo={nome} detalhe={detalhe}>
               <span className="campo-quantidade">
-                <button type="button" className="campo-mini" disabled={quantidade === 0} aria-label={`Diminuir ${nome}`} onClick={() => somar(-1)}>
+                <BotaoPasso rotulo={`Diminuir ${nome}`} parado={quantidade === 0} onPasso={() => somar(-1)}>
                   <LuMinus size={20} />
-                </button>
+                </BotaoPasso>
                 <CampoQuantidade nome={nome} unidade={unidade} quantidade={quantidade} onMudar={(n) => somar(n - quantidade)} />
-                <button type="button" className="campo-mini" aria-label={`Aumentar ${nome}`} onClick={() => somar(1)}>
+                <BotaoPasso rotulo={`Aumentar ${nome}`} parado={quantidade >= MAXIMO} onPasso={() => somar(1)}>
                   <LuPlus size={20} />
-                </button>
+                </BotaoPasso>
               </span>
             </Item>
           )
@@ -95,6 +98,61 @@ export default function CartaoMaterial({ material, onMudar }: { material: ItemMa
   )
 }
 
+/** Um toque dá um passo; pressionado, repete até soltar e acelera depois dos 10 primeiros. */
+function BotaoPasso({ rotulo, parado, onPasso, children }: { rotulo: string; parado: boolean; onPasso: () => void; children: ReactNode }) {
+  const passo = useRef(onPasso)
+  const relogio = useRef<ReturnType<typeof setTimeout>>(undefined)
+  const repetiu = useRef(false)
+  useEffect(() => {
+    passo.current = onPasso
+  })
+  const parar = useCallback(() => clearTimeout(relogio.current), [])
+  useEffect(() => {
+    if (parado) parar()
+  }, [parado, parar])
+  useEffect(() => {
+    // Na janela: botão desabilitado ao zerar não recebe o soltar.
+    const eventos = ['pointerup', 'pointercancel', 'blur'] as const
+    eventos.forEach((e) => window.addEventListener(e, parar))
+    return () => {
+      parar()
+      eventos.forEach((e) => window.removeEventListener(e, parar))
+    }
+  }, [parar])
+
+  function pressionar() {
+    parar()
+    repetiu.current = false
+    let vezes = 0
+    const repetir = () => {
+      repetiu.current = true
+      vezes += 1
+      relogio.current = setTimeout(repetir, vezes < 10 ? 150 : 50)
+      passo.current()
+    }
+    relogio.current = setTimeout(repetir, 450)
+  }
+
+  return (
+    <button
+      type="button"
+      className="campo-mini campo-passo-botao"
+      disabled={parado}
+      aria-label={rotulo}
+      onPointerDown={(e) => e.button === 0 && pressionar()}
+      onPointerLeave={parar}
+      onContextMenu={(e) => e.preventDefault()}
+      onClick={(e) => {
+        // O clique que encerra a repetição não soma mais um; pelo teclado (detail 0) sempre vale.
+        if (!repetiu.current || e.detail === 0) onPasso()
+        repetiu.current = false
+      }}
+    >
+      {children}
+    </button>
+  )
+}
+
 /** Quantidade digitada. Apagar só vale ao sair do campo: zerado, o item pode sumir da lista. */
 function CampoQuantidade({ nome, unidade, quantidade, onMudar }: { nome: string; unidade: string; quantidade: number; onMudar: (n: number) => void }) {
   const [texto, setTexto] = useState<string | null>(null)
@@ -110,7 +168,7 @@ function CampoQuantidade({ nome, unidade, quantidade, onMudar }: { nome: string;
       onChange={(e) => {
         setTexto(e.target.value)
         const n = lerQuantidade(e.target.value)
-        if (n > 0 && n <= 10_000) onMudar(n)
+        if (n > 0 && n <= MAXIMO) onMudar(n)
       }}
       onBlur={() => {
         if (texto !== null && lerQuantidade(texto) === 0) onMudar(0)
@@ -143,7 +201,7 @@ export function FolhaItem({
   const digitar = !produtos?.length || escolhido === 'outro'
   const item = produto?.nome ?? (digitar ? nome.trim() : '')
   const numero = lerQuantidade(quantidade)
-  const valido = item.length > 1 && numero > 0 && numero <= 10_000
+  const valido = item.length > 1 && numero > 0 && numero <= MAXIMO
   return (
     <Folha titulo={titulo} travada={!!item} onFechar={onFechar}>
       {codigo && <p className="campo-texto">Código lido: {codigo}</p>}
